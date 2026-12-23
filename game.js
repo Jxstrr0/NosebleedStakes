@@ -365,6 +365,7 @@ try { room = openRoom($('room')); } catch (e) { story('This phone couldn’t sta
 // The picture fills the whole screen. Upright, the table keeps clear of the bottom row of buttons; in a wide window the buttons sit in the corner.
 const upright = matchMedia('(max-aspect-ratio: 11/10)'), fit = () => { room.inset = upright.matches ? 66 + parseFloat(getComputedStyle($('moves')).paddingBottom) : 0; };
 fit(); addEventListener('resize', fit); new ResizeObserver(() => document.documentElement.style.setProperty('--moves', `${$('moves').offsetHeight}px`)).observe($('moves'));
+room.dress({ face: 'dark' }); // the deck Kelbo picked, After dark: black cards with bright suits
 // Drag to lean in your seat. Start on your cards instead and you've picked them up: push them away and let go to fold.
 let nth = 0; room.onhear = (what, loud) => play({ deal: nth++ % 2 ? 'deal2' : 'deal', turn: 'flip' }[what] || what, 0, loud); // cards and knuckles are heard when they land, even in slow motion
 let drag = null, held = null; const el = $('table');
