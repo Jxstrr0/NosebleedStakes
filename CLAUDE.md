@@ -12,7 +12,7 @@ career starts lives in one object (`START` in `career.js`), never hard-coded.
 
 **Where we are:** building up to the fun check (build order steps 1 to 5). Stop
 there. Kelbo then says go, fix one thing, or drop it. Floors, side tables,
-saves, sound and the usual Longlight setup all wait until after it.
+voices and the usual Longlight setup all wait until after it.
 
 ## Always
 
@@ -55,6 +55,7 @@ tests and the pretend players after any change to `players.js`.
 | `looks.js` | How each look moves the face, and everything people say |
 | `people.js` | Draws the people, lit by the lamp |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
+| `sound.js`, `sounds/` | Cards, chips, the room and the lounge band, with an on/off switch. Credits in `CREDITS.md` |
 | `room.js`, `paint.js` | The 3D table, and the colours and light of the look Kelbo picked |
 | `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; results in `docs/paper-test/results.md` |
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
