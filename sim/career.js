@@ -112,6 +112,7 @@ export function live(player, seed, nights, rates) {
     c.taught = c.nights > 0; // goals start after the first night. Nobody here tries for them: this is how often they happen anyway
     const met = c.scene, does = player.scenes ?? (player.takes === 'crooked' ? 'mean' : 'kind'), sign = does === 'mean' ? -1 : 1;
     if (met) choose(c, met, does === 'walk' ? met.choices.length - 1 : met.choices.map((x, i) => i).filter(i => afford(c, met.choices[i])).sort((a, b) => sign * ((met.choices[b].rep || 0) - (met.choices[a].rep || 0)))[0]);
+    log.scenes = Object.keys(c.rounds.seen).length;
     if (c.stuck) { c.shift(); log.shifts++; log.dry = Math.max(log.dry, ++since); continue; }
     const open = ROOMS.filter(r => !c.shut(r) && (!player.only || r.id === player.only)), room = open.findLast(r => c.bank >= r.buyIn * player.rolls) || open[0];
     if (!room) { c.nights++; continue; }                                    // banned from the only room they want
@@ -143,7 +144,7 @@ export function report(name, logs, nights) {
   const n = logs.length, reach = r => { const all = logs.map(l => l.opened[r.id]?.nights ?? Infinity), show = q => { const v = at(all, q); return v === Infinity ? `${nights}+` : v; }; return `${r.id} ${pct(all.filter(x => x < Infinity).length / n)} (${show(.1)} / ${show(.5)} / ${show(.9)})`; };
   const rooms = ROOMS.map(r => { const s = { nights: 0, up: 0, sq: 0, won: 0, broke: 0, goals: 0 }; for (const l of logs) for (const k in s) s[k] += l.rooms[r.id]?.[k] || 0; if (s.nights < 30) return ''; const m = s.up / s.nights; return `${r.id} ${m < 0 ? '' : '+'}${m.toFixed(1)}±${(1.96 * Math.sqrt((s.sq / s.nights - m * m) / s.nights)).toFixed(1)} won ${pct(s.won / s.nights)} broke ${pct(s.broke / s.nights)} goal ${pct(s.goals / s.nights)}`; }).filter(Boolean);
   const avg = k => logs.reduce((a, l) => a + l[k], 0) / n;
-  return `${name}\n  opens     ${ROOMS.filter(r => r.opens).map(reach).join('   ')}   an ending ${pct(logs.filter(l => l.ending).length / n)} (night ${at(logs.map(l => l.ending || Infinity), .5)})\n  a night   ${rooms.join('   ')}\n  feel      ${(avg('hands') / avg('nights')).toFixed(0)} hands a night, longest run without a new high ${at(logs.map(l => l.dry), .5)} nights (worst tenth ${at(logs.map(l => l.dry), .9)}), drops a room ${avg('drops').toFixed(1)}, shifts ${avg('shifts').toFixed(1)}, caught ${avg('caught').toFixed(1)}\n  known as  ${['clean', 'between', 'crooked'].map(k => `${k} ${pct(logs.filter(l => l.standing === k).length / n)}`).join(', ')}`;
+  return `${name}\n  opens     ${ROOMS.filter(r => r.opens).map(reach).join('   ')}   an ending ${pct(logs.filter(l => l.ending).length / n)} (night ${at(logs.map(l => l.ending || Infinity), .5)})\n  a night   ${rooms.join('   ')}\n  feel      ${(avg('hands') / avg('nights')).toFixed(0)} hands a night, longest run without a new high ${at(logs.map(l => l.dry), .5)} nights (worst tenth ${at(logs.map(l => l.dry), .9)}), drops a room ${avg('drops').toFixed(1)}, shifts ${avg('shifts').toFixed(1)}, caught ${avg('caught').toFixed(1)}\n  known as  ${['clean', 'between', 'crooked'].map(k => `${k} ${pct(logs.filter(l => l.standing === k).length / n)}`).join(', ')}, after ${avg('scenes').toFixed(0)} scenes`;
 }
 
 // Splits the work over four threads. `done` gets each finished job as it comes in.

@@ -18,8 +18,8 @@ import { habit, watching } from './finals.js';
 import { GRUDGES, REVENGE, rivalNews } from './rivals.js';
 import { GOALS, goalText } from './goals.js';
 import { NIGHTS } from './nights.js';
-import { choose, price, place, afford, turnWords, trustWords, SCENES } from './rounds.js';
-import { ARRIVE, WHO, lostLine, ENDINGS, staffLine, BACK } from './story.js';
+import { choose, price, place, afford, turnWords, trustWords, whoCame, SCENES } from './rounds.js';
+import { ARRIVE, WHO, lostLine, ENDINGS, FRIENDS, FOES, staffLine, BACK } from './story.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search);
 const pick = list => list[Math.floor(Math.random() * list.length)], cap = s => s[0].toUpperCase() + s.slice(1), dollars = n => '$' + Math.round(n).toLocaleString('en-CA');
@@ -140,7 +140,7 @@ async function yourMove() {
     // How closely you're being watched. Every crooked move makes it worse.
     const eyes = career.danger < 0 ? 'The cameras can’t see this seat yet' : ['The cameras are on the slots', 'One camera is turning this way', 'A camera is on your table', 'Someone upstairs is watching you', 'Don’t'][career.danger];
     if (career.has('watch') && !over && lastLook && night.faces[lastLook]) extra.push({ text: `See ${name(lastLook)}’s last look again`, kind: 'edge', value: 'watch' });
-    if (!backs.some(Boolean) && career.canRead) extra.push({ text: 'Read the backs', small: career.reads ? 'Once a night, and nobody will know' : eyes, kind: 'edge', value: 'backs' });
+    if (!backs.some(Boolean) && career.canRead) extra.push({ text: 'Read the backs', small: career.reads ? 'Nobody will know' : eyes, kind: 'edge', value: 'backs' });
     if (career.can('ace')) extra.push({ text: 'Swap in the spare ace', small: 'Under the table. No camera can see it', kind: 'edge', value: 'ace' });
     if (career.can('breaker')) extra.push({ text: 'Trip the breaker', small: eyes, kind: 'edge', value: 'dark' });
     // One edge gets its own button. More than one go behind a single button, so your cards stay the main thing.
@@ -417,7 +417,7 @@ async function sitDown(id) {
   while (!n.end) { await hand(); if (leaving) n.cashOut(); }
   await endOfNight();
 }
-const prize$ = (t, place) => dollars(career.dollars(t.prizes[place])); // what a place in a tournament pays
+const prize$ = (t, place) => dollars(career.dollars(t.prizes?.[place] ?? 0)); // what a place in a tournament pays. Asked on every night, so it has to answer on an ordinary one
 const CAUGHT_BY = { marked: 'They saw you read the backs.', breaker: 'They saw your hand on the breaker.', twin: 'There’s only one ace of spades in a deck.' };
 async function endOfNight() {
   const top = career.final, end = ENDINGS[top], bus = career.twist === 'bus' && !!night.table.hands && night.table.hands <= night.hand, out = career.finish(), up = out.won >= 0; if (career.nights >= 1) career.taught = true; save(); remember(career); hint = '';
@@ -426,7 +426,7 @@ async function endOfNight() {
     second: ['Second place', `One more and it was yours. You take ${prize$(night.table, 1)}${out.won ? ` and leave ${change}` : ''}.`],
     raid: ['Everybody out', `They’re taking all the money on the table, and yours was ${dollars(career.dollars(night.stacks[0]))} of it.${out.ban ? ` They also know what you were doing with the cards. You’re not welcome here for ${out.ban} nights.` : ''}`], broke: prizes ? ['Out of the tournament', `You went out ${night.stacks.filter(Boolean).length > 2 ? 'fourth' : 'third'}, so there’s no prize tonight.${career.bank ? '' : ` There’s nothing at home either. ${career.self.broke}`}`] : ['Broke', career.bank ? 'That was all of it. The rest of your money is still at home.' : `That was all of it, and there’s nothing at home either. ${career.self.broke}`], left: [bus ? 'The last bus' : 'You cash out', out.won ? `You leave ${change}.` : 'You leave with what you brought.'],
     caught: ['A hand on your shoulder', `${CAUGHT_BY[out.how] || CAUGHT_BY.marked} The money on the table is gone${out.ban ? `, and you’re not welcome here for ${out.ban} nights` : '. Do it here again and they’ll keep you out'}.`] }[out.end];
-  await lastLight(out.end); $('table').classList.remove('police'); if (out.ending) { lightsUp(); await scene(end.beats); }
+  await lastLight(out.end); $('table').classList.remove('police'); if (out.ending) { lightsUp(); await scene([...end.beats.slice(0, -1), ...whoCame(career, FRIENDS, FOES), end.beats.at(-1)]); }
   const lost = top && out.won < 0 && out.end !== 'caught' ? `<p>${lostLine(career.losses)}</p>` : '';
   const again = await dialog(`<div class="in"><h1>${out.ending ? end.title : title}</h1>${out.ending ? `<p>${end.after}</p>` : ''}${lost}<p>${text}${out.tip ? ` The night crew pays you ${dollars(out.tip)} for tonight’s goal.` : ''} You have ${dollars(career.bank)}.</p>${out.first ? prize(career, out.table) : ''}${out.opened.map(r => `<p><b>${r.name}</b> will have you now.</p>`).join('')}${out.ending ? `${career.twist ? `<p><b>You did it the hard way.</b> ${career.hard.pin} goes up with your trophies.</p>` : ''}<p>You can keep playing this career, or start a harder one with a twist. If you do, this one waits for you.</p>` : ''}<button class="go">${out.ending ? 'Keep playing' : 'Go on'}</button>${out.ending ? '<button class="plain" value="harder">Start a harder career</button>' : ''}</div>`);
   if (out.rival) { const { who, learned } = out.rival, [title, text] = rivalNews(out.rival, PEOPLE[who].name, VOICES[who], KNOW); await dialog(`<div class="in"><h2>${title}</h2><div class="note"><canvas id="rival"></canvas><p>${text}</p></div><button class="go">Go on</button></div>`, [['#rival', who, learned ? career.tells[who][learned] : '']], 'low'); }
@@ -536,6 +536,6 @@ function keepUp(gap) {
 load(); const side = sideTable({ room, buttons, dialog, story, wait, save, dollars, play }), daily = dailyTable({ dialog, knownLook, dollars }); soundSwitch(); requestAnimationFrame(frame);
 window.nosebleeds = { get night() { return night; }, get career() { return career; }, room, sound }; // for the tests that play in a browser
 await Promise.race([document.fonts?.load("700 40px 'Barlow Semi Condensed'").catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]); // the cards are painted with it, but don't wait forever
-if (query.has('scenes')) for (const s of SCENES) { const c = new Career(7); c.nights = 9; for (const w in PEOPLE) c.tips[w] = [PEOPLE[w].tip ?? 'bluff']; await round(c, s); } // ?scenes reads through them all on a pretend career. Yours isn't touched
+if (query.has('scenes')) for (const s of SCENES) { const c = new Career(7, null, s.as); c.nights = 9; for (const w in PEOPLE) c.tips[w] = [PEOPLE[w].tip ?? 'bluff']; await round(c, s); } // ?scenes reads through them all on a pretend career. Yours isn't touched
 if (daily.fromLink(new URL(location))) await sitDaily(); // a friend sent you
 for (;;) { await side.visit(career); await round(); await lobby(); } // a side game on your way out, if there's one to play
