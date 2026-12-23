@@ -65,15 +65,20 @@ they bet wilder and let go more.
 
 ## Side games in a career (22 December 2026)
 
-`node sim/side.js`: 240 real nights at each table, then 4,000 careers a line. Baccarat after every night of poker,
-three hands at the limit (a fifth of the room's buy-in).
+`node sim/side.js`: 240 real nights at each table, then 4,000 careers a line. Three hands after every night of poker
+in a room that has a side game: blackjack on the main floor, baccarat in the high-limit room. "The most" is a fifth of
+the room's buy-in, and blackjack is always played well.
 
 | Good poker player who... | High-limit room by | Nosebleeds by | Gets there in 150 nights |
 | --- | --- | --- | --- |
 | never gambles | night 37 | night 48 | 97% |
-| bets the most on the banker | night 39 | night 51 | 97% |
-| bets the most on a tie | night 53 | night 72 | 86% |
-| bets the least on the player | night 37 | night 48 | 97% |
+| bets the most, on the banker | night 39 | night 51 | 97% |
+| bets the most, on a tie | night 39 | night 57 | 94% |
+| bets the least, on the player | night 37 | night 48 | 97% |
 
-Gambling never speeds a career up, and betting big on ties slows it down a lot. Someone who only waits for good
-cards almost never gets to the nosebleeds, and gambling doesn't change that (0.1% or less every way).
+Gambling never speeds a career up, and betting big on ties slows it down. Someone who only waits for good cards
+almost never gets to the nosebleeds, and gambling doesn't change that (0.1% every way).
+
+The house keeps 1.06% of a bet on the banker, 1.24% on the player and 14.36% on a tie, worked out from every possible
+hand. At blackjack it keeps 0.49% from someone who plays well (4 million hands, give or take 0.11).
+`node sim/blackjack.js` runs that one.

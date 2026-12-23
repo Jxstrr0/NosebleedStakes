@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { card, randomFrom } from '../rules.js';
 import { Career, ROOMS } from '../career.js';
-import { baccarat, paid, points, shoe, visit, bet, VISIT, PAYS } from '../side.js';
+import { baccarat, paid, points, shoe, visit, bet, deal as deal21, move, hand, VISIT, PAYS, GAMES } from '../side.js';
 
 const deal = text => { const cards = text.split(' ').map(card); return baccarat(() => { assert.ok(cards.length, 'no card was due'); return cards.shift(); }); };
 const near = (a, b, by = 1e-5) => assert.ok(Math.abs(a - b) < by, `${a} should be ${b}`);
@@ -41,25 +41,34 @@ test('the shoe is fair, and a career’s own hands are too', () => {
 
 test('one short visit after each night of poker, with a limit, and never when you were caught', () => {
   const c = new Career(1); assert.equal(visit(c), null); assert.throws(() => bet(c, 'player', 20));
-  const d = after('floor', 5000); assert.deepEqual(visit(d), { min: 20, max: 120, left: VISIT.hands });
-  for (const bad of [0, -20, 30, 140, NaN, '20x']) assert.throws(() => bet(d, 'player', bad)); assert.throws(() => bet(d, 'toString', 20));
-  for (let i = 0; i < VISIT.hands; i++) bet(d, 'banker', 120);
+  const d = after('limit', 5000); assert.deepEqual(visit(d), { game: 'baccarat', min: 20, max: 320, left: VISIT.hands });
+  for (const bad of [0, -20, 30, 340, NaN, '20x']) assert.throws(() => bet(d, 'player', bad)); assert.throws(() => bet(d, 'toString', 20)); assert.throws(() => deal21(d, 20));
+  for (let i = 0; i < VISIT.hands; i++) bet(d, 'banker', 320);
   assert.equal(visit(d), null); d.sit('staff'); assert.equal(visit(d), null);
-  assert.equal(visit(after('floor', 5000, 1, 'caught')), null);
-  const e = after('staff', 5000); e.shift(); assert.equal(visit(e), null);
+  assert.equal(visit(after('limit', 5000, 1, 'caught')), null);
+  assert.equal(visit(after('staff', 5000)), null); // the staff game is poker only
+  const e = after('limit', 5000); assert.ok(visit(e)); e.shift(); assert.equal(visit(e), null);
 });
 
+// Someone who has just left a room with this much, however they got there.
+const holding = (room, bank, seed) => { const c = after(room, 5000, seed); c.bank = bank; return c; };
 test('side games never cost you your seat at the staff game, and closing the page changes nothing', () => {
-  assert.equal(visit(after('staff', ROOMS[0].buyIn)), null); assert.equal(visit(after('staff', 230)).max, 20);
-  for (let s = 1; s <= 300; s++) {
-    let c = after('staff', 300, s), copy = new Career(0, c.save()), can;
+  assert.equal(visit(holding('limit', ROOMS[0].buyIn)), null); assert.equal(visit(holding('floor', 230)).max, 20);
+  for (let s = 1; s <= 600; s++) {
+    const room = s % 2 ? 'floor' : 'limit', random = randomFrom(s); let c = holding(room, 300, s), copy = new Career(0, c.save()), can;
+    const both = f => { const r = f(c); assert.deepEqual(f(copy), r); copy = new Career(0, copy.save()); assert.ok(Number.isInteger(c.bank) && c.bank >= ROOMS[0].buyIn); return r; };
     while ((can = visit(c))) {
-      const was = c.bank, r = bet(c, ['player', 'banker', 'tie'][s % 3], can.max);
-      assert.deepEqual(bet(copy, r.on, r.amount), r); copy = new Career(0, copy.save());
-      assert.equal(c.bank, was + r.won); assert.ok(Number.isInteger(c.bank) && c.bank >= ROOMS[0].buyIn);
+      const was = c.bank; let r;
+      if (can.game === 'baccarat') r = both(x => bet(x, ['player', 'banker', 'tie'][s % 3], can.max));
+      else for (r = both(x => deal21(x, can.max)); !r.over;) {
+        assert.equal(r.dealer.length, 1); assert.equal(visit(c), null); assert.deepEqual(hand(c), r); // no new bet until this one's done
+        const moves = Object.keys(r.can).filter(k => r.can[k]), m = moves[Math.floor(random() * moves.length)]; r = both(x => move(x, m));
+      }
+      assert.equal(c.bank, was + r.won);
     }
-    assert.deepEqual(copy.save(), c.save());
+    assert.equal(hand(c), null); assert.deepEqual(copy.save(), c.save());
   }
+  assert.ok(Object.keys(GAMES).every(id => ROOMS.some(r => r.id === id)));
 });
 
 test('luck never opens a room, and poker money always does', () => {

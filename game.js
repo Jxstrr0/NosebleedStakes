@@ -6,6 +6,7 @@ import { Career, ROOMS, EDGES, SPARE_ACE } from './career.js';
 import { PEOPLE } from './players.js';
 import { LOOKS, VOICES } from './looks.js';
 import { openRoom, portrait } from './room.js';
+import { sideTable } from './side-table.js';
 import { sound, play, chips as clink } from './sound.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), KEY = 'nosebleeds-career';
@@ -300,7 +301,7 @@ let last = 0;
 const pace = () => room.busy ? 12 : room.acting || !$('card').open ? 30 : 80;
 function frame(now) {
   requestAnimationFrame(frame); const gap = now - last; if (document.hidden || room.lost || gap < pace()) return;
-  last = now; const moving = room.busy; room.step(Math.min(.05, gap / 1000), now / 1000); const t = performance.now(); room.draw(); if (night) pin(); if (moving) keepUp(gap); if (speed) speed(gap, moving, t);
+  last = now; const moving = room.busy; room.step(Math.min(.05, gap / 1000), now / 1000); const t = performance.now(); room.draw(); if (night) pin(); else side.pin(); if (moving) keepUp(gap); if (speed) speed(gap, moving, t);
 }
 // Hold the table (or the lamp) with two fingers for a second to see how fast it's running. Again to hide it.
 let speed = null, hold = 0;
@@ -324,7 +325,7 @@ function keepUp(gap) {
   const usual = p.gaps.sort((a, b) => a - b)[45]; p.gaps = [];
   if (p.before && usual > p.before * .85) { room.sharp = 2; p.done = true; } else if (usual > 21 && !p.before) { p.before = usual; room.sharp = 1.5; } else if (p.before) p.done = true;
 }
-load(); soundSwitch(); requestAnimationFrame(frame);
+load(); const side = sideTable({ room, buttons, dialog, story, wait, save, dollars, play, clink }); soundSwitch(); requestAnimationFrame(frame);
 window.nosebleeds = { get night() { return night; }, get career() { return career; }, room, sound }; // for the tests that play in a browser
 await Promise.race([document.fonts?.load("700 40px 'Barlow Semi Condensed'").catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]); // the cards are painted with it, but don't wait forever
-for (;;) await lobby();
+for (;;) { await side.visit(career); await lobby(); } // a side game on your way out, if there's one to play

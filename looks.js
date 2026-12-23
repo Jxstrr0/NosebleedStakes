@@ -13,6 +13,7 @@ export const LOOKS = {
 
 // Who is who in people.js, and how they talk. {} is filled in by the game. `hot` is what they say when they lose their temper.
 export const VOICES = {
+  dealer: { drawn: 'dealer', they: 'they', their: 'their', them: 'them' }, // deals the side games, and never plays poker
   dominic: { drawn: 'bigshot', they: 'he', their: 'his', them: 'him', hello: 'The cleaner? Sit, sit. This will be fun.', win: ['Pay the man. Oh wait, that’s me.', 'You’ll get used to it.'], lose: ['Fine. Enjoy it.', 'Beginner’s luck.'], show: 'Look at that. Nothing!', know: 'You’ve emptied his ashtray for years.' },
   renata: { drawn: 'careful', they: 'she', their: 'her', them: 'her', hello: 'I don’t gamble. I wait.', win: ['As expected.', 'Patience.'], lose: ['Noted.', 'That one was yours.'], know: 'You’ve wiped down her corner a thousand times.' },
   terry: { drawn: 'drunk', they: 'he', their: 'his', them: 'him', hello: 'I’ll have whatever you’re having.', win: ['Learned that from you.', 'Ha! Did I do it right?'], lose: ['Good one. I’m stealing that.', 'Again, again.'], show: 'Had nothing. Like you, right?', know: 'You’ve called him more cabs than you can count.' },

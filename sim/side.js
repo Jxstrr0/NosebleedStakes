@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { randomFrom } from '../rules.js';
 import { TABLES } from '../crowd.js';
 import { Career, ROOMS } from '../career.js';
-import { visit, bet } from '../side.js';
+import { visit, bet, deal, move } from '../side.js';
+import { best } from './blackjack.js';
 import { sit, measure } from './crowd.js';
 
 const HEROES = ['good cards', 'habits'], LONG = 150; // nights before we stop watching a career
@@ -21,9 +22,14 @@ function career(seed, nights, plan) {
     if (c.stuck) { c.shift(); shifts++; continue; }
     const room = ROOMS.filter(r => !c.shut(r)).at(-1), list = nights[c.tableFor(room)], n = list[Math.floor(random() * list.length)];
     c.sit(room.id); c.night.stacks[0] = n.chips; c.night.end = n.won ? 'won' : n.chips ? 'left' : 'broke'; c.finish();
-    if (plan) for (let can; (can = visit(c));) side += bet(c, plan[0], plan[1](can)).won;
+    if (plan) for (let can; (can = visit(c));) side += gamble(c, can, plan);
   }
   return { at, shifts, side, nights: c.nights };
+}
+// At blackjack they all play it well. Only the size of the bet changes.
+function gamble(c, can, [on, size]) {
+  if (can.game === 'baccarat') return bet(c, on, size(can)).won;
+  let h = deal(c, size(can)); while (!h.over) h = move(c, best(h)); return h.won;
 }
 const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
 
