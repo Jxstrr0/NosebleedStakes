@@ -48,7 +48,7 @@ async function whoSits(intro, { dialog, dollars, met }, bare) {
     <button class="plain" value="">Keep playing this one</button></div>`, open.map(k => [`#w-${k}`, STARTERS[k].drawn, '']));
 }
 // One wrong tap shouldn't cost a long career.
-const sure = async (c, whose, go, { dialog, dollars }) => !c.nights || await dialog(`<div class="in"><h2>Leave ${whose} career?</h2><p>It’s on night ${c.nights + 1} with ${dollars(c.bank)}. Once ${go} sits down, it’s gone for good.</p><button class="go" value="yes">Start over</button><button class="plain" value="">Keep it</button></div>`) === 'yes';
+const sure = async (c, whose, go, { dialog, dollars }) => !c.nights || await dialog(`<div class="in"><h2>Leave ${whose} career?</h2><p>It’s on night ${c.nights + !c.night} with ${dollars(c.bank)}. Once ${go} sits down, it’s gone for good.</p><button class="go" value="yes">Start over</button><button class="plain" value="">Keep it</button></div>`) === 'yes';
 
 // Starts over with an ordinary career. Returns the new one, or the same one if you changed your mind.
 async function startOver(c, page) {
@@ -67,8 +67,8 @@ async function goHarder(c, page) {
 // The button in the lobby. `harder` goes straight to picking a twist. Returns the career to play.
 export async function careers(c, page, harder) {
   if (harder) return goHarder(c, page); if (!unlocked()) return startOver(c, page);
-  const w = waiting(), pick = await page.dialog(`<div class="in"><h2>Your careers</h2><p>You’re ${the(c.self.name)}, on night ${c.nights + 1}${c.twist ? ` of a harder career: <b>${c.hard.name}</b>` : ''}.</p>
-    ${w ? `<button class="room" value="back">${w.twist ? 'Your harder career' : 'Your ordinary career'}<span>${page.dollars(w.bank)}</span><small>${w.self.name}, night ${w.nights + 1}${w.twist ? `. ${w.hard.name}` : ''}. It’s been waiting, just as you left it.</small></button>` : ''}
+  const w = waiting(), pick = await page.dialog(`<div class="in"><h2>Your careers</h2><p>You’re ${the(c.self.name)}, on night ${c.nights + !c.night}${c.twist ? ` of a harder career: <b>${c.hard.name}</b>` : ''}.</p>
+    ${w ? `<button class="room" value="back">${w.twist ? 'Your harder career' : 'Your ordinary career'}<span>${page.dollars(w.bank)}</span><small>${w.self.name}, night ${w.nights + !w.night}${w.twist ? `. ${w.hard.name}` : ''}. It’s been waiting, just as you left it.</small></button>` : ''}
     <button class="room" value="harder">Start a harder career<small>${c.twist ? 'A new twist, in place of this one. Your ordinary career still waits.' : `This career waits for you, just as it is.${w ? ' Your other harder one is replaced.' : ''}`}</small></button>
     ${c.twist ? '' : '<button class="room" value="over">Start over<small>An ordinary career again, in place of this one.</small></button>'}
     <button class="plain" value="">Keep playing this one</button></div>`);
