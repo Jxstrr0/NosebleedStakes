@@ -7,11 +7,11 @@
 
 // The first time you go up.
 export const ARRIVE = {
-  clean: [{ text: 'The elevator only goes this high with a key. Tonight somebody sent it down for you.' }, { text: 'Ambrose stands up when you walk in. Nobody up here stands up for the cleaner.', look: 'win' }],
+  clean: [{ text: 'The elevator only goes this high with a key. Tonight somebody sent it down for you.' }, { text: 'Ambrose stands up when you walk in. He doesn’t do that.', look: 'win' }],
   crooked: [{ text: 'The doorman takes the envelope and doesn’t count it. He’s seen you coming for weeks.', lamp: .7 }, { text: 'Ambrose smiles. “One of us, then.”', look: 'charm' }],
   between: [{ text: 'Nobody sent for you and nobody stops you. The talking does, though.', lamp: .85 }, { text: 'Ambrose looks at your hands, not your face. “So which are you?”', look: 'still' }],
 };
-export const WHO = { text: '<b>He had your job once.</b> Same mop, same cupboard. He sat down one night and never went back.' };
+export const WHO = cleaner => ({ text: cleaner ? '<b>He had your job once.</b> Same mop, same cupboard. He sat down one night and never went back.' : '<b>He used to clean this place.</b> He sat down one night and never went back to the mop.' });
 
 // You lost up here. Ambrose tells you a little more each time, in order. After the last, he only holds the elevator.
 export const LOST = [
@@ -39,7 +39,7 @@ export const ENDINGS = {
   between: { title: 'You won. Nobody claps', beats: [
     { text: 'Ambrose counts it twice. It’s all there.', look: 'chips' },
     { text: 'He looks at you for a long time, and decides not to say it.', look: 'stare', lamp: .8 },
-    { text: 'He takes his coat and goes, without a word. The room empties around you. <b>You put your own chair up, out of habit.</b>', lamp: .55, dawn: .35, empty: true }],
+    { text: 'He takes his coat and goes, without a word. The room empties around you. <b>You put the last chair up yourself.</b>', lamp: .55, dawn: .35, empty: true }],
     after: 'The top floor is yours. People are polite about it.' },
 };
 

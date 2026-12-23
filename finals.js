@@ -27,7 +27,7 @@ export function habit(m) {
 // What the room shows. The camera is tonight's risk: it turns as you make crooked moves. The guard is your
 // reputation: out of sight, relaxed by the window, or close and watching you.
 export function watching(career) {
-  const free = career.has('blind') ? 1 : 0, moves = Math.max(0, career.moves - free), known = career.standing;
+  const moves = Math.max(0, career.danger), known = career.standing; // danger is how closely you're watched, the same number that sets the odds of being caught
   const camera = Math.min(1, moves / 2);
   const guard = moves >= 3 || known === 'crooked' && moves ? 'close' : known === 'crooked' || career.caught[career.room?.id] ? 'watching' : known === 'clean' ? 'easy' : '';
   return { camera, guard };

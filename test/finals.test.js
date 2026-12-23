@@ -48,3 +48,7 @@ test('the camera follows tonight’s cheating, the guard follows your reputation
 test('every scene has words, and looks that exist', () => {
   for (const s of Object.keys(FINALS)) { for (const w of FINALS[s].people) assert.ok(PEOPLE[w]); for (const b of [...ARRIVE[s], ...ENDINGS[s].beats]) { assert.ok(b.text); if (b.look) assert.ok(LOOKS[b.look] || ['win', 'lose'].includes(b.look), b.look); } } assert.ok(LOST.length);
 });
+
+test('the camera matches the real odds of being caught, whoever you are', () => {
+  const c = new Career(3, null, 'dealer'); c.bank = c.best = 20000; c.sit('nosebleeds'); assert.equal(watching(c).camera, 1); // security already knows the dealer
+});

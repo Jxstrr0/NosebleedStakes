@@ -82,3 +82,19 @@ almost never gets to the nosebleeds, and gambling doesn't change that (0.1% ever
 The house keeps 1.06% of a bet on the banker, 1.24% on the player and 14.36% on a tie, worked out from every possible
 hand. At blackjack it keeps 0.49% from someone who plays well (4 million hands, give or take 0.11).
 `node sim/blackjack.js` runs that one.
+
+## Starting characters (22 December 2026)
+
+`node sim/career.js 40 80 "good,dealer,priest,legend,patient legend"`: 40 careers each, up to 80
+nights, the same good player as each character. With 40 careers, a gap under about 15 points means little.
+
+| | High-limit room by | Nosebleeds by | Gets there in 80 nights | A night: staff / floor / limit |
+| --- | --- | --- | --- | --- |
+| Cleaner | night 22 | night 31 | 98% | +19 / +25 / +32 |
+| Dealer | night 26 | night 36 | 90% | +15 / +21 / +28 |
+| Priest | night 24 | night 36 | 100% | +19 / +24 / +29 |
+| Legend | night 16 | night 45 | 78% | +11 / +13 / +19 |
+| Legend, only waits for cards | night 15 | 80+ | 5% | +3 / +7 / −4 |
+
+The legend gets a fast start and a hard finish, caught about five times in a career. Money doesn't replace playing well:
+waiting for cards still gets nowhere. The dealer and the priest come out close to the cleaner.
