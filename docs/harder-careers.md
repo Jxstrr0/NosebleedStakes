@@ -8,7 +8,7 @@ Claude's suggestions, so change them freely. They're in `twists.js`.
 | **Empty pockets** | No edges, ever, and you don't know anyone's looks to start with | Build your notes from nothing |
 | **Everyone holds a grudge** | They all play you their revenge way (`rivals.js`). Clean someone out yourself and it's settled, one person a night | Forget what you know about them |
 | **They've been practising** | Downstairs, half of all looks are fakes, always held too long | Watch how long a look lasts |
-| **The last bus** | Downstairs, the night ends after 15 hands | Make things happen |
+| **The last bus** | Downstairs, the night ends after 15 hands, and everyone plays for double | Make things happen |
 
 - **Nobody cheats.** No twist changes the cards or lets anyone see more. They only change how people play, how long you have, or what you start with.
 - **All four characters can play every twist.** The legend starts Empty pockets without the marked cards.

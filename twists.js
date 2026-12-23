@@ -27,10 +27,10 @@ export const TWISTS = {
     table: (t, c, top) => top ? t : { ...t, mood: { ...t.mood, fakes: .5 } }, // upstairs they already have their own ways of lying
   },
   bus: {
-    name: 'The last bus', hands: 15, downstairs: true, pin: 'A bus transfer, never used',
-    does: 'The last bus home goes after 15 hands, whatever you’re holding. Upstairs they’ll wait for you.',
-    play: 'Fifteen hands tonight, so you can’t sit and wait for good cards. Pick on whoever folds, and make the good hands pay.',
-    table: (t, c, top) => top ? t : { ...t, hands: TWISTS.bus.hands },
+    name: 'The last bus', hands: 15, stakes: { small: 4, big: 8, ante: 2, limit: 160 }, downstairs: true, pin: 'A bus transfer, never used',
+    does: 'The last bus home goes after 15 hands, so they play for double to fit it all in. Upstairs they’ll wait for you.',
+    play: 'Fifteen hands, everything doubled. You can’t sit and wait for good cards, and one bad call can cost you the night.',
+    table: (t, c, top) => top ? t : { ...t, hands: TWISTS.bus.hands, stakes: TWISTS.bus.stakes },
   },
 };
 export const withTwist = (table, c, top) => TWISTS[c.twist]?.table?.(table, c, top) ?? table;

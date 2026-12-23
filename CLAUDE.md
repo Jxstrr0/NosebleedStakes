@@ -72,6 +72,7 @@ tests and the pretend players after any change to `players.js`.
 | `crowd.js` | One night at a full table, how each table plays (`TABLES`), and who loses their temper |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
 | `starters.js`, `starters-drawn.js` | Who you can be: how each changes the game, when you meet them, and their pictures |
+| `daily.js`, `daily-table.js` | The daily table: 12 hands, one try, the same people and cards for everyone, changing at midnight in Saskatoon. It stands in for the career while you're there and never touches it. **A day's deal must never change once it's live:** new tables start with a new line in `WEEKS`, and a test holds the cards still. Retuning people or a table's mood changes how that day's people act, so merge that late in the day if you can. `game.js` asks it the same things it asks a `Career`; a new thing asked of `career` at the table needs an answer in `Daily` too. `?daily` opens it. `node sim/daily.js` |
 | `side.js`, `blackjack.js` | The side games on your way out: baccarat and the blackjack rules, which room has which, and the limits that keep them from beating poker as a way up |
 | `side-table.js` | The side games on screen |
 | `twists.js`, `careers.js` | Harder careers after an ending: what each twist changes, and the two saves (the one you're playing, and the one waiting). A twist changes a copy of the table in `Career.seated()`. `node sim/career.js 24 60 good+bus` tries one; a new twist must still get a good player to the top |
