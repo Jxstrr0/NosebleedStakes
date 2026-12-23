@@ -85,7 +85,7 @@ tests and the pretend players after any change to `players.js`.
 | `looks.js` | How each look moves the face, and everything people say |
 | `people.js` | Draws the people, lit by the lamp |
 | `rivals.js` | Rivalries: who wants revenge, how each one changes, and their words. `node sim/rivals.js` tries everyone at every table (about 10 minutes); run it after changing a grudge or a table |
-| `locals-drawn.js` | Draws Lorne and Tanner, the Prairie regulars |
+| `locals-drawn.js` | Draws Lorne and Tanner, the Prairie regulars, and Cal, who's only in town on a special night |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
 | `style.css` | How the words, buttons and menus look: "The cleaner's pockets", picked by Kelbo on 23 December 2026. Tape for names, order slips for your move, a notebook, a clipboard. Handwriting is for short things only. Anything put inside a page (`.in`) should use the colour variables, which turn to ink on paper there. Written up in `docs/art-style.md` |
 | `sound.js`, `sounds/` | Cards, chips, big moments, the room and the lounge band, with an on/off switch. Common sounds have several versions (`SEVERAL`). Credits in `CREDITS.md` |
@@ -95,6 +95,6 @@ tests and the pretend players after any change to `players.js`.
 | `table.js` | The table itself: a long casino shape, its long side facing you, with a padded rail. Its size is `TABLE` in `room.js` |
 | `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; `sim/side.js` for whether side games change a career; `node sim/career.js` for whole careers and `node sim/career.js edges` for what each edge is worth (run it after changing rooms, tables, edges or money; new edges need a line in its `USES`); characters are in it too, as `dealer`, `priest` and `legend`; results in `docs/paper-test/results.md` |
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
-| `test/` | `test/table-*.test.js` holds each table to the balance rules; a new table needs one. `node --test` runs everything, about half a minute |
+| `test/` | `test/browser.test.js` plays the real game in Chrome, through every way a night can end and back to the lobby. It's the only test that sees `game.js`: run it after any change there. `test/table-*.test.js` holds each table to the balance rules; a new table needs one. `node --test` runs everything, about half a minute |
 
 To play it here: `python3 -m http.server` in this folder, then open the page. Hold the table with two fingers for a second to see how fast it is running. Seats go you, left, across, right, which is the order people act in. Seat 4 in `room.js` is the dealer (`HOUSE`), who only gives out cards.
