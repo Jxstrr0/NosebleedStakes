@@ -74,6 +74,7 @@ tests and the pretend players after any change to `players.js`.
 | `starters.js`, `starters-drawn.js` | Who you can be: how each changes the game, when you meet them, and their pictures |
 | `side.js`, `blackjack.js` | The side games on your way out: baccarat and the blackjack rules, which room has which, and the limits that keep them from beating poker as a way up |
 | `side-table.js` | The side games on screen |
+| `goals.js` | A small goal each night, what it pays, and which tables each one suits |
 | `finals.js`, `story.js` | The top of the career: the three final tables, what reputation shows, and the words of the short scenes |
 | `shelf.js` | The trophy shelf in the lobby: one trophy for every table (a new table needs one, and a test checks), and your three best hands. Trophies are read from `career.beaten`, never saved |
 | `penthouse.js` | The nosebleeds scenery, the camera and the guard, for `room.js` |

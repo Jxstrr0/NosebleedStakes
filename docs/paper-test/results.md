@@ -164,3 +164,20 @@ higher up, and an average player leaves both behind.
 
 Whole careers with this table added to the staff game (60 careers, 40 nights): a good player opens the main floor on night 6 instead of 7
 and the nosebleeds on night 22 instead of 28, most of which is within the noise. Someone who only waits for cards gets there later than before.
+
+## Nightly goals (23 December 2026)
+
+A small goal each night in every room but the last, paying $20, $60 and $80. `node sim/career.js 120 80 ...`, 120 careers each, before and
+after. The pretend players don't try for the goals, so "done" is how often good or bad poker gets there by itself.
+
+| Player | Nosebleeds, middle career | Gets there in 80 nights | Longest run without a new high | Goal done, staff / floor / limit |
+| --- | --- | --- | --- | --- |
+| Good, reads faces | 23 to 23 | 99% to 100% | 8 to 6 nights | 42 / 50 / 58% |
+| Average | 45 to 38 | 84% to 91% | 24 to 20 | 39 / 49 / 53% |
+| Beginner who never improves | not in 80 | 7% to 11% | 45 to 40 | 36 / 44 / 25% |
+| Only waits for good cards | not in 80 | 8% to 11% | 38 to 37 | 27 / 37 / 13% |
+| Good, gets up as soon as the goal is done | night 29 | 99% | 9 | 44 / 51 / 56% |
+
+Getting up once the goal is done is slower than staying, so the goal is never the best plan by itself. At $160 in the high-limit room, an
+average player reached the top by night 35 (94%), so it pays $80. One idea was dropped, "beat two people at once": bad players did it
+more often than good ones.
