@@ -52,13 +52,12 @@ tests and the pretend players after any change to `players.js`.
 | `players.js` | The people: how they play, their looks, what they notice about you |
 | `crowd.js` | One night at a full table, and how each table plays (`TABLES`) |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
-| `night.js` | The old one-on-one night, kept to compare |
 | `looks.js` | How each look moves the face, and everything people say |
-| `people.js` | Draws the faces (from the old game) |
-| `table.js`, `index.html`, `style.css` | The old one-on-one table. Add `?seed=5` for a repeatable night |
+| `people.js` | Draws the people, lit by the lamp |
+| `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
+| `room.js`, `paint.js` | The 3D table, and the colours and light of the look Kelbo picked |
 | `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; results in `docs/paper-test/results.md` |
-| `look.html`, `look.js` | The 3D look test, still in the old style |
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
 | `test/` | `node --test` runs everything, about half a minute |
 
-To play it here: `python3 -m http.server` in this folder, then open the page.
+To play it here: `python3 -m http.server` in this folder, then open the page. Seats go you, left, across, right, which is the order people act in.

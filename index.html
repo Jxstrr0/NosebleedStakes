@@ -2,46 +2,33 @@
 <html lang="en-CA">
 <head>
 <meta charset="utf-8">
-<title>Nosebleeds: plain table</title>
-<meta name="claude:search" content="A playable poker table for the phone. You sit across from one person at a time in a casino, play real two-player hold'em for pretend chips, and win by watching their drawn face when they bet. Also called heads-up poker, a poker roguelike, or a bluffing game.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#170f24">
+<title>Nosebleeds</title>
+<meta name="claude:search" content="Nosebleeds, a poker career game for the phone. You're the night cleaner at a casino. Sit down with three people at a 3D table under one lamp, play real hold'em for pretend money, outplay them and earn your way up to bigger rooms.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a10">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Limelight&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="game">
-  <header>
-    <button id="notesBtn" type="button">Notes</button>
-    <p id="where"></p>
-    <button id="handsBtn" type="button">What beats what</button>
-  </header>
-
-  <section id="stage" aria-label="The person across the table">
-    <canvas id="face"></canvas>
-    <p id="says" hidden></p>
-    <div id="them">
-      <div class="cards small" id="theirCards"></div>
-      <p><b id="theirName"></b><span id="theirChips"></span></p>
-    </div>
-    <p id="theirMove" hidden></p>
-  </section>
-
-  <section id="felt" aria-label="The table">
+  <section id="table" aria-label="The table">
+    <canvas id="room" role="img" aria-label="A poker table under a lamp at night, with three people across from you."></canvas>
+    <div id="tags"></div>
     <p id="pot"></p>
-    <div class="cards" id="board"></div>
+    <p id="mine"></p>
+    <p id="says" hidden></p>
     <p id="story" role="status"></p>
+    <header hidden>
+      <button id="leave" type="button">Get up</button>
+      <p id="where"></p>
+      <button id="notes" type="button">Notes</button>
+      <button id="ranks" type="button">What beats what</button>
+    </header>
   </section>
-
-  <section id="you" aria-label="You">
-    <div class="cards" id="yourCards"></div>
-    <p><b id="yourChips"></b><span id="yourHand"></span><span id="yourIn"></span></p>
-  </section>
-
   <section id="moves" aria-label="Your move"></section>
 </main>
 <dialog id="card"></dialog>
 <script src="people.js"></script>
-<script type="module" src="table.js"></script>
+<script type="module" src="game.js"></script>
 </body>
 </html>
