@@ -30,6 +30,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #dark, #flash { position: absolute; pointer-events: none; }
 #dark { inset: 0; opacity: 0; transition: opacity .45s; background: radial-gradient(ellipse 88% 52% at 50% 40%, rgb(8 5 12 / 0) 58%, rgb(8 5 12 / .82)); } .hush #dark { opacity: 1; }
 .gold #dark { opacity: 1; background: radial-gradient(ellipse 90% 60% at 50% 72%, rgb(255 190 80 / .3), rgb(60 20 10 / .1) 60%, rgb(8 5 12 / .55)); }
+/* police outside: red and blue on the edges of the room, in turn. Slow, so it never flickers, and still if you've asked for less motion */
+.police #dark { opacity: 1; background: linear-gradient(90deg, rgb(40 90 220 / .5), rgb(40 90 220 / 0) 32%, rgb(200 40 60 / 0) 68%, rgb(200 40 60 / .5)); animation: police 2.4s ease-in-out infinite alternate; } @keyframes police { from { opacity: 1; } to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .police #dark { animation: none; opacity: .7; } }
 .broke #dark { opacity: 1; transition-duration: 1.4s; background: radial-gradient(ellipse 60% 26% at 50% 66%, rgb(8 5 12 / .1) 20%, rgb(8 5 12 / .93)); }
 #flash { width: 240vmax; height: 240vmax; margin: -120vmax; opacity: 0; background: repeating-conic-gradient(rgb(255 200 87 / .85) 0 1.2deg, rgb(0 0 0 / 0) 1.2deg 5deg, rgb(12 10 16 / .9) 5deg 7.4deg, rgb(0 0 0 / 0) 7.4deg 11deg); mask: radial-gradient(circle, rgb(0 0 0 / 0) 118px, #000 230px); -webkit-mask: radial-gradient(circle, rgb(0 0 0 / 0) 118px, #000 230px); }
 #flash.go { animation: burst .42s ease-out; } @keyframes burst { 0% { opacity: 1; transform: scale(.8); } 60% { opacity: .8; } 100% { opacity: 0; transform: scale(1.25) rotate(2deg); } }
@@ -48,7 +51,7 @@ header .icon, .chip.icon { width: 46px; padding: 0; flex: none; } .icon svg { di
 /* tonight's goal: a chalked line under the top buttons, and a handwritten one under each room on the clipboard */
 #goal { position: absolute; left: 50%; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); padding: 3px 12px; background: rgb(24 16 26 / .8); color: #fbf7e6; font: var(--hand); font-size: 23px; white-space: nowrap; pointer-events: none; }
 #goal.done { background: var(--slip); color: var(--black); } header[hidden] + #goal { display: none; }
-.room .goal { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; margin-top: 5px; font: var(--hand); font-size: 23px; } .room .goal b { flex: none; font-weight: 400; }
+.room .goal { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; margin-top: 5px; font: var(--hand); font-size: 23px; } .room small .goal { color: var(--pen); } .room .goal b { flex: none; font-weight: 400; }
 
 /* strips of tape: a name and money across each person's chest, and your own money by your chips. Tap a person's for your notes */
 .tape { position: relative; display: inline-block; z-index: 0; padding: 5px 13px 4px; font: var(--hand); color: var(--black); white-space: nowrap; }
@@ -106,6 +109,8 @@ h1, h2 { font: var(--hand); margin: 0; } h1 { font-size: 46px; color: var(--pen)
 dialog .go { min-height: 58px; border: 0; background: var(--black); color: var(--slip); font-weight: 700; font-size: 20px; line-height: 1.1; padding: 4px 6px; position: sticky; bottom: 8px; z-index: 1; box-shadow: 0 10px var(--sheet); } /* it stays in view when a page is taller than the phone */
 dialog .plain { min-height: 48px; border: 2px solid var(--ink); background: none; font-weight: 700; } dialog button:active { translate: 0 2px; } .in :focus-visible { outline-color: var(--pen); }
 .soft { color: var(--soft); } .in b { color: var(--gold); }
+/* a scrap of paper somebody wrote on, in the scenes between nights */
+.scrap { justify-self: center; width: max-content; max-width: 100%; margin: 2px auto; padding: 10px 18px 7px; background: var(--slip); font: var(--hand); font-size: 28px; rotate: -1.5deg; } span.scrap { display: block; margin-bottom: 14px; }
 .note { display: flex; gap: 14px; align-items: center; } .note canvas { flex: none; width: 92px; height: 92px; background: #38202c; border: solid #fffaf0; border-width: 5px 5px 14px; outline: 2px solid var(--black); rotate: -2deg; margin: 3px; } .note:nth-of-type(even) canvas { rotate: 2deg; }
 .room, .who { display: grid; gap: 0 12px; align-items: center; text-align: left; width: 100%; border: 2px solid var(--ink); background: var(--felt); font-size: 19px; line-height: 1.2; }
 .room { grid-template-columns: 1fr auto; min-height: 60px; padding: 9px 12px 8px; font: var(--hand); font-size: 28px; } .room span { font-size: 26px; text-align: right; } .room small { grid-column: 1 / -1; font: 500 16px/1.2 'Barlow Semi Condensed', sans-serif; margin-top: 3px; } .room:disabled, .who:disabled { color: var(--soft); background: none; cursor: default; }
@@ -117,7 +122,7 @@ dialog.notes { margin-bottom: 0; padding-top: 14px; max-height: 60dvh; } dialog.
 .notes .in { padding: 26px 18px calc(12px + env(safe-area-inset-bottom)); align-content: start; min-height: 330px; }
 .notes .in::before { left: 14px; right: 14px; width: auto; margin: 0; height: 26px; background: repeating-linear-gradient(90deg, var(--night) 0 5px, #0000 5px 22px); clip-path: none; rotate: none; }
 .notes h2 { font-size: 40px; } .notes .note p { font: var(--hand); font-size: 26px; line-height: 1.08; } .notes .note b { font-weight: 400; } .notes .note small { display: block; margin-top: 4px; font: 500 16px/1.25 'Barlow Semi Condensed', sans-serif; color: var(--soft); }
-.pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; position: sticky; bottom: 0; padding: 6px 0; margin-top: auto; background: var(--sheet); } .pages button { min-height: 48px; padding: 0; font-size: 16px; border: 2px solid var(--ink); background: none; font-weight: 700; } .pages [aria-pressed=true] { background: var(--slip); } .pages [data-close] { background: var(--ink); color: var(--slip); }
+.pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; position: sticky; bottom: 0; padding: 6px 0; margin-top: auto; background: var(--sheet); } .pages button { min-height: 48px; padding: 0; font-size: 16px; border: 2px solid var(--ink); background: none; font-weight: 700; } .pages [aria-pressed=true] { background: var(--slip); } .pages .icon, .pages .icon[aria-pressed=true] { width: auto; background: none; border-color: transparent; } .pages [data-close] { background: var(--ink); color: var(--slip); }
 
 /* between nights: a clipboard under the lamp */
 dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; padding: 0; } dialog.lobby::backdrop { background: linear-gradient(rgb(8 6 12 / .1), rgb(8 6 12 / .45)); }

@@ -11,6 +11,9 @@ import { FINALS } from './finals.js';
 import { STARTERS } from './starters.js';
 import { withRival, afterNight } from './rivals.js';
 import { pickGoal, checkGoal } from './goals.js';
+import { NIGHTS, nightFor, withNight } from './nights.js';
+import { TWISTS, withTwist } from './twists.js';
+import { newRounds, nextScene, turnsFor } from './rounds.js';
 
 export const START = STARTERS.cleaner; // who you are if you don't say. Everyone's in starters.js
 
@@ -46,9 +49,9 @@ export const KEEP = 3;                      // best hands on the shelf
 export const BAN = 3;                       // nights you're kept out of a room after a second catch
 
 export class Career {
-  constructor(seed, save, who = 'cleaner') {
+  constructor(seed, save, who = 'cleaner', twist = '') {
     const start = STARTERS[who];
-    Object.assign(this, { who: 'cleaner', broke: 0, side: null, luck: 0, dealt: 0, endings: [], losses: 0, left: null, hands: [], goals: { done: {}, last: '' }, rival: null, rested: 0, settled: [] }, save || { v: 1, who, seed, nights: 0, bank: start.bank, best: start.bank, beaten: [], edges: [...start.edges || []], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, visits: {}, taught: who !== 'cleaner', told: [], sitting: null }); // taught, told: the first night's lesson. side, luck, dealt: the side games (side.js). who, broke: starters.js. endings, losses: how it's gone at the top. left: the ending Ambrose walked out of, until he's back. hands: your three best, for the shelf (shelf.js). goals: how many of each kind you've done, and the last one you were given (goals.js). rival, rested, settled: rivals.js
+    Object.assign(this, { who: 'cleaner', broke: 0, side: null, luck: 0, dealt: 0, endings: [], losses: 0, left: null, hands: [], goals: { done: {}, last: '' }, rival: null, rested: 0, settled: [], special: { last: 0, seen: {}, next: '' }, twist: '', kept: [], rounds: newRounds() }, save || { v: 1, who, seed, nights: 0, bank: start.bank, best: start.bank, beaten: [], twist, edges: TWISTS[twist]?.bare ? [] : [...start.edges || []], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, visits: {}, taught: who !== 'cleaner' || !!twist, told: [], sitting: null }); // taught, told: the first night's lesson. side, luck, dealt: the side games (side.js). who, broke: starters.js. endings, losses: how it's gone at the top. left: the ending Ambrose walked out of, until he's back. hands: your three best, for the shelf (shelf.js). goals: how many of each kind you've done, and the last one you were given (goals.js). rival, rested, settled: rivals.js. special: nights.js. twist: a harder career (twists.js). kept: trophies from the career before it
     this.random = randomFrom(this.seed + this.nights * 7919 + 1);
     // Tells are shuffled once for each career, so you get to know people but no guide can.
     if (!save) { const r = randomFrom(seed); for (const who of Object.keys(PEOPLE)) { this.tells[who] = newTells(who, r); this.notes[who] = {}; this.you[who] = newMemory(); } }
@@ -61,6 +64,7 @@ export class Career {
   get final() { return FINALS[this.table] ? this.table : ''; } // which final table you're at tonight, if any
   walkedOut(ending) { return ending === 'clean' || ending === 'between' ? ending : ''; } // at the crooked ending he stays on
   has(edge) { return this.edges.includes(edge); }
+  get hard() { return TWISTS[this.twist] || {}; }
   get self() { return STARTERS[this.who]; }
 
   // Which table is sitting in a room tonight: a name from TABLES. At the top, your reputation picks it when you sit down.
@@ -69,8 +73,13 @@ export class Career {
   // That table with tonight's people. It comes from the career's seed and the night, so looking again never changes it.
   // The very first night is always the same three, and so are the final tables.
   tonight(room) { const t = TABLES[this.tableFor(room)]; return this.nights && room.people ? mixed(t, room.people, randomFrom(this.seed * 31 + this.nights * 7907 + ROOMS.indexOf(room) * 101)) : t; }
-  // The same, with whoever wants revenge tonight in a chair. Never at a final table.
-  seated(room) { const t = this.tonight(room), r = this.rival; return r && this.nights >= r.back && room.id !== 'nosebleeds' ? withRival(t, r.who) : t; }
+
+  // Which room plays by its own rules tonight, as { kind, room }, or null. And a way to make sure of the next one.
+  get event() { return nightFor(this, ROOMS); }
+  book(kind) { if (NIGHTS[kind]) this.special.next = kind; }
+
+  // The same, on a special night or with whoever wants revenge in a chair. Never both, and neither at a final table.
+  seated(room) { const top = room.id === 'nosebleeds', t = withTwist(this.tonight(room), this, top), r = this.rival, e = this.event; if (e?.room === room.id) return withNight(t, e.kind); return r && this.nights >= r.back && !top ? withRival(t, r.who) : t; }
   peopleFor(room) { return this.seated(room).people; }
 
   // Why you can't sit in a room right now, or '' if you can.
@@ -80,27 +89,31 @@ export class Career {
     return this.bank < room.buyIn ? 'short' : '';
   }
   // Too short for every room that would have you: work a shift, and you're back at the staff game.
+  get sittable() { return ROOMS.filter(r => !this.shut(r)); }
+  get scene() { return nextScene(this); } // what you come across on your way home, if anything (rounds.js)
   get stuck() { return ROOMS.every(r => this.shut(r)); }
   shift() { this.nights++; this.side = null; this.bank = Math.max(this.bank, SHIFT.bank); }
 
-  // The small goal waiting in a room tonight, or null: not while you're learning, and not at a final table, which is goal enough.
+  // The small goal waiting in a room tonight, or null: not while you're learning, and not at a final table or on a special night, which are goal enough.
   goalFor(room) {
-    const table = this.tableFor(room); if (!this.taught || FINALS[table]) return null;
-    return pickGoal(this.seed + this.nights * 104729 + ROOMS.indexOf(room) * 31, table, this.peopleFor(room), this.goals.last);
+    const table = this.tableFor(room); if (!this.taught || FINALS[table] || this.event?.room === room.id) return null;
+    return pickGoal(this.seed + this.nights * 104729 + ROOMS.indexOf(room) * 31, table, this.peopleFor(room), this.goals.last, this.seated(room).hands);
   }
 
   // Sit down for the night. Chips are the same size in every room; each one is worth more.
   sit(id) {
     const room = ROOMS.find(r => r.id === id); if (this.shut(room)) throw new Error(`can't sit in ${id}`);
     const goal = this.goalFor(room); if (goal) this.goals.last = goal.id;
-    const table = this.seated(room); this.table = this.tableFor(room); if (table.rival) this.rival.back = this.nights + 2; // settle it tonight, or they skip a night and try again
+    let table = this.seated(room); this.table = this.tableFor(room); if (table.night) { const s = this.special; s.last = this.nights + 1; s.seen[table.night] = (s.seen[table.night] || 0) + 1; if (s.next === table.night) s.next = ''; }
+    if (table.rival) this.rival.back = this.nights + 2; // settle it tonight, or they skip a night and try again
     this.visits[room.id] = (this.visits[room.id] || 0) + 1;
     this.room = room; this.bank -= room.buyIn; this.paid = room.buyIn; this.nights++; this.side = null; this.sitting = { room: id, chips: NIGHT.stack, goal };
+    if (!FINALS[this.table]) table = { ...table, turns: turnsFor(this, table) }; // whoever a scene left in a different mood
     const people = table.people, fresh = people.filter(w => !this.tips[w]);
-    for (const w of people) this.tips[w] ??= [PEOPLE[w].tip ?? 'bluff'];
+    for (const w of people) this.tips[w] ??= this.hard.strangers ? [] : [PEOPLE[w].tip ?? 'bluff'];
     if (this.has('trash')) for (const w of people) if (this.tips[w].length < 2) this.tips[w].push(this.tips[w][0] === 'strong' ? 'weak' : 'strong');
     this.night = new Crowd(Math.floor(this.random() * 2 ** 31), table, { tells: people.map(w => this.tells[w]), notes: people.map(w => this.notes[w]), you: people.map(w => this.you[w]), clear: this.self.faces?.clear, fame: this.self.fame });
-    this.moves = 0; this.watched = 0; this.used = {}; this.how = null; this.reads = this.self.reads || 0;
+    this.moves = 0; this.watched = 0; this.used = {}; this.how = null; this.reads = this.self.reads || 0; this.free = this.rounds.unseen; this.rounds.unseen = 0;
     return { night: this.night, fresh };
   }
   dollars(chips) { return chips * this.room.buyIn / NIGHT.stack; }
@@ -111,8 +124,8 @@ export class Career {
     return edge !== 'ace' || !n.g.folded[0] && ![...n.g.cards[0], ...n.g.board].includes(SPARE_ACE); // no use if everyone can already see the real one
   }
   // How closely you're watched right now: a place in CAUGHT, or -1 when nobody can see.
-  // A blind spot makes the first move free, and it doesn't count toward the next ones.
-  get danger() { const n = this.moves - this.has('blind'); return n < 0 ? -1 : Math.min(n + (this.self.eyes || 0), CAUGHT.length - 1); }
+  // A blind spot makes the first move free (so does turning a camera away, rounds.js), and it doesn't count toward the next ones.
+  get danger() { const n = this.moves - this.has('blind') - (this.free || 0); return n < 0 ? -1 : Math.min(n + (this.self.eyes || 0), CAUGHT.length - 1); }
   // Every crooked move goes through here. Returns true if someone saw.
   cheat(edge) {
     const risk = this.danger < 0 ? 0 : CAUGHT[this.danger];
@@ -139,7 +152,7 @@ export class Career {
     this.shownHand = n.hand; for (const m of n.about(0)) noticeShow(m, good); return good ? 'good' : 'bluff';
   }
   // Clean: broke, but there's money in your shoe. Sit back down at the same table.
-  get canBuyBack() { return this.has('shoe') && this.night?.end === 'broke' && !this.used.shoe && this.bank >= this.room.buyIn; }
+  get canBuyBack() { return this.has('shoe') && this.night?.end === 'broke' && !this.night.table.prizes && !this.used.shoe && this.bank >= this.room.buyIn; }
   buyBack() {
     if (!this.canBuyBack) return false; this.used.shoe = 1; this.bank -= this.room.buyIn; this.paid += this.room.buyIn;
     this.night.stacks[0] = this.sitting.chips = NIGHT.stack; this.night.end = null; return true;
@@ -154,17 +167,19 @@ export class Career {
   get goal() { return this.sitting?.goal || null; } // tonight's goal and how it's going
   // Returns true if you just won with your best hand yet, and it's one worth saying so about.
   afterHand() {
-    const n = this.night, r = n.outcome; this.sitting.chips = n.stacks[0];
+    const n = this.night, r = n.outcome; this.sitting.chips = n.worth;
     const goal = this.goal; if (goal && checkGoal(goal, n)) this.goals.done[goal.id] = (this.goals.done[goal.id] || 0) + 1;
     if (!r?.winners.includes(0) || r.twin || n.g.board.length < 3) return false;
     const cards = bestFive([...n.g.cards[0], ...n.g.board]), kind = handKind(score(cards)); if (kind < 2) return false;
-    const mine = { cards, table: this.table, night: this.nights, won: this.dollars(r.change) };
+    const mine = { cards, table: this.table, night: this.nights, won: n.table.prizes ? null : this.dollars(r.change) };
     this.hands = [...this.hands, mine].sort((a, b) => score(b.cards) - score(a.cards)).slice(0, KEEP); // the same hand twice: the first one stays ahead
     return this.hands[0] === mine && kind >= 4;
   }
   // The night is over (or you got up). Returns what it came to.
   finish() {
-    const n = this.night, room = this.room, out = { end: n.end || 'left', table: this.table, chips: n.stacks[0], first: false, opened: [], ban: 0, offer: null, ending: '', how: this.how || (n.outcome?.twin ? 'twin' : null) }, before = this.best;
+    const n = this.night, room = this.room, out = { end: n.end || 'left', table: this.table, chips: n.worth, first: false, opened: [], ban: 0, offer: null, ending: '', how: this.how || (n.outcome?.twin ? 'twin' : null) }, before = this.best;
+    // Police in the room and you've been cheating: that's being caught too, and it's always a ban.
+    const booked = out.end === 'raid' && (this.moves > 0 || !!this.used?.ace); if (booked) { this.deeds.caught++; out.ban = this.self.ban || BAN; this.banned[room.id] = this.nights + out.ban; }
     if (out.end === 'caught') { this.deeds.caught++;              // first time: what's on the table. Second time: a ban as well
       out.chips = 0; this.caught[room.id] = (this.caught[room.id] || 0) + 1;
       if (this.caught[room.id] >= 2 || this.self.strict) { out.ban = this.self.ban || BAN; this.banned[room.id] = this.nights + out.ban; this.caught[room.id] = 1; }
@@ -176,13 +191,13 @@ export class Career {
       // A new pair each time. After those run out, a second chance at the ones you passed up.
       const left = kind => Object.keys(EDGES).find(e => EDGES[e].kind === kind && !this.has(e)), again = [left('clean'), left('crooked')];
       const pair = PAIRS.find(p => !p.some(e => this.has(e))) || (again.every(Boolean) || this.self.clean ? again : []), offer = pair.filter(e => e && (!this.self.clean || EDGES[e].kind === 'clean'));
-      out.offer = offer.length ? offer : null;
+      out.offer = offer.length && !this.hard.bare ? offer : null;
     }
     if (this.final && out.end === 'won') { out.ending = this.final; this.left = this.walkedOut(this.final); if (!this.endings.includes(this.final)) this.endings.push(this.final); } else if (this.final && out.won < 0) this.losses++;
     if (out.end === 'broke') this.broke++;
     out.rival = afterNight(this, n, out.end);
     out.tip = this.goal?.done ? room.tip : 0; // on top of `won`, which is only what the table paid
-    this.stand(out.chips); this.side = out.end === 'caught' ? null : { room: room.id, hands: 0 };
+    this.stand(out.chips); this.side = out.end === 'caught' || out.end === 'raid' ? null : { room: room.id, hands: 0 };
     out.opened = ROOMS.filter(r => r.opens > before && r.opens <= this.best);
     this.night = null;
     return out;
@@ -195,6 +210,6 @@ export class Career {
 
   // Your reputation, from crooked (below zero) to clean (above). It picks the final table and the ending.
   // Show it in the room, never as a bar.
-  get reputation() { const d = this.deeds; return d.honest + d.passed * 3 - d.cheats - d.caught * 4; }
+  get reputation() { const d = this.deeds; return d.honest + d.passed * 3 - d.cheats - d.caught * 4 + this.rounds.rep; }
   get standing() { return this.reputation >= 5 ? 'clean' : this.reputation <= -5 ? 'crooked' : 'between'; }
 }

@@ -197,6 +197,22 @@ faces leaves with more than someone waiting for cards on 54 to 67% of days, more
 someone shoving every hand on 62 to 67%. On average the good player is up $14 to $42, waiting is between $8 down and $12 up, and
 shoving loses at every table and goes broke on 19 to 46% of days. So playing well wins most days, and luck still gets its say.
 
+## Special nights (23 December 2026)
+
+`node sim/nights.js 300`: big blinds a night, 300 nights each, give or take 5.7. The middle of the seven ordinary tables, with the lowest and highest.
+
+| Night | Waiting for cards | Outplaying people | Reading faces too | All in every hand |
+| --- | --- | --- | --- | --- |
+| Ordinary | -3.2 (-8.6 to +1.7) | +18.7 (+12.8 to +26.5) | +24.3 (+13.2 to +31.7) | -8.4 |
+| The police are coming | +0.2 (-7.0 to +3.7) | +9.3 (+4.8 to +14.0) | +14.6 (+11.3 to +19.7) | -5.4 |
+| Tournament | -3.8 (-11.8 to +9.5) | +17.7 (+5.0 to +31.9) | +26.3 (+8.0 to +39.9) | -16.4 |
+
+A raid lasts about 17 hands instead of 34, so hand for hand it pays about the same or better. With the usual ante it paid only half as much and
+nobody would have picked it. In a tournament, someone who outplays people comes first 29 to 51% of the time.
+
+Whole careers with these two nights in (`node sim/career.js 60 60 good,average`) move at about the same speed as before: a good player reaches the
+nosebleeds around night 24 (it was 23) and an average one around night 33 (it was 38, and the spread is wide with 60 careers).
+
 ## Mixed tables, 23 December 2026
 
 `node sim/mixes.js 300`: all 75 groups that could turn up, 300 nights each (give or take 5.7). Outplaying people beat waiting for cards everywhere.
@@ -213,4 +229,5 @@ Seven groups were close, so they were played again for 1,500 nights (give or tak
 | loud: terry, marcel | -2.3 | +6.3 | +17.7 |
 
 Tanner made waiting pay too well with Dot (+14 to +20) and on the main floor (+7 to +10), so he doesn't sit there. Whole careers (60 of 40 nights)
-go at about the same speed as before: a good player opens the nosebleeds around night 26, an average one around night 37.
+seem to go at about the same speed: a good player opened the nosebleeds around night 26 (22 to 24 before), an average one around night 37 (33 to 38
+before), and with 60 careers the middle can move that much by luck.

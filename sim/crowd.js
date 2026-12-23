@@ -72,7 +72,7 @@ export const HEROES = { 'good cards': cards(.45, .02), '  loose': cards(.32, -.0
 
 // When to get up. The default is to stay for 40 hands, or until someone's cleaned out.
 export const PLANS = {
-  stay: t => t.hand >= 40,
+  stay: t => t.table.prizes ? t.hand >= 150 : t.hand >= 40 || t.heat === 2 && t.late >= 1, // in a raid, take the one safe hand and go
   'one lucky hand': t => t.hand >= 40 || t.stacks[0] >= 200 + 40,      // up ten big blinds, gone
   'to the end': t => t.hand >= 150,
   'any win': t => t.hand >= 40 || t.stacks[0] > 200,
@@ -99,7 +99,7 @@ export function sit(hero, seed, table, rates, count, clear = CLEAR, plan = 'stay
     t.ducked = (t.dealer + 2) % 4 === 3 || t.hand >= 40; // next hand would be your big blind
     if (!t.end && PLANS[plan](t)) t.cashOut();
   }
-  return { won: t.end === 'won', hands: t.hand, foes: faced / (shown || 1), chips: t.stacks[0] };
+  return { won: t.end === 'won', end: t.end, hands: t.hand, foes: faced / (shown || 1), chips: t.worth };
 }
 export function measure(table, n = 60) {
   const start = { strong: .4, bluff: .2, weak: .2, medium: .2 }; let rates = Object.fromEntries(table.people.map(w => [w, { early: .5, late: .54, raise: start, call: start, check: start, fold: start }]));

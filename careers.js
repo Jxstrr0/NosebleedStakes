@@ -1,0 +1,76 @@
+// Which career you're in. There can be two on a phone: your ordinary one, and a harder one (twists.js) once you've
+// reached an ending. Whichever you're playing is saved under KEY and the other waits under WAITING, untouched, so
+// starting a harder one never costs you anything. Both share a shelf: trophies, best hands and pins go with you.
+import { Career, KEEP } from './career.js';
+import { score } from './rules.js';
+import { STARTERS } from './starters.js';
+import { TWISTS } from './twists.js';
+
+export const KEY = 'nosebleeds-career', WAITING = `${KEY}-waiting`, TOP = `${KEY}-top`; // TOP: { pins: { bus: ['clean'] } }, there once you've reached any ending
+const here = {}; // a private window may not let us save, so keep a copy for as long as the page is open
+const read = k => { if (k in here) return here[k]; try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const write = (k, v) => { here[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* only until the page closes */ } };
+export const store = career => write(KEY, career.save());
+
+// Call when a career loads and when it reaches an ending. It counts endings from before there were harder careers.
+export function remember(c) {
+  if (!c.endings.length) return; const top = read(TOP) || { pins: {} };
+  if (c.twist) top.pins[c.twist] = [...new Set([...top.pins[c.twist] || [], ...c.endings])];
+  write(TOP, top);
+}
+export const unlocked = () => !!read(TOP);
+export const pins = () => read(TOP)?.pins || {};
+export const waiting = () => { const w = read(WAITING); return w?.v === 1 ? new Career(w.seed, w) : null; };
+
+// Puts everything on one career's shelf onto another's.
+export function sameShelf(from, to) {
+  to.kept = [...new Set([...to.kept, ...from.kept, ...from.beaten])];
+  const seen = new Set(), all = [...to.hands, ...from.hands].filter(h => { const k = JSON.stringify(h); return !seen.has(k) && seen.add(k); });
+  to.hands = all.sort((a, b) => score(b.cards) - score(a.cards)).slice(0, KEEP);
+}
+// Go back to the one that's waiting. The one you leave is written down first, so nothing can be lost in between.
+export function swap(c) { const next = waiting(); if (!next) return c; sameShelf(c, next); write(WAITING, c.save()); store(next); return next; }
+// Start a harder career. An ordinary one waits; an earlier harder one is replaced.
+export function startHarder(c, twist, who, seed) {
+  const other = waiting(), next = new Career(seed, null, who, twist);
+  if (other) sameShelf(other, next); sameShelf(c, next);
+  if (!c.twist) write(WAITING, c.save()); store(next); return next;
+}
+
+// ---------- the pages ----------
+const the = s => s.replace(/^The/, 'the'), seed = () => Math.floor(Math.random() * 2 ** 31);
+
+async function whoSits(intro, { dialog, dollars, met }, bare) {
+  const ids = Object.keys(STARTERS), open = ids.filter(k => !STARTERS[k].meet || met.includes(k)), hidden = ids.length - open.length;
+  return dialog(`<div class="in"><h2>Who sits down?</h2><p>${intro}</p>
+    ${open.map(k => `<button class="who" value="${k}"><canvas id="w-${k}"></canvas><span>${STARTERS[k].name}<small>${bare && STARTERS[k].bare || STARTERS[k].does} ${dollars(STARTERS[k].bank)} to start.</small></span></button>`).join('')}
+    ${hidden ? `<button class="who" disabled>${hidden > 1 ? `${hidden} people` : 'Someone'} you haven’t met<small>You’ll run into them during a career.</small></button>` : ''}
+    <button class="plain" value="">Keep playing this one</button></div>`, open.map(k => [`#w-${k}`, STARTERS[k].drawn, '']));
+}
+// One wrong tap shouldn't cost a long career.
+const sure = async (c, whose, go, { dialog, dollars }) => !c.nights || await dialog(`<div class="in"><h2>Leave ${whose} career?</h2><p>It’s on night ${c.nights + 1} with ${dollars(c.bank)}. Once ${go} sits down, it’s gone for good.</p><button class="go" value="yes">Start over</button><button class="plain" value="">Keep it</button></div>`) === 'yes';
+
+// Starts over with an ordinary career. Returns the new one, or the same one if you changed your mind.
+async function startOver(c, page) {
+  const who = await whoSits('This starts over. Your money, notes, edges and trophies go, and everyone’s looks are shuffled again.', page);
+  if (!who || !await sure(c, 'this', the(STARTERS[who].name), page)) return c;
+  const next = new Career(seed(), null, who); store(next); return next;
+}
+async function goHarder(c, page) {
+  const done = pins(), twist = await page.dialog(`<div class="in"><h2>Make it harder</h2><p>Start again from nothing, with one thing different for the whole career. ${c.twist ? 'Your ordinary career still waits for you.' : 'The one you’re in waits for you, just as it is.'} Your trophies and best hands come along.</p>
+    ${Object.entries(TWISTS).map(([k, t]) => `<button class="room" value="${k}">${t.name}<span>${done[k] ? 'Done ✓' : ''}</span><small>${t.does}</small></button>`).join('')}
+    <button class="plain" value="">Keep playing this one</button></div>`); if (!twist) return c;
+  const who = await whoSits(`<b>${TWISTS[twist].name}.</b> ${TWISTS[twist].play}`, page, TWISTS[twist].bare); if (!who) return c;
+  const old = c.twist ? c : waiting(); if (old && !await sure(old, c.twist ? 'this' : 'your other harder', the(STARTERS[who].name), page)) return c;
+  return startHarder(c, twist, who, seed());
+}
+// The button in the lobby. `harder` goes straight to picking a twist. Returns the career to play.
+export async function careers(c, page, harder) {
+  if (harder) return goHarder(c, page); if (!unlocked()) return startOver(c, page);
+  const w = waiting(), pick = await page.dialog(`<div class="in"><h2>Your careers</h2><p>You’re ${the(c.self.name)}, on night ${c.nights + 1}${c.twist ? ` of a harder career: <b>${c.hard.name}</b>` : ''}.</p>
+    ${w ? `<button class="room" value="back">${w.twist ? 'Your harder career' : 'Your ordinary career'}<span>${page.dollars(w.bank)}</span><small>${w.self.name}, night ${w.nights + 1}${w.twist ? `. ${w.hard.name}` : ''}. It’s been waiting, just as you left it.</small></button>` : ''}
+    <button class="room" value="harder">Start a harder career<small>${c.twist ? 'A new twist, in place of this one. Your ordinary career still waits.' : `This career waits for you, just as it is.${w ? ' Your other harder one is replaced.' : ''}`}</small></button>
+    ${c.twist ? '' : '<button class="room" value="over">Start over<small>An ordinary career again, in place of this one.</small></button>'}
+    <button class="plain" value="">Keep playing this one</button></div>`);
+  return pick === 'back' ? swap(c) : pick === 'harder' ? goHarder(c, page) : pick === 'over' ? startOver(c, page) : c;
+}
