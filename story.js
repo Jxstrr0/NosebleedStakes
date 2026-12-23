@@ -43,6 +43,12 @@ export const ENDINGS = {
     after: 'The top floor is yours. People are polite about it.' },
 };
 
+// The next time Ambrose sits down after an ending where he left. He can't stay away.
+export const BACK = {
+  clean: 'Ambrose is in his old seat. “I gave you the keys,” he says. “I never said I’d stay away.”',
+  between: 'Ambrose is in his old seat, coat still on. “I tried staying home,” he says. “Deal.”',
+};
+
 // How the staff are with you, by room. In between, nobody does anything, and that says it too.
 export const STAFF = {
   clean: { staff: 'Someone has saved you the good chair.', floor: 'The floor manager nods and goes back to the slots.', limit: 'The guard at the door holds it open for you.', nosebleeds: 'The staff wave from the service door.' },
