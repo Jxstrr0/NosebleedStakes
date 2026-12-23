@@ -54,7 +54,7 @@ part's own shadow colour, at the same thickness as before. No swelling, no dots,
 - **Neck:** always in shadow. The chin's shadow falls on the collar.
 - **Chest and arms:** lit across the shoulders, dark across the lower chest, lit again on the tops of the forearms and hands.
 
-A look has to survive this light. If an expression is hard to see on a phone, make the movement bigger for everyone; don't darken the eyes.
+A look has to survive this light. Don't darken the eyes.
 
 ## Seats that fit an upright phone
 
@@ -66,7 +66,7 @@ true poker table", and a look can be read "from a bit of a distance too". So:
 - You see the whole table from your own seat, with open felt in the middle for the board and the pot.
 - No head covers another, and none is cut off by the edge of the screen, down to 360 wide.
 - Everybody's cards and chips lie in front of them. Your own cards and the board are drawn bigger to make up for the distance.
-- Heads are about four fifths of their old size. All eight looks were checked in all three seats. Since then looks at the table are small on purpose: see `tells.md`.
+- Heads are about four fifths of their old size. All eight looks were checked in all three seats. Since then Kelbo has made looks secondary: poker first, so at the table they're small on purpose (`tells.md`).
 
 **Two shapes, one table** (Kelbo, 23 December 2026: "can we expand the 3D table and play area?"). The picture fills the whole
 screen and the buttons lie over the front of it, so more buttons never shrink the table. The numbers at the top of `room.js`
@@ -83,10 +83,15 @@ and a thick black padded rail with cup holders set into it. Five places for the 
   is straight across. The players sit at the left end, beside the dealer, and at the right end. One chair is empty (`CHAIR`).
 - The dealer gives out the cards and never plays, so they never show a look. The same dealer runs the side games.
 - On an upright phone the names are smaller, and your own cards come up big in front of the table once you lift them (`HERE.size`, `up`, `out`).
+- Everybody sits behind the rail with their hands on it, and faces the middle of the table (Kelbo, 23 December 2026: "facing the
+  direction they should", "zoomed out a bit to feel more natural"). The two at the ends are turned: `yaw` is the head, `turn` the body,
+  and `turned()` in `people.js` bends the front-on drawing to match, so nobody needs a second drawing. They get a round chair (`tub`).
+- Nobody may run into the dealer or the person beside them, resting or moving. `test/seats.test.js` tries everybody in every seat, on
+  phones and in wide windows. Run it after changing a seat, a size, the camera, a gesture or a person's drawing.
 - The table follows `TABLE` and `BOARD`, so change its shape there. Keep stacks on the felt, not on the rail.
 
 - Each person is two flat sheets: the body behind, arms in front. The arms sheet slides along the line of sight, so the two line up. If the camera moves, place it again.
-- Draw back to front: Dominic, then Renata, then Terry.
+- Draw back to front: the dealer, the person beside them, then the two ends.
 
 ## Words, buttons and menus: "The cleaner's pockets"
 
