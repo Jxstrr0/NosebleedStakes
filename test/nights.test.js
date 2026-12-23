@@ -87,3 +87,34 @@ test('a harder career still has special nights, and a raid or a tournament runs 
     c.sit(room.id); playOut(c.night, randomFrom(4), () => c.night.hand >= 60, .1); assert.doesNotThrow(() => c.finish());
   }
 });
+
+test('a blackout: only the face your light is on shows anything, and nothing you learn comes from the dark', () => {
+  let lit = 0;
+  for (let s = 1; s <= 30; s++) {
+    const n = new Crowd(s, withNight(TABLES.loud, 'blackout')), theirs = n.theirs.bind(n), random = randomFrom(s);
+    n.theirs = () => { const on = n.light, a = theirs(); if (a.seat !== on) assert.equal(a.face.look, ''); else lit += !!a.face.look; return a; };
+    playOut(n, random, () => n.hand >= 30, .1, () => { for (const l of n.outcome.lessons) assert.ok(l.look); assert.ok(n.end || n.light && n.stacks[n.light], 'the light is always on somebody'); n.shine(1 + Math.floor(random() * 3)); });
+  }
+  assert.ok(lit > 100);
+});
+
+test('the light moves once a hand, never to an empty chair, and the same people do the same things whoever it is on', () => {
+  const n = new Crowd(5, withNight(TABLES.loud, 'blackout')); n.startHand(); assert.equal(n.light, 2);
+  assert.ok(!n.shine(2) && !n.shine(0)); assert.ok(n.shine(1)); assert.ok(!n.shine(3)); n.callOff(); n.startHand(); n.stacks[3] = 0; n.g.put[3] = 0; assert.ok(!n.canShine(3)); assert.ok(n.shine(2));
+  assert.ok(!new Crowd(5).canShine(1)); // no flashlight on an ordinary night
+  const run = seat => { const n = new Crowd(9, withNight(TABLES.loud, 'blackout')), did = []; n.light = seat; const g = n.startHand(); while (!g.over) if (g.turn) { const a = n.theirs(); did.push([a.seat, a.type, a.to]); } else n.yours({ type: choices(g).check ? 'check' : 'fold' }); return did; };
+  assert.deepEqual(run(1), run(3));
+});
+
+test('in a blackout the first three crooked moves go unseen, and the breaker is already off', () => {
+  const c = booked('blackout'); c.edges = ['marked', 'breaker']; c.sit(c.event.room); c.night.startHand();
+  assert.equal(c.can('breaker'), false); assert.ok(c.can('marked')); for (let i = 0; i < 3; i++) { assert.equal(c.danger, -1); assert.ok(!c.cheat('marked')); } assert.equal(c.danger, 0);
+  c.night.g.over = true; c.night.cashOut(); c.finish(); assert.equal(c.danger, 3); // only for that night
+});
+
+test('the high roller: more chips, bigger stakes, and he never comes back for revenge', () => {
+  const c = booked('roller'); c.sit(c.event.room); const n = c.night, seat = n.people.indexOf('cal'); assert.equal(seat, 3);
+  assert.deepEqual(n.stacks, [NIGHT.stack, NIGHT.theirs, NIGHT.theirs, 300]); assert.deepEqual([n.stakes.big, n.stakes.limit], [8, 160]); assert.ok(Object.values(TABLES).every(t => !t.people.includes('cal')));
+  n.cleaned = [seat]; n.end = 'left'; assert.equal(c.finish().rival, null);
+  const d = booked('roller', 8); d.sit(d.event.room); const other = d.night.people[1]; d.night.cleaned = [1, 3]; d.night.end = 'won'; assert.equal(d.finish().rival.who, other);
+});

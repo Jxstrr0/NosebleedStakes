@@ -116,11 +116,12 @@ export class Career {
   // Whether you can use an edge at this moment. The ones used after a hand have their own checks below.
   can(edge) {
     const n = this.night; if (!this.has(edge) || !n?.g || n.g.over || n.end || (this.used[edge] || 0) >= (EDGES[edge].each ?? Infinity)) return false;
+    if (edge === 'breaker' && n.table.dark) return false; // somebody got there first
     return edge !== 'ace' || !n.g.folded[0] && ![...n.g.cards[0], ...n.g.board].includes(SPARE_ACE); // no use if everyone can already see the real one
   }
   // How closely you're watched right now: a place in CAUGHT, or -1 when nobody can see.
-  // A blind spot makes the first move free (so does turning a camera away, rounds.js), and it doesn't count toward the next ones.
-  get danger() { const n = this.moves - this.has('blind') - (this.free || 0); return n < 0 ? -1 : Math.min(n + (this.self.eyes || 0), CAUGHT.length - 1); }
+  // A blind spot makes the first move free (so does turning a camera away, rounds.js), and it doesn't count toward the next ones. Neither do the first few in a blackout.
+  get danger() { const n = this.moves - this.has('blind') - (this.night?.table.unseen || 0) - (this.free || 0); return n < 0 ? -1 : Math.min(n + (this.self.eyes || 0), CAUGHT.length - 1); }
   // Every crooked move goes through here. Returns true if someone saw.
   cheat(edge) {
     const risk = this.danger < 0 ? 0 : CAUGHT[this.danger];

@@ -91,7 +91,7 @@ export function sit(hero, seed, table, rates, count, clear = CLEAR, plan = 'stay
   const learnt = learner(t);
   let faced = 0, shown = 0;
   while (!t.end) {
-    const g = t.startHand();
+    const g = t.startHand(); if (t.light) t.shine(1 + Math.floor(random() * 3)); // a blackout: the light goes anywhere
     while (!g.over) {
       if (g.turn) { const facing = g.lastBettor === 0 && (g.street ? 'late' : 'early'), a = t.theirs(); if (count) { if (facing) { const e = count[t.people[a.seat]][facing] ??= [0, 0]; e[0] += a.type === 'fold'; e[1]++; } const k = count[t.people[a.seat]][a.type] ??= {}; k[a.mind] = (k[a.mind] || 0) + 1; } }
       else { const view = viewFor(g, 0); if (view.street) faced += view.foes, shown++; t.yours(HEROES[hero]({ view, random, t, rates, knows: hero === 'learns faces' ? learnt : sure })); }

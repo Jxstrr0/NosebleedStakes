@@ -206,9 +206,15 @@ shoving loses at every table and goes broke on 19 to 46% of days. So playing wel
 | Ordinary | -3.2 (-8.6 to +1.7) | +18.7 (+12.8 to +26.5) | +24.3 (+13.2 to +31.7) | -8.4 |
 | The police are coming | +0.2 (-7.0 to +3.7) | +9.3 (+4.8 to +14.0) | +14.6 (+11.3 to +19.7) | -5.4 |
 | Tournament | -3.8 (-11.8 to +9.5) | +17.7 (+5.0 to +31.9) | +26.3 (+8.0 to +39.9) | -16.4 |
+| Blackout | +3.2 (-7.5 to +4.0) | +19.0 (+7.5 to +30.8) | +26.3 (+12.3 to +31.9) | -7.1 |
+| A high roller's in town | -0.4 (-13.2 to +0.5) | +10.3 (+4.8 to +18.4) | +24.6 (+16.7 to +28.9) | -1.7 |
 
 A raid lasts about 17 hands instead of 34, so hand for hand it pays about the same or better. With the usual ante it paid only half as much and
 nobody would have picked it. In a tournament, someone who outplays people comes first 29 to 51% of the time.
 
-Whole careers with these two nights in (`node sim/career.js 60 60 good,average`) move at about the same speed as before: a good player reaches the
+The blackout numbers are rougher: 200 nights each at four tables and 100 at the other three. The pretend players point the light at random, so someone who
+picks well should do better. The high roller is only at the four tables upstairs of the staff game. With the usual ante doubled, waiting for cards beat outplaying people
+at the loud table, so the ante is four times the usual and Cal folds a little more. It's the wildest of the four: most people go broke or clean the table out within 20 hands.
+
+Whole careers with the raid and the tournament in (`node sim/career.js 60 60 good,average`) move at about the same speed as before: a good player reaches the
 nosebleeds around night 24 (it was 23) and an average one around night 33 (it was 38, and the spread is wide with 60 careers).

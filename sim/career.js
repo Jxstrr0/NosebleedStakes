@@ -87,7 +87,7 @@ function playNight(c, room, player, rates) {
   const me = { cheats: player.cheats || 0, missed: new Set(), backs: null, read: 0 }, notes = learner(t, t.people.map(w => w && c.tips[w]));
   const knows = (i, m, look, long) => me.missed.has(t.seen[i].at(-1)) ? 1 : notes(i, m, look, long);
   while (!t.end) {
-    const g = t.startHand(); me.backs = null; me.missed.clear();
+    const g = t.startHand(); if (t.light) t.shine(1 + Math.floor(random() * 3)); me.backs = null; me.missed.clear();
     while (!g.over && !t.end) {
       if (g.turn) { const { seat } = t.theirs(); if (random() > player.eyes) me.missed.add(t.seen[seat].at(-1)); continue; }
       const view = viewFor(g, 0);

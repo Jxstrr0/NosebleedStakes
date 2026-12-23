@@ -119,6 +119,14 @@ export const PEOPLE = {
     bluffs: () => .06,
     nerve: () => -.03,
   },
+  // Only in town on a special night (nights.js). He isn't from here, so he never takes anything personally (rivals.js).
+  cal: {
+    name: 'Cal', title: 'the high roller', joins: .34,
+    strong: [.58, .68], size: 1.3, trap: 0, looks: ['charm', 'up', 'still', 'stare', 'chips'], showsOff: .5,
+    // Plays nearly everything and bets big, sometimes with nothing. Losing money doesn't bother him.
+    bluffs: () => .3,
+    nerve: () => .06,
+  },
 };
 
 // Bet rarely and they believe you. Bet all the time and they stop.
