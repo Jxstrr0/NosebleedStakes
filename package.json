@@ -1,0 +1,6 @@
+{
+  "name": "nosebleeds",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "sim": "node sim/run.js" }
+}

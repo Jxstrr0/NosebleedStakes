@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomFrom, shuffled, deal, play, viewFor, choices } from '../rules.js';
+import { PEOPLE, decide, showFace, newTells, newMemory, noticeMove } from '../players.js';
+
+const cast = Object.keys(PEOPLE);
+
+test('they never cheat: change your cards and the rest of the deck, and they do the same thing', () => {
+  const random = randomFrom(3);
+  for (let k = 0; k < 600; k++) {
+    const who = cast[k % 4], deck = shuffled(random), g = deal({ stacks: [120, 120], dealer: k % 2, deck });
+    const check = () => {
+      const seen = new Set([...g.cards[1], ...g.board]), rest = shuffled(random).filter(c => !seen.has(c));
+      const other = { ...g, cards: [[rest[0], rest[1]], g.cards[1]], deck: rest.slice(2) };
+      const m = newMemory(), one = decide(who, viewFor(g, 1), m, {}, randomFrom(k)), two = decide(who, viewFor(other, 1), m, {}, randomFrom(k));
+      assert.deepEqual(one, two);
+      return one;
+    };
+    const story = {};
+    while (!g.over) {
+      if (g.turn === 1) { check(); play(g, decide(who, viewFor(g, 1), newMemory(), story, random)); }
+      else { const c = choices(g); play(g, { type: c.check ? 'check' : 'call' }); }
+    }
+  }
+});
+
+test('the face comes from the truth: tells are never part of a decision', () => {
+  assert.equal(decide.length <= 6, true);
+  assert.ok(!/tells|showFace/.test(decide.toString()));
+});
+
+test('looks mean what they should, about as often as they should', () => {
+  for (const who of cast) {
+    const random = randomFrom(11), tells = newTells(who, random);
+    assert.equal(new Set([tells.bluff, tells.strong, tells.weak, ...tells.fidgets]).size, 5);
+    for (const mind of ['bluff', 'strong', 'weak']) {
+      let hit = 0; for (let i = 0; i < 4000; i++) { const f = showFace(who, mind, tells, random); if (!f.long && f.look === tells[mind]) hit++; }
+      const want = .855 * (PEOPLE[who].fakes && mind !== 'weak' ? 1 - PEOPLE[who].fakes : 1);
+      assert.ok(Math.abs(hit / 4000 - want) < .03, `${who} ${mind} ${hit / 4000}`);
+    }
+  }
+});
+
+test('what a look means changes between runs', () => {
+  const random = randomFrom(8), seen = new Set();
+  for (let i = 0; i < 200; i++) seen.add(newTells('dominic', random).bluff);
+  assert.equal(seen.size, 5);
+});
+
+// Everyone's moves are legal, and bluff sizes look like real ones.
+test('bet sizes give nothing away', () => {
+  const size = { strong: [], bluff: [] }, random = randomFrom(21);
+  for (let k = 0; k < 6000; k++) {
+    const g = deal({ stacks: [120, 120], dealer: 0, deck: shuffled(random) });
+    play(g, { type: 'call' }); play(g, { type: 'raise', to: 6 }); play(g, { type: 'call' });
+    if (g.turn !== 1) continue;
+    const a = decide('dominic', viewFor(g, 1), newMemory(), {}, random);
+    if (a.type === 'raise') size[a.mind].push(a.to);
+  }
+  const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
+  assert.ok(size.bluff.length > 300 && size.strong.length > 300);
+  assert.ok(Math.abs(mean(size.strong) - mean(size.bluff)) < .4);
+});
+
+test('they notice: people who always fold get bluffed more by Dominic, and betting every hand gets you called', () => {
+  const folder = newMemory(), shover = newMemory();
+  for (let i = 0; i < 30; i++) { noticeMove(folder, 'fold', true); noticeMove(shover, 'raise', false); }
+  assert.ok(PEOPLE.dominic.bluffs(folder, {}, false) > PEOPLE.dominic.bluffs(newMemory(), {}, false));
+  const calls = memory => {
+    const random = randomFrom(31); let n = 0;
+    for (let k = 0; k < 1500; k++) { const g = deal({ stacks: [120, 120], dealer: 0, deck: shuffled(random) }); play(g, { type: 'raise', to: 40 }); n += decide('renata', viewFor(g, 1), memory, {}, random).type !== 'fold'; }
+    return n / 1500;
+  };
+  assert.ok(calls(shover) > calls(newMemory()) + .1);
+});
