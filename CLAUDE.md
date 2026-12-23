@@ -3,7 +3,7 @@
 Nosebleed Stakes is a poker career game by Kelbo (Longlight Interactive): real hold'em at a
 full table, and you win by outplaying the people there. Poker first, people second.
 The plan is `docs/handoff.md`, then `docs/design-update-1.md`, then
-`docs/design-update-2.md`, and `docs/the-top.md` for the last room and the endings. The later one wins, and update 2 changes a lot. Read them all first. What Kelbo decided is settled;
+`docs/design-update-2.md`, `docs/tells.md` for what people give away, and `docs/the-top.md` for the last room and the endings. The later one wins, and update 2 changes a lot. Read them all first. What Kelbo decided is settled;
 everything else is a suggestion.
 
 You play the night cleaner, who has watched these tables for years. Three others can be unlocked by meeting
@@ -53,13 +53,14 @@ save keys (`nosebleeds-...`) keep the old word: renaming a key loses careers.
   their own cards, the board, the bets, and what the player has done in the open.
 - **The truth comes first, then the face.** A player decides what they're doing,
   and the face is picked from that. Never the other way round.
-- What each look means is shuffled for every new career and stays put for that career.
+- **Tells come second** (Kelbo, 23 December 2026; `docs/tells.md`). People are read by how they play, then by the bet, then by the face. Nothing points at a tell: no pause, no words, no light. One sign is never proof.
+- What each look means, and what bluffing does to each person's bets, is shuffled for every new career and stays put for that career.
 - **Motion never lies and never hides a look.** Hands, glances and fidgets are the same for everyone and picked at random or by what
-  they're doing in the open. Slow motion slows the cards and chips (`clock` in `room.js`), never the faces (`real`).
+  they're doing in the open. Slow motion slows the cards and chips (`clock` in `room.js`), never the faces (`real`). Everyone fidgets between turns with the same small looks, with less motion on too.
 
 ## Don't break the balance
 
-Outplaying people must clearly beat waiting for good cards, faces must add to it, and
+Outplaying people must clearly beat waiting for good cards, reading bets and faces may add a little, and
 leaving after one lucky hand must not be the best plan. Run the
 tests and the pretend players after any change to `players.js`.
 
@@ -68,7 +69,7 @@ tests and the pretend players after any change to `players.js`.
 | File | What it does |
 | --- | --- |
 | `rules.js` | Cards, betting, showdown, odds, and `viewFor()` |
-| `players.js` | The people: how they play, their looks, what they notice about you |
+| `players.js` | The people: how they play, what a bluff does to their bets (`manner`), their looks, what they notice about you |
 | `crowd.js` | One night at a full table, how each table plays (`TABLES`), and who loses their temper. Only the people in `stays` are always at a table; the rest are drawn each night from the room's `people` in `career.js`. After changing either, or adding a person, run `node sim/mixes.js` |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
 | `resume.js` | Picking a night up where it stopped. The whole table is saved inside the career after every move, and `sitBack()` in `game.js` puts it back. Closing the game must never pay: what happened stays happened, and what's next is already decided. So anything new at a table goes on the `Crowd` or the `Career` as plain data (never only in `game.js`), uses their `random`, and is followed by `save()` before any waiting. A change that old saved nights can't be played on with raises `V`: people lose the night and keep their chips, never the career |
@@ -83,7 +84,7 @@ tests and the pretend players after any change to `players.js`.
 | `finals.js`, `story.js` | The top of the career: the three final tables, what reputation shows, and the words of the short scenes |
 | `shelf.js` | The trophy shelf in the lobby: one trophy for every table (a new table needs one, and a test checks), and your three best hands. Trophies are read from `career.beaten`, never saved |
 | `penthouse.js` | The nosebleeds scenery, the camera and the guard, for `room.js` |
-| `looks.js` | How each look moves the face, and everything people say |
+| `looks.js` | How each look moves the face, small at the table (`sign`) and large in the notebook and scenes (`pose`), and everything people say |
 | `people.js` | Everyone's measurements (`CAST`), their clothes and their live faces, drawn flat |
 | `solid.js`, `solid-looks.js` | The people in 3D: `solid.js` builds the body, arms and head from `CAST`; `solid-looks.js` has each person's hair, hat and jewellery (`HAIR`) and how they rest their arms (`RESTS`, `HABIT`). A new person needs a line in both. Written up in `docs/art-style.md`. Run `test/seats.test.js` after any change |
 | `rivals.js` | Rivalries: who wants revenge, how each one changes, and their words. `node sim/rivals.js` tries everyone at every table (about 10 minutes); run it after changing a grudge or a table |

@@ -67,7 +67,7 @@ true poker table", and a look can be read "from a bit of a distance too". So:
 - You see the whole table from your own seat, with open felt in the middle for the board and the pot.
 - No head covers another, and none is cut off by the edge of the screen, down to 360 wide.
 - Everybody's cards and chips lie in front of them. Your own cards and the board are drawn bigger to make up for the distance.
-- Heads are about four fifths of their old size. All eight looks were checked in all three seats. Since then Kelbo has made looks secondary: poker first.
+- Heads are about four fifths of their old size. All eight looks were checked in all three seats. Since then Kelbo has made looks secondary: poker first, so at the table they're small on purpose (`tells.md`).
 
 **Two shapes, one table** (Kelbo, 23 December 2026: "can we expand the 3D table and play area?"). The picture fills the whole
 screen and the buttons lie over the front of it, so more buttons never shrink the table. The numbers at the top of `room.js`

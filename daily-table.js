@@ -9,7 +9,7 @@ const read = key => { try { return localStorage.getItem(key); } catch { return n
 const today = () => dayAt(Date.now()), cap = s => s[0].toUpperCase() + s.slice(1);
 const nextOne = () => { const t = new Date(opensAt(today() + 1)); return t.getHours() ? t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'midnight'; }; // on this phone's own clock
 
-export function dailyTable({ dialog, knownLook, dollars }) {
+export function dailyTable({ dialog, hello, dollars }) {
   let mine = null, friend = readCode(read(FRIEND)); // mine: kept here too, for a private window that can't save
   const tryToday = () => readTry(read(TRY), today()) || (mine?.day === today() ? mine : null);
   const save = d => { mine = d.save(); try { localStorage.setItem(TRY, JSON.stringify(mine)); } catch { /* private window */ } };
@@ -35,8 +35,8 @@ export function dailyTable({ dialog, knownLook, dollars }) {
     if (s) return new Daily(day, s);
     const d = new Daily(day), t = TABLES[d.table], old = friend && friend.day !== day;
     const dare = !friend ? '' : old ? '<p>Your friend’s score is from another day. This is today’s table.</p>' : `<p><b>Your friend ${friendly(friend)}.</b> These are the same cards.</p>`;
-    const go = await dialog(`<div class="in"><h2>The daily table</h2><p class="soft">${cap(dateOf(day))}. ${t.name}: ${t.people.map(w => PEOPLE[w].name).join(', ')}.</p>${dare}<p>Everyone who plays today gets these people and these cards. You have ${HANDS} hands, ${dollars(NIGHT.stack)} of pretend money and one try. Leave with as much as you can.</p>${lesson ? '' : `<p>${t.about}</p>${t.people.map((w, i) => knownLook(w, d.tips[w][0], `t${i}`, '')).join('')}`}<p class="soft">It’s apart from your career, so nothing you win or lose here follows you. Close the game and your seat is kept until ${nextOne()}.</p><button class="go" value="go">Deal</button><button class="plain" value="">Not now</button></div>`,
-      lesson ? [] : t.people.map((w, i) => [`#t${i}`, w, d.tells[w][d.tips[w][0]]]), 'low');
+    const go = await dialog(`<div class="in"><h2>The daily table</h2><p class="soft">${cap(dateOf(day))}. ${t.name}: ${t.people.map(w => PEOPLE[w].name).join(', ')}.</p>${dare}<p>Everyone who plays today gets these people and these cards. You have ${HANDS} hands, ${dollars(NIGHT.stack)} of pretend money and one try. Leave with as much as you can.</p>${lesson ? '' : `<p>${t.about}</p>${t.people.map((w, i) => hello(w, `t${i}`, '')).join('')}`}<p class="soft">It’s apart from your career, so nothing you win or lose here follows you. Close the game and your seat is kept until ${nextOne()}.</p><button class="go" value="go">Deal</button><button class="plain" value="">Not now</button></div>`,
+      lesson ? [] : t.people.map((w, i) => [`#t${i}`, w, '']), 'low');
     return go && day === today() ? d : go ? open(lesson) : null; // read the card past midnight, and there's a new one
   }
 

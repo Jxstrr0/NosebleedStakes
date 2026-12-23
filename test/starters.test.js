@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { choices, randomFrom } from '../rules.js';
 import { Career, ROOMS, EDGES, CAUGHT } from '../career.js';
 import { STARTERS } from '../starters.js';
+import { CLEAR } from '../players.js';
 
 const seat = (who, room = 'staff') => { const c = new Career(3, null, who); c.sit(room); c.night.startHand(); return c; };
 const win = c => { c.night.end = 'won'; c.night.stacks[0] = 620; return c.finish(); };
@@ -37,7 +38,7 @@ test('the dealer reads one hand a night for free, and after that needs marked ca
 });
 test('the priest is only ever offered clean edges', () => {
   const c = seat('priest'), { offer } = win(c); assert.equal(offer.length, 1); assert.equal(EDGES[offer[0]].kind, 'clean');
-  assert.ok(c.self.faces.clear > .85);
+  assert.ok(c.self.faces.clear > CLEAR && STARTERS.legend.faces.clear < CLEAR);
 });
 test('the legend starts with money, marked cards and one chance in each room', () => {
   const c = seat('legend', 'floor'); assert.ok(c.has('marked')); c.random = () => 0; assert.equal(c.readBacks(), 'caught'); assert.equal(c.finish().ban, 6);

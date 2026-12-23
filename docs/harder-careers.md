@@ -5,9 +5,9 @@ Claude's suggestions, so change them freely. They're in `twists.js`.
 
 | Twist | What's different | What it asks of you |
 | --- | --- | --- |
-| **Empty pockets** | No edges, ever, and you don't know anyone's looks to start with | Build your notes from nothing |
+| **Empty pockets** | No edges, ever, and nobody's small signs are in your notes to start with | Build your notes from nothing |
 | **Everyone holds a grudge** | They all play you their revenge way (`rivals.js`). Clean someone out yourself and it's settled, one person a night | Forget what you know about them |
-| **They've been practising** | Downstairs, half of all looks are fakes, always held too long | Watch how long a look lasts |
+| **They've been practising** | Downstairs, half of all looks are fakes, always held too long | Trust the bets, or watch how long a look lasts |
 | **The last bus** | Downstairs, the night ends after 15 hands, and everyone plays for double | Make things happen |
 
 - **Nobody cheats.** No twist changes the cards or lets anyone see more. They only change how people play, how long you have, or what you start with.

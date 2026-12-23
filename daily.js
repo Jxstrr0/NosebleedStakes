@@ -39,7 +39,7 @@ const KEPT = ['stacks', 'cleaned', 'brokeBy', 'you', 'memory', 'notes', 'angry',
 
 export class DailyNight extends Crowd {
   constructor(day, saved) {
-    const table = TABLES[tableOn(day)], tells = dayTells(day);
+    const table = { ...TABLES[tableOn(day)], plain: day < 2 }, tells = dayTells(day); // plain: day 1 had already begun when people's bets started saying something (docs/tells.md)
     super(0, table, { tells: table.people.map(w => tells[w]) });
     this.day = day; this.dealer = Math.floor(stream(day, 0)() * 4);
     this.moves = saved?.moves || []; this.at = 0; // your moves this hand, and how many have been played

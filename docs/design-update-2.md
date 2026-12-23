@@ -6,7 +6,7 @@ From Kelbo, 22 December 2026 (evening, Saskatchewan time), after playing the one
 ## Decided
 
 - **Poker first, people second.** One on one felt too cagey and boxed in. You sit at a full table with three others and
-  outplay them. Tells matter, but as an extra nudge, like real poker.
+  outplay them. Tells matter, but as an extra nudge, like real poker. How that works: `tells.md`.
 - **The tables are the bosses.** Each has its own way of playing and its own way to be beaten.
 - **A career, not a roguelike.** One table a night, about ten minutes. Your bankroll carries over. Earnings open bigger
   rooms, from the staff game to the nosebleeds. Beating a table for the first time earns an edge. Going broke drops you
@@ -42,5 +42,5 @@ numbers are Claude's and sit in `starters.js`.
 | --- | --- | --- |
 | Night cleaner | As the game was built | The default |
 | Retired dealer | Reads the backs of one hand a night, free and unseen. Any other cheating starts with security watching, and the first catch in a room is a ban | You beat your first table |
-| Priest | Looks are bigger and hardly ever wrong. Only offered clean edges | You go broke for the first time |
+| Priest | Small signs are plainer and more often true. Only offered clean edges | You go broke for the first time |
 | Banned legend | $2,000 and marked cards. Faces give less away, nobody believes your bets, and one catch keeps you out of that room for six nights | You've had $4,000, which opens the high-limit room |

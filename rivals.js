@@ -16,7 +16,7 @@ export const GRUDGES = {
   dominic: { changes: { size: 1.8, showsOff: .9 }, want: 'You. Me. The whole night.', plays: 'His bets are even bigger tonight. They mean just as little.', settled: 'Twice. Twice! Who are you?', even: 'Now we can be friends.' },
   renata: { changes: { bluffs: () => .3, trap: .1 }, want: 'I’ve thought about that hand. A lot.', plays: 'She’s counting on you to fold when she bets. Tonight, some of it is nothing.', settled: 'I should have waited.', even: 'There. That’s better.' },
   terry: { changes: { bluffs: (m, v, again) => Math.min(.75, .25 + m.heat * (again ? 1.3 : .95)) }, want: 'I’ve been practising. Being you, I mean.', plays: 'He still copies you, but with more nerve. Whatever you do, he does more of it.', settled: 'You’re a much better you than I am.', even: 'I did you! I did you to you!' },
-  ambrose: { changes: { fakes: .55 }, want: 'Sit. I have some new faces to show you.', plays: 'He’s faking more than half his looks. A fake is still held too long.', settled: 'You saw through all of them. Good.', even: 'You believed me. People do.' },
+  ambrose: { changes: { fakes: .55 }, want: 'Sit. I have some new faces to show you.', plays: 'He’s faking more than half of what his face does. A fake is still held too long, and his bets still say what they always did.', settled: 'You saw through all of them. Good.', even: 'You believed me. People do.' },
   dot: { changes: { bluffs: () => .4, strong: [.6, .68] }, want: 'I’ve decided to be sneaky tonight, dear.', plays: 'She’s started bluffing. She still can’t stand to fold.', settled: 'Well, that was more fun than winning.', even: 'Oh! Did I get you? I got you!' },
   marcel: { changes: { size: 1, bluffs: () => .34 }, want: 'You. I’ve been chopping onions about you.', plays: 'He hasn’t cooled off. He’ll bet at you with nothing far more often, and that’s before he loses a pot.', settled: 'Fine. FINE. I’ll make you a sandwich.', even: 'Now I can sleep.' },
   odette: { changes: { size: .7, bluffs: () => .32, trap: .1 }, want: 'I’ve learned to do small. Just for you.', plays: 'No all-ins tonight. She’s betting like everyone else, with a hand or without one.', settled: 'Never again. All or nothing, from now on.', even: 'So that’s what patience is for.' },
@@ -37,7 +37,7 @@ export function rivalNews({ who, how, learned }, name, v, looks) {
   if (how === 'new') return [`${name} wants revenge`, `You cleaned ${v.them} out, and ${v.they} took it personally. ${They}’ll be at your next table.`];
   if (how === 'still') return [`It isn’t over`, `You and ${name} didn’t settle it. ${They}’ll sit out a night, and then ${v.they}’ll be back.`];
   if (how === 'even') return [`${name} got you back`, `${say(GRUDGES[who].even)} You’re even now.`];
-  return [`Settled with ${name}`, `${say(GRUDGES[who].settled)}${learned ? ` Nobody hides much from someone who beat them twice. <b>${name} does this ${looks[learned]}.</b> It’s in your notes for good.` : ` You already know every true look ${v.they} has.`}`];
+  return [`Settled with ${name}`, `${say(GRUDGES[who].settled)}${learned ? ` Nobody hides much from someone who beat them twice. <b>${name} does this ${looks[learned]}.</b> It’s in your notes for good.` : ` There’s nothing left about ${v.them} that isn’t in your notes.`}`];
 }
 
 // Someone turns up: they get the last chair that isn't taken by a person who's always at that table.

@@ -17,7 +17,7 @@ export const TURNS = {
   trusts: { you: true, play: who => ({ nerve: (m, v) => PEOPLE[who].nerve(m, v) - .12 }), says: (name, v) => `When you bet, ${v.they}’ll believe you, and let go more easily.` },
   doubts: { you: true, play: who => ({ nerve: (m, v) => PEOPLE[who].nerve(m, v) + .12 }), says: (name, v) => `${cap(v.they)} won’t believe a bet you make. Bet your good hands, and don’t bluff ${v.them}.` },
   rattled: { play: more, says: (name, v) => `${cap(v.they)}’ll play more hands than usual, and bet with nothing more often.` },
-  open: { clear: .97, says: (name, v) => `${cap(v.they)} isn’t hiding anything from you. Nearly every look you see will be a true one.` },
+  open: { clear: .8, says: (name, v) => `${cap(v.they)} isn’t hiding much from you. The small signs will be true more often than usual.` },
 };
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
@@ -243,7 +243,7 @@ export const SCENES = [
 const PAGE = { folds: 'Lets go too easily.', wild: 'Bets with anything.', honest: 'Only bets when it’s real.', quiet: 'Hardly ever bets.', '': 'Can’t tell yet.' };
 
 // A true look goes in your notes for good. The words come from this career's own tells. `known` says when they do it.
-const WHEN = { bluff: 'when bluffing', strong: 'when holding something', weak: 'when ready to give up' };
+const WHEN = { bluff: 'a lot when bluffing', strong: 'a lot when holding something', weak: 'a lot when ready to give up' };
 function tell(c, who) {
   const left = ['bluff', 'strong', 'weak'].find(k => !c.tips[who]?.includes(k)); if (!left) return 'You knew all of it already.';
   (c.tips[who] ??= [PEOPLE[who].tip ?? 'bluff']).includes(left) || c.tips[who].push(left);
