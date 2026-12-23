@@ -91,6 +91,7 @@ header .icon, .chip.icon { width: 46px; padding: 0; flex: none; } .icon svg { di
 .order [aria-pressed=true]::after { content: ''; position: absolute; inset: -2px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none' fill='none' stroke='%23b01f35' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' d='M22 7C50-1 95 3 97 28S66 58 38 57 2 47 3 27 28 4 62 6'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 #moves .order div + div button { min-height: 52px; font: 700 19px/1.1 'Barlow Semi Condensed', sans-serif; border: 2px solid var(--black); } #moves .order .do { background: var(--black); color: var(--slip); font-size: 22px; } #moves .order .do:focus-visible { outline-color: var(--slip); outline-offset: -7px; }
 
+@media (max-width: 560px) and (max-aspect-ratio: 11/10) { .tag .tape, #have, .tag em { font-size: 18px; padding: 3px 9px 2px; } .tag .backs { font-size: 15px; } #pot { font-size: 25px; } } /* four people side by side on a phone */
 @media (max-aspect-ratio: 11/10) { #table:has(~ #moves.raise, ~ #moves.list) #have { visibility: hidden; } } /* the slip lies there now */
 
 /* pages you read: paper held up with a bit of tape. The colours change here, so anything put on a page suits it */

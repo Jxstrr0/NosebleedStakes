@@ -7,7 +7,7 @@ const HOW = {
   blackjack: ['The blackjack table', 'Get closer to 21 than the dealer without going over. Tens and faces are 10, and an ace is 1 or 11. A blackjack, which is an ace and a ten, pays one and a half times your bet.', 'Played well, the house keeps about 50 cents of every $100 bet.'],
   baccarat: ['The baccarat table', 'Two hands get dealt, called the player and the banker. Bet on which one ends closer to nine. Tens and faces are 0, aces are 1, and only the last digit counts, so 15 is 5. Then you just watch.', 'The house keeps about $1 of every $100 bet on the player or the banker, and $14 on a tie.'],
 };
-const FAR = -1.05, NEAR = .5, SIZE = { far: .46, near: .56 }; // where the dealer's cards and yours lie, and how big
+const FAR = -.86, NEAR = .5, SIZE = { far: .46, near: .56 }; // where the dealer's cards and yours lie, and how big
 const BET = 3;                                             // your bet sits where the person on the right keeps their chips
 const WORDS = { player: 'Player', banker: 'Banker', tie: 'Tie' }, cap = s => s[0].toUpperCase() + s.slice(1);
 
@@ -102,13 +102,13 @@ export function sideTable({ room, buttons, dialog, story, wait, save, dollars, p
     const half = hand(career), can = visit(career); if (!half && !can) return;
     const game = GAMES[career.side.room], [title, how, odds] = HOW[game];
     if (!half && await dialog(`<div class="in"><h2>${title}</h2><p>There’s a seat free on your way out. ${how}</p><p class="soft">${odds} Up to ${can.left} hand${can.left > 1 ? 's' : ''}, ${dollars(can.max)} each at most. Money you win here is yours, but only poker opens new rooms.</p><button class="go" value="play">Sit down</button><button class="plain" value="">Go home</button></div>`, [], 'low') !== 'play') { leave(career); save(); return; }
-    last = ''; room.lobby = false; wipe(); room.undim(); room.seat(2, 'dealer'); room.setPile(0, 180); room.setPile(2, 0);
+    last = ''; room.lobby = false; wipe(); room.undim(); room.seat(room.HOUSE, 'dealer'); room.setPile(0, 180); room.setPile(2, 0);
     const one = game === 'blackjack' ? blackjack : baccarat;
     while (hand(career) || visit(career)) {
       if (!await one(career)) break;
       if (!visit(career)) await buttons([{ text: 'Go home', kind: 'next', value: 1 }]); else await wait(600);
     }
-    leave(career); save(); wipe(); room.setPile(0, 0); room.seat(2, null); document.getElementById('moves').innerHTML = ''; story(''); room.lobby = true;
+    leave(career); save(); wipe(); room.setPile(0, 0); room.seat(room.HOUSE, null); document.getElementById('moves').innerHTML = ''; story(''); room.lobby = true;
   }
   return { visit: visitTable, pin };
 }
