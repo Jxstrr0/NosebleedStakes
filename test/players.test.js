@@ -86,4 +86,9 @@ test('the newer people each play their own way', () => {
   assert.ok(traps('penny') > .8 && traps('penny') > traps('renata') + .2, 'Mr. Penny checks his good hands');
   assert.ok(share(late('odette').filter(([a]) => a.type === 'raise'), ([a, g]) => a.to === choices(g).raise.max) === 1, 'Odette bets it all or nothing');
   const bluffs = mood => share(run('marcel', 1, null, mood), ([a]) => a.mind === 'bluff'); assert.ok(bluffs({ hot: true }) > bluffs({}) * 3, 'Marcel goes wild when he is angry');
+  const lorne = late('lorne'); assert.ok(lorne.some(([a]) => a.mind === 'strong') && lorne.every(([a]) => a.type !== 'raise'), 'Lorne waits for the last card');
+  // Bet at them after the flop, with nobody else in, and see how often they raise with nothing. Then check to them.
+  const back = (who, move) => { const random = randomFrom(29); let n = 0, all = 0; for (let k = 0; k < 1500; k++) { const g = deal({ stacks: [140, 140], dealer: 1, deck: shuffled(random) }); play(g, { type: 'call' }); if (g.turn === 0 && !g.street) play(g, { type: 'check' }); if (g.turn !== 0 || g.street !== 1) continue; play(g, move); if (g.over || g.turn !== 1) continue; all++; const a = decide(who, viewFor(g, 1), newMemory(), {}, random); n += a.type === 'raise' && a.mind === 'bluff'; } assert.ok(all > 500); return n / all; };
+  assert.ok(back('tanner', { type: 'raise', to: 6 }) > .15 && back('tanner', { type: 'check' }) < .08, 'Tanner bluffs when you bet, not when you check');
+  assert.equal(back('dominic', { type: 'raise', to: 6 }), 0, 'and nobody else does that');
 });

@@ -44,6 +44,8 @@ const between = (v, a, b) => Math.max(a, Math.min(b, v));
 // joins    how good two cards must be to play at a full table (one on one they play nearly everything)
 // trap     how often they hide a great hand by checking
 // tip      the one true look you know from years of watching them: 'bluff' unless it says otherwise
+// waits    never bets or raises before the last card
+// back     how often they raise someone's bet with nothing, instead of folding
 // hot      what changes while they're angry
 export const PEOPLE = {
   dominic: {
@@ -103,6 +105,20 @@ export const PEOPLE = {
     bluffs: () => .42,
     nerve: m => -.05 - trust(m) * .5,
   },
+  lorne: {
+    name: 'Lorne', title: 'the grain farmer', joins: .5, waits: true, tip: 'strong',
+    strong: [.62, .72], size: 1.1, trap: 0, looks: ['up', 'still', 'chips', 'charm', 'away'], showsOff: 0,
+    // Only checks and calls until the last card, whatever he's holding. Then he bets, and he has it.
+    bluffs: () => .03,
+    nerve: m => -.02 - trust(m) * .4,
+  },
+  tanner: {
+    name: 'Tanner', title: 'off the rigs', joins: .44,
+    strong: [.60, .72], size: .8, trap: 0, looks: ['charm', 'stare', 'up', 'worry', 'chips'], showsOff: .5, back: .7,
+    // Leaves you alone if you check. Bet, and he'd sooner raise with nothing than fold.
+    bluffs: () => .06,
+    nerve: () => -.03,
+  },
 };
 
 // Bet rarely and they believe you. Bet all the time and they stop.
@@ -121,17 +137,18 @@ export function decide(who, view, memory, story, random, tries = 70, mood = {}) 
   const has = good > p.strong[late ? 1 : 0] + Math.min(extra, 2) * .03;
   const calm = view.raises < 2; // nobody re-raises forever
 
-  if (has) {
+  if (p.waits && view.street < 3) { if (has) return { type: can.check ? 'check' : 'call', mind: 'strong' }; }
+  else if (has) {
     // Hiding a great hand: check now, spring it when you bet.
     if (late && can.check && view.street < 3 && !story.trapped && random() < p.trap + (mood.trap ?? 0)) { story.trapped = true; return { type: 'check', mind: 'strong' }; }
     if (can.raise && (calm || good > .9)) return { ...bet(view, share, random), mind: 'strong' };
     return { type: can.check ? 'check' : 'call', mind: 'strong' };
   }
   // Betting with nothing. Someone who fired once with nothing will often fire again.
-  const nothing = good < (late ? .46 : .5);
+  const nothing = good < (late ? .46 : .5), back = p.back && view.facingBet, quiet = p.waits && view.street < 3;
   // With several people in, bluffs get called more, so everyone tries fewer of them.
-  const dare = p.bluffs(memory, view, story.bluffing) * (can.check ? 1 : .35) * (mood.bluffs ?? 1) * .72 ** extra;
-  if (nothing && can.raise && view.raises < (view.street ? 1 : 2) && random() < dare) {
+  const dare = (back ? p.back : p.bluffs(memory, view, story.bluffing) * (can.check ? 1 : .35)) * (mood.bluffs ?? 1) * .72 ** extra;
+  if (nothing && !quiet && can.raise && view.raises < (view.street && !back ? 1 : 2) && random() < dare) {
     story.bluffing = true;
     return { ...bet(view, share, random), mind: 'bluff' };
   }
