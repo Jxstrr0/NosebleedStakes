@@ -10,8 +10,9 @@ import { openRoom, portrait } from './room.js';
 import { ENTRANCE, inOrder } from './flair.js';
 import { sideTable } from './side-table.js';
 import { dailyTable } from './daily-table.js';
+import { openTitle } from './title.js';
 import { sound, play, hush } from './sound.js';
-import { voices, speak, newNight, silence } from './voices.js';
+import { voices, speak, storyLine, newNight, silence } from './voices.js';
 import { openShelf, shelfButton, prize } from './shelf.js';
 import { careers, store, remember, unlocked, pins, KEY } from './careers.js';
 import { habit, watching } from './finals.js';
@@ -468,11 +469,12 @@ async function meetSomeone() {
 async function changeCareer(harder) { const next = await careers(career, { dialog, dollars, met }, harder); if (next !== career) { career = next; chosen = ''; } }
 // Somebody you come across on your way home (rounds.js). The last choice is always to keep walking, and shuts it in one tap.
 async function round(c = career, scene = c.scene) {
-  if (!scene) return; const face = scene.who ? [['#them', scene.who, scene.look]] : [];
+  if (!scene) return; const face = scene.who ? [['#them', scene.who, scene.look]] : []; storyLine(scene.title);
   const i = +await dialog(`<div class="in"><h2>${scene.title}</h2><div class="note">${scene.who ? '<canvas id="them"></canvas>' : ''}<p>${place(c, scene)} ${scene.text}</p></div>${scene.note ? `<p class="scrap">${scene.note}</p>` : ''}
     ${scene.choices.map((p, i) => { const cost = price(c, p), can = afford(c, p); return i === scene.choices.length - 1 ? `<button class="plain" value="${i}">${p.say}</button>` : `<button class="room" value="${i}" ${can ? '' : 'disabled'}>${p.say}<span>${cost ? (cost < 0 ? '+' : '') + dollars(Math.abs(cost)) : ''}</span>${can ? '' : '<small>You can’t spare it tonight</small>'}</button>`; }).join('')}</div>`, face, 'low');
-  const out = choose(c, scene, i); if (c === career) save(); if (!out.text.length && !out.clue) return;
+  const out = choose(c, scene, i); if (c === career) save(); storyLine(out.text[0] || ''); if (!out.text.length && !out.clue) return;
   await dialog(`<div class="in">${out.text.map(t => `<p>${t}</p>`).join('')}${out.clue ? `<div class="note"><canvas id="told"></canvas><p>${out.clue.text}</p></div>` : ''}<button class="go">Go on</button></div>`, out.clue ? [['#told', out.clue.who, c.tells[out.clue.who][out.clue.kind]]] : [], 'low');
+  silence();
 }
 let chosen = ''; // the room marked on the clipboard
 async function lobby() {
@@ -486,12 +488,22 @@ async function lobby() {
     ${walked ? `<p>${walked}</p>` : ''}${c.twist ? `<p><b>${c.hard.name}.</b>${fresh ? ` ${c.hard.does}` : ''}</p>` : ''}${c.endings.length ? `<p>${ENDINGS[c.endings.at(-1)].after}</p>` : ''}${STANDING[c.standing] ? `<p class="soft">${STANDING[c.standing]}</p>` : ''}${c.who === 'cleaner' ? '' : `<p class="soft">${me.name}.${fresh ? ` ${c.hard.bare && me.bare || me.does}` : ''}</p>`}${edges ? `<p class="soft">You have: ${edges}.</p>` : ''}
     ${simple ? `<p class="soft">You have ${dollars(c.bank)} saved up. It’s all pretend money.</p><button class="go" value="staff">Sit down with ${dollars(ROOMS[0].buyIn)}</button>` : `<div class="rooms">${list}</div>${at ? '<button class="go" id="sit"></button>' : ''}`}
     ${stuck ? `<p class="soft">${me.shift[1]}</p><button class="go" value="shift">${me.shift[0]}</button>` : ''}</div></div>
-    <div class="chips">${daily.button()}${simple ? '' : shelfButton(c)}${simple && !met.length && !unlocked() ? '' : `<button class="chip" value="new">${unlocked() ? 'Careers' : 'New career'}</button>`}<button class="chip icon" type="button" data-sound>${document.querySelector('header [data-sound]').innerHTML}</button>${VOICE_SWITCH}</div></div>`, [], 'lobby');
+    <div class="chips">${daily.button()}${simple ? '' : shelfButton(c)}<button class="chip" value="title">Title screen</button><button class="chip icon" type="button" data-sound>${document.querySelector('header [data-sound]').innerHTML}</button>${VOICE_SWITCH}</div></div>`, [], 'lobby');
   const rows = $('card').querySelectorAll('[data-room]'), mark = id => { chosen = id; rows.forEach(b => b.setAttribute('aria-pressed', b.dataset.room === id)); $('sit').value = id; $('sit').textContent = `Sit down with ${dollars(ROOMS.find(r => r.id === id).buyIn)}`; };
   rows.forEach(b => { b.onclick = () => mark(b.dataset.room); }); if ($('sit')) mark(chosen);
   const choice = await answer;
-  walked = ''; if (choice === 'shift') { c.shift(); save(); } else if (choice === 'daily') await sitDaily(); else if (choice === 'shelf') await openShelf(c, { dialog, dollars, pins: pins() }); else if (choice === 'new') await changeCareer(); else if (choice) await sitDown(choice);
+  walked = ''; if (choice === 'shift') { c.shift(); save(); } else if (choice === 'daily') await sitDaily(); else if (choice === 'shelf') await openShelf(c, { dialog, dollars, pins: pins() }); else if (choice === 'title') await title(); else if (choice) await sitDown(choice);
 }
+
+// ---------- the title screen ----------
+// Comes up when the game opens, and from the lobby. It ends once there's a career to play: yours, or a new one.
+async function title() {
+  for (;;) {
+    const choice = await openTitle(career, { dialog, dollars, daily: daily.button(), known: met.length > 0 || unlocked(), careers: unlocked() }), was = career;
+    if (choice === 'go') return; if (choice === 'daily') await sitDaily(); else if (choice === 'settings') await settings(); else { await changeCareer(); if (career !== was) return; }
+  }
+}
+const settings = () => dialog(`<div class="in"><h2>Settings</h2><div class="chips"><button class="chip" type="button" data-sound></button>${VOICE_SWITCH}</div><button class="go" data-close>Done</button></div>`);
 
 // ---------- start ----------
 try { room = openRoom($('room')); } catch (e) { story('This phone couldn’t start the 3D table.'); throw e; }
@@ -544,4 +556,5 @@ window.nosebleeds = { get night() { return night; }, get career() { return caree
 await Promise.race([document.fonts?.load("700 40px 'Barlow Semi Condensed'").catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]); // the cards are painted with it, but don't wait forever
 if (query.has('scenes')) for (const s of SCENES) { const c = new Career(7, null, s.as); c.nights = 9; for (const w in PEOPLE) c.tips[w] = [PEOPLE[w].tip ?? 'bluff']; await round(c, s); } // ?scenes reads through them all on a pretend career. Yours isn't touched
 if (daily.fromLink(new URL(location))) await sitDaily(); // a friend sent you
+await title();
 for (;;) { await side.visit(career); await round(); await lobby(); } // a side game on your way out, if there's one to play

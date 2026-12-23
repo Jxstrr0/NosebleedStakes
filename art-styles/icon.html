@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head><meta charset="utf-8"><title>App icon</title><meta name="viewport" content="width=device-width, initial-scale=1"><base href="../">
+<style>@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; src: url(vendor/fonts/barlow-semi-condensed-700.woff2) format('woff2'); }
+body { margin: 0; background: #333; } a { color: #ffc857; font: 17px/2 sans-serif; margin: 8px; } canvas { width: 256px; margin: 8px; }</style></head>
+<body>
+<script src="people.js"></script><script src="starters-drawn.js"></script>
+<script type="module">
+// The app icon, drawn in code with the game's own colours. Each design is painted 1000 wide and shrunk.
+// `tiny` is for a browser tab: closer in, with the small parts left out.
+import { PAINT as P, LAMP } from './paint.js';
+const INK = P.ink, NIGHT = '#17131f', CREAM = '#fff0d8', RED = '#ff5a5f', TAU = Math.PI * 2;
+const shape = (c, col, fn, line = 0, edge = INK) => { c.beginPath(); fn(c); if (line) { c.strokeStyle = edge; c.lineWidth = line * 2; c.lineJoin = 'round'; c.stroke(); } if (col) { c.fillStyle = col; c.fill(); } };
+const spade = c => { c.moveTo(0, -.5); c.bezierCurveTo(.16, -.26, .47, -.1, .47, .14); c.bezierCurveTo(.47, .4, .14, .4, .06, .2); c.quadraticCurveTo(.07, .38, .2, .48); c.lineTo(-.2, .48); c.quadraticCurveTo(-.07, .38, -.06, .2); c.bezierCurveTo(-.14, .4, -.47, .4, -.47, .14); c.bezierCurveTo(-.47, -.1, -.16, -.26, 0, -.5); };
+const suit = (c, x, y, s, col) => { c.save(); c.translate(x, y); c.scale(s, s); shape(c, col, spade); c.restore(); };
+const night = (c, a = '#2c1622', b = '#0c0a10') => { const g = c.createRadialGradient(500, 420, 80, 500, 500, 760); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(-500, -500, 2000, 2000); };
+const beam = (c, y0, half, y1, wide, col = P.beam, a = .3) => { c.globalAlpha = a; shape(c, col, c => { c.moveTo(500 - half, y0); c.lineTo(500 + half, y0); c.lineTo(500 + wide, y1); c.lineTo(500 - wide, y1); }); c.globalAlpha = 1; };
+// The lampshade. (x, y) is the middle of its rim, w half its width.
+function lamp(c, x, y, w, line) {
+  c.save(); c.translate(x, y); const k = w / 100;
+  c.fillStyle = P.brass; c.fillRect(-4 * k, -600, 8 * k, 600 - 70 * k);
+  shape(c, P.glow, c => c.arc(0, 2 * k, 26 * k, 0, Math.PI), line);
+  shape(c, P.shade, c => { c.moveTo(-100 * k, 0); c.quadraticCurveTo(-80 * k, -72 * k, -22 * k, -84 * k); c.lineTo(22 * k, -84 * k); c.quadraticCurveTo(80 * k, -72 * k, 100 * k, 0); }, line);
+  shape(c, '#3f7d57', c => { c.moveTo(-82 * k, -10 * k); c.quadraticCurveTo(-66 * k, -62 * k, -20 * k, -76 * k); c.lineTo(-6 * k, -76 * k); c.quadraticCurveTo(-42 * k, -56 * k, -52 * k, -10 * k); });
+  shape(c, '#ffc857', c => c.roundRect(-106 * k, -9 * k, 212 * k, 18 * k, 9 * k), line);
+  c.restore();
+}
+function card(c, x, y, w, turn, line, art, edge = P.brass) {
+  c.save(); c.translate(x, y); c.rotate(turn); const h = w * 1.4;
+  shape(c, edge, c => c.roundRect(-w / 2, -h / 2, w, h, w * .11), line); const e = w * .045;
+  shape(c, NIGHT, c => c.roundRect(-w / 2 + e, -h / 2 + e, w - e * 2, h - e * 2, w * .075)); art?.(c, w, h); c.restore();
+}
+const letter = (c, t, x, y, s, col) => { c.fillStyle = col; c.font = `700 ${s}px 'Barlow Semi Condensed'`; c.textAlign = 'center'; c.fillText(t, x, y); };
+const ace = (c, w, h) => { letter(c, 'A', -w * .27, -h * .2, w * .5, CREAM); suit(c, w * .08, h * .14, w * .72, CREAM); };
+
+const DESIGNS = {
+  lamp(c, tiny) { // the lamp, its light, and one black ace on the felt
+    if (tiny) { c.translate(500, 520); c.scale(1.12, 1.12); c.translate(-500, -500); }
+    night(c, '#3a1c26', '#140c16'); beam(c, 330, 250, 1000, 520, P.beam, .3); beam(c, 330, 150, 1000, 330, P.beam, .28);
+    shape(c, '#0c3222', c => c.ellipse(500, 1010, 760, 330, 0, 0, TAU), 14); shape(c, '#1d6e50', c => c.ellipse(500, 990, 520, 270, 0, 0, TAU));
+    card(c, 500, tiny ? 655 : 665, tiny ? 350 : 335, -.09, 16, tiny ? (c, w, h) => suit(c, 0, 0, w * .82, CREAM) : ace);
+    lamp(c, 500, tiny ? 275 : 290, 300, 14);
+  },
+  cleaner(c, tiny) { // the night cleaner, lit from above, looking sideways at somebody's cards
+    night(c, '#1f5a44', '#0c2a20'); 
+    beam(c, -40, 190, 1100, 700, P.beam, .14);
+    const s = tiny ? 330 : 285, y = tiny ? 590 : 540; window.People.person(c, 'cleaner', 500, y, s, { ...window.People.REST, yaw: -.16, ex: .72, ey: .05, smirk: .75, brow: .25, lid: .05, pitch: .06 }, LAMP, 0);
+  },
+  mop(c, tiny) { // a spade whose foot is a mop
+    night(c, '#ffd36e', '#e0962c');
+    const k = tiny ? 1.16 : 1; c.translate(500, 500); c.scale(k, k); c.translate(-500, -500);
+    const body = c => { c.moveTo(500, 130); c.bezierCurveTo(570, 270, 800, 370, 800, 540); c.bezierCurveTo(800, 700, 600, 710, 545, 590); c.lineTo(545, 690); c.lineTo(455, 690); c.lineTo(455, 590); c.bezierCurveTo(400, 710, 200, 700, 200, 540); c.bezierCurveTo(200, 370, 430, 270, 500, 130); };
+    const foot = c => { c.moveTo(462, 700); c.lineTo(538, 700); c.bezierCurveTo(560, 750, 640, 740, 700, 838); const n = tiny ? 3 : 5, w = 400 / n; for (let i = 0; i < n; i++) { const x = 700 - i * w; c.quadraticCurveTo(x - w * .5, 838 + w * 1.05, x - w, 838); } c.bezierCurveTo(360, 740, 440, 750, 462, 700); };
+    shape(c, CREAM, foot, 20); shape(c, NIGHT, body, 4);
+    if (!tiny) { c.strokeStyle = '#c9a98c'; c.lineWidth = 11; c.lineCap = 'round'; for (const a of [-1.7, -.6, .6, 1.7]) { c.beginPath(); c.moveTo(500 + a * 16, 735); c.quadraticCurveTo(500 + a * 34, 775, 500 + a * 74, 845); c.stroke(); } }
+    shape(c, P.brass, c => c.roundRect(430, 664, 140, 52, 18), 16);
+  },
+  eyes(c, tiny) { // someone watching you over their cards
+    night(c, '#1f5a44', '#0b241b'); if (tiny) { c.translate(500, 480); c.scale(1.1, 1.1); c.translate(-500, -480); }
+    c.save(); const skin = '#b87a55', knot = '#a92038';
+    for (const x of [178, 822]) shape(c, skin, c => c.ellipse(x, 440, 48, 80, 0, 0, TAU), 14);
+    shape(c, skin, c => { c.moveTo(190, 300); c.lineTo(810, 300); c.bezierCurveTo(830, 700, 720, 900, 500, 900); c.bezierCurveTo(280, 900, 170, 700, 190, 300); }, 14);
+    shape(c, '#8a5442', c => { c.moveTo(192, 300); c.lineTo(808, 300); c.lineTo(806, 372); c.quadraticCurveTo(500, 255, 194, 372); }); // the scarf's shadow
+    for (const k of [[[640, 130], [720, -10], [830, 40], [760, 160]], [[700, 190], [890, 100], [930, 210], [780, 240]]]) shape(c, knot, c => { c.moveTo(...k[0]); c.quadraticCurveTo(...k[1], ...k[2]); c.quadraticCurveTo(...k[3], ...k[0]); }, 14);
+    shape(c, '#d8324a', c => { c.moveTo(172, 330); c.bezierCurveTo(170, 20, 830, 20, 828, 330); c.quadraticCurveTo(500, 215, 172, 330); }, 14);
+    if (!tiny) for (const [x, y] of [[290, 215], [430, 165], [575, 165], [710, 215]]) shape(c, CREAM, c => { c.moveTo(x, y - 20); c.lineTo(x + 20, y); c.lineTo(x, y + 20); c.lineTo(x - 20, y); });
+    for (const d of [-1, 1]) { c.save(); c.translate(500 + d * 155, 385); c.scale(d, 1);
+      const eye = c => { c.moveTo(-105, 5); c.quadraticCurveTo(0, -78, 118, -34); c.quadraticCurveTo(92, 82, -8, 78); c.quadraticCurveTo(-80, 66, -105, 5); };
+      shape(c, '#fffaf0', eye, 9); if (!tiny) shape(c, '#2a1f26', c => { c.moveTo(-112, -66); c.quadraticCurveTo(10, -138, 128, -84); c.lineTo(122, -58); c.quadraticCurveTo(10, -104, -112, -66); }); c.save(); c.beginPath(); eye(c); c.clip(); c.scale(d, 1); shape(c, '#6b4028', c => c.arc(34, 14, 58, 0, TAU)); shape(c, INK, c => c.arc(34, 14, 32, 0, TAU)); shape(c, '#fff', c => c.arc(20, -4, 11, 0, TAU)); c.restore();
+      c.restore(); }
+    c.restore();
+    card(c, 325, 790, 400, -.16, 16, (c, w, h) => suit(c, 0, tiny ? -60 : -70, w * .62, CREAM));
+    card(c, 675, 790, 400, .16, 16, (c, w, h) => { c.save(); c.translate(0, -70); c.scale(w * .62, w * .62); shape(c, RED, c => { c.moveTo(0, .48); c.bezierCurveTo(-.2, .24, -.48, .06, -.48, -.19); c.bezierCurveTo(-.48, -.52, -.08, -.54, 0, -.24); c.bezierCurveTo(.08, -.54, .48, -.52, .48, -.19); c.bezierCurveTo(.48, .06, .2, .24, 0, .48); }); c.restore(); });
+  },
+};
+await document.fonts.load("700 20px 'Barlow Semi Condensed'");
+// The one in the game: "Under the lamp", picked by Kelbo on 23 December 2026. To change it, change PICK, open this page, and save the six files below into icons/.
+const PICK = 'lamp';
+// `round` is for places that show the picture as it is; iPhones and Android's `maskable` cut their own corners.
+function icon(id, size, { tiny = false, round = 0 } = {}) {
+  const big = document.createElement('canvas'); big.width = big.height = size; const c = big.getContext('2d'); c.scale(size / 1000, size / 1000);
+  if (round) { c.beginPath(); c.roundRect(0, 0, 1000, 1000, round); c.clip(); } DESIGNS[id](c, tiny); return big;
+}
+const FILES = { 'apple-touch-icon': [180], 'icon-192': [192, { round: 220 }], 'icon-512': [512, { round: 220 }], 'maskable-192': [192], 'maskable-512': [512], 'tab-48': [48, { tiny: true, round: 180 }] };
+for (const [name, how] of Object.entries(FILES)) { const a = document.createElement('a'); a.download = `${name}.png`; a.href = icon(PICK, ...how).toDataURL(); a.textContent = `Save ${name}.png`; document.body.append(a, document.createElement('br')); }
+for (const tiny of [false, true]) { document.body.append(document.createElement('br')); for (const id in DESIGNS) document.body.append(icon(id, 512, { tiny })); }
+document.body.dataset.ready = '';
+</script></body></html>

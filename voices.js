@@ -27,6 +27,11 @@ export const LINES = {
   elaine: ['Marking’s done. Deal me in.', 'Show your work next time.', 'That’s one for the teacher.', 'Full marks.', 'Hm. I’d have bet that too.', 'We’re going to go over that hand together.', 'No more questions. Well done.', 'And that’s the lesson.'],
   dealer: ['The flop.', 'The turn.', 'The river.', 'All in.', 'Cards up, please.', 'Split pot.', 'Your pot.', 'Dominic takes it.', 'Renata takes it.', 'Terry takes it.', 'Ambrose takes it.', 'Dot takes it.', 'Marcel takes it.', 'Odette takes it.', 'Mr. Penny takes it.', 'Lorne takes it.', 'Tanner takes it.', 'Konstantin takes it.', 'Marek takes it.', 'Ioana takes it.', 'Marivic takes it.', 'Harpreet takes it.', 'Elaine takes it.'],
 };
+// One line each in the scenes on your way home (rounds.js), in voices/<who>-story.mp3. It's heard when the same words come
+// up in quotes, or as the scene's title, so changed words go quiet here too.
+export const STORY = { terry: 'You’re a good one.', dominic: 'There’s no boat.', renata: 'Hm.', marcel: 'Six tables. No slots.', dot: 'That’s what I thought too, dear.', odette: 'I’ll win it back. It’s a terrible car.', penny: 'Three hundred and twelve nights.', lorne: 'Well. I owe you one.', tanner: 'That’s cold, bud.', ambrose: 'Somebody ought to throw these out.' };
+const plain = words => words.toLowerCase().replace(/[^a-z]/g, '');
+export const storyFor = text => { const said = plain([...text.matchAll(/“(.*?)”/g)].map(q => q[1]).join('') || text), who = Object.keys(STORY).find(w => plain(STORY[w]) === said); return who ? `voices/${who}-story.mp3` : ''; };
 export const fileFor = (who, text) => { const n = LINES[who]?.indexOf(text) ?? -1; return n < 0 ? '' : `voices/${who}-${n + 1}.mp3`; };
 
 // What waits to be said: one line each from the dealer and from the people. Whoever is told to speak last is the one
@@ -45,6 +50,7 @@ export function speak(who, text) {
 }
 // A new night: everyone may say everything again, and their recordings are fetched so nobody speaks late.
 export function newNight(people) { silence(); said = new Set(); if (!quiet()) for (const who of [...people, 'dealer']) LINES[who]?.forEach((_, i) => fetchVoice(`voices/${who}-${i + 1}.mp3`)); }
+export function storyLine(text) { silence(); const file = storyFor(text); if (file && !quiet()) playVoice(file); }
 export function silence() { next = {}; clearTimeout(timer); talking = null; playVoice(''); }
 
 export const voices = {
