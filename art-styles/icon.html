@@ -74,8 +74,8 @@ const DESIGNS = {
   },
 };
 await document.fonts.load("700 20px 'Barlow Semi Condensed'");
-// The one in the game. To change it, change PICK, open this page, and save the six files below into icons/.
-const PICK = 'eyes';
+// The one in the game: "Under the lamp", picked by Kelbo on 23 December 2026. To change it, change PICK, open this page, and save the six files below into icons/.
+const PICK = 'lamp';
 // `round` is for places that show the picture as it is; iPhones and Android's `maskable` cut their own corners.
 function icon(id, size, { tiny = false, round = 0 } = {}) {
   const big = document.createElement('canvas'); big.width = big.height = size; const c = big.getContext('2d'); c.scale(size / 1000, size / 1000);
