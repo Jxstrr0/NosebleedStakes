@@ -9,6 +9,7 @@
 //   clean    never takes a crooked edge
 //   faces    how often people's true look shows (the usual is CLEAR in players.js), and how big it is
 //   shelf    where they keep what they've won (shelf.js)
+//   bare     what they're like in a career with no edges (twists.js), if that's different
 //   fame     the least anyone thinks you bet, from 0 to 1. High means they won't believe you
 // An edge's name (marked, ace) gives this person's own words for it.
 // `meet` says when you run into them during a career, which unlocks them for good on this phone.
@@ -44,6 +45,7 @@ export const STARTERS = {
   legend: {
     name: 'The banned legend', drawn: 'legend', bank: 2000, edges: ['marked'], strict: true, ban: 6, faces: { clear: .6, size: .8 }, fame: .4,
     does: 'Starts rich, with marked cards. But everyone’s on guard: faces give less away and nobody believes your bets. Caught once and you’re out of that room for six nights.',
+    bare: 'Starts rich, but they took the marked cards. Everyone’s on guard: faces give less away and nobody believes your bets.',
     intro: 'They took your picture down, but they all remember it. You’re back, with money and a deck you’ve been at.',
     broke: 'You’ve been here before.', shift: ['Sell the watch', 'You have a drawer of them. Enough to buy back in at the staff game.'],
     shelf: { name: 'The hotel safe', goes: 'It goes in the hotel safe.', empty: 'They took the last lot when they threw you out. Beat a table and start again.' },

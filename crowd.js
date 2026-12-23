@@ -12,6 +12,9 @@ import { turnNow } from './rounds.js';
 //   bluffs  more or less betting with nothing      loose  how many hands they'll play
 //   respect how seriously they take a bet after the flop
 //   trap    how much more they hide good hands by checking
+// Something that changes the rules (rivals.js, twists.js) works on a copy of the table, and can add:
+//   hands   the night ends after this many          grudges  the people here who play you their GRUDGES way
+//   stakes  what everyone puts in, and the most that can go in one hand (the usual is in NIGHT)
 export const TABLES = {
   regulars: { name: 'The regulars', people: ['renata', 'dominic', 'terry'], mood: { loose: .06, respect: .05 },
     about: 'They play a lot of hands and hate missing out. Pick your fights, then bet when they check.' },
@@ -52,18 +55,19 @@ export class Crowd {
     this.hand++;
     do this.dealer = (this.dealer + 1) % this.stacks.length; while (!this.stacks[this.dealer]);
     this.before = [...this.stacks]; this.story = this.people.map(() => ({})); this.seen = this.people.map(() => []); this.betOn = this.people.map(() => -1); this.faces = this.people.map(() => null); this.outcome = null; this.sleeve = null;
-    this.g = deal({ stacks: this.stacks, dealer: this.dealer, deck: this.shuffle(), house: NIGHT.stakes });
+    this.g = deal({ stacks: this.stacks, dealer: this.dealer, deck: this.shuffle(), house: this.table.stakes ?? NIGHT.stakes });
     this.sync(); return this.g;
   }
   shuffle() { return shuffled(this.random); } // the daily table brings its own (daily.js)
   sync() { this.stacks = [...this.g.stacks]; if (this.g.over && !this.outcome) this.finish(); }
   about(seat) { return seat ? [this.memory[seat]] : this.you.filter((m, i) => m && this.before[i]); } // whoever's still at the table sees it
-  watch(seat, type, view) { const list = this.about(seat), them = this.you[this.people.indexOf(this.table.rival)]; if (!seat && list.includes(them)) list.push(them); /* a rival watches you twice as closely */ for (const m of list) noticeMove(m, type, view.facingBet && view.toCall > 0); if (type === 'raise') this.betOn[seat] = view.street; }
+  watch(seat, type, view) { const list = this.about(seat); if (!seat) list.push(...list.filter(m => this.after(this.people[this.you.indexOf(m)]))); /* a rival watches you twice as closely */ for (const m of list) noticeMove(m, type, view.facingBet && view.toCall > 0); if (type === 'raise') this.betOn[seat] = view.street; }
 
   yours(move) { this.watch(0, move.type, viewFor(this.g, 0)); play(this.g, move); this.sync(); }
+  after(who) { return !!who && (who === this.table.rival || !!this.table.grudges?.includes(who)); } // is this person here for you?
   // The table's mood, and what's personal: a temper, a grudge while you're in the hand, or something from between nights.
   moodOf(seat) {
-    const who = this.people[seat], { mood } = this.table, change = who === this.table.rival && !this.g.folded[0] ? GRUDGES[who].changes : turnNow(this.table, who, this.g.lastBettor === 0);
+    const who = this.people[seat], { mood } = this.table, change = this.after(who) && !this.g.folded[0] ? GRUDGES[who].changes : turnNow(this.table, who, this.g.lastBettor === 0);
     return { ...mood, hot: !!this.angry[seat], ...change && { grudge: change, fakes: change.fakes ?? mood.fakes } };
   }
   // One of theirs. The truth first, then the face.
@@ -119,7 +123,7 @@ export class Crowd {
     }
     this.outcome = out;
     if (this.sleeve !== null && r.shown && r.winners.includes(0)) out.twin = [...g.board, ...live(g).filter(i => i).flatMap(i => g.cards[i])].includes(this.sleeve);
-    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = 'broke'; else if (this.stacks.filter(Boolean).length === 1) this.end = 'won';
+    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = 'broke'; else if (this.stacks.filter(Boolean).length === 1) this.end = 'won'; else if (this.hand >= this.table.hands) this.end = 'left';
   }
 }
 export { pot, live };

@@ -36,10 +36,11 @@ export const GOALS = {
 };
 
 // Tonight's goal at a table. It's worked out from the career's seed and the night, so closing the game or looking in
-// the lobby again never changes it. Never the same kind twice running.
-export function pickGoal(seed, table, people, last = '') {
+// the lobby again never changes it. Never the same kind twice running,
+// and nothing that takes most of a night with only so many `hands`.
+export function pickGoal(seed, table, people, last = '', hands = Infinity) {
   const random = randomFrom(seed), pick = list => list[Math.floor(random() * list.length)];
-  const id = pick(Object.keys(GOALS).filter(k => k !== last && (!GOALS[k].at || GOALS[k].at.includes(table))));
+  const id = pick(Object.keys(GOALS).filter(k => k !== last && !(GOALS[k].need > hands / 2) && (!GOALS[k].at || GOALS[k].at.includes(table))));
   return { id, who: GOALS[id].who ? pick(people) : '', count: 0, hot: [], done: false };
 }
 export const goalText = (goal, dollars) => GOALS[goal.id].text(PEOPLE[goal.who]?.name, dollars);
