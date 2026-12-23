@@ -255,3 +255,21 @@ The pretend players don't know that Harpreet's bet size means something, or that
 
 As rivals, at all seven tables (300 nights each), outplaying them beats waiting everywhere. The closest is Ioana at the loud table: +8.1 against +2.8
 over 1,500 nights, about where Odette is. Careers (60 of 40 nights) move at the same speed as before for an average player: the nosebleeds around night 32.
+
+## Tells come second, 23 December 2026
+
+After `docs/tells.md`: small signs that are true half the time, and bluffs that sometimes change the size or pace of a bet. The pretend players now use
+the game's own odds, and "good" catches half the small signs instead of 80%. `node sim/career.js 40 60 "good,good no faces,average"`, middle career:
+
+| Player | High-limit | Nosebleeds | Reached the nosebleeds | An ending |
+| --- | --- | --- | --- | --- |
+| Good | night 21 | night 30 | 88% | night 39 |
+| Good, never looks at a face | night 26 | night 38 | 80% | night 48 |
+| Average | night 26 | night 42 | 73% | not in 60 nights |
+
+A good player goes at the same speed as before (night 30). An average one seems slower (about night 32 to 38 before), though 40 careers can move that much
+by luck. How often a real person catches a small sign is a guess, so someone who never does is the one to watch: they still get there.
+
+At every table, outplaying people without reading a face or the size of a bet clearly beats waiting for cards. The late shift got closest (over 1,000 nights
++19 against +8, where it had been +22 against +4), so people there now play a few more hands: +23 against +8 over 900 nights. The mixed groups
+(`sim/mixes.js`) and rivals (`sim/rivals.js`) haven't been run again since.
