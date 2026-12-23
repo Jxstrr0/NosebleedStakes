@@ -9,11 +9,13 @@
 //   A room or table: nothing to do. It's picked up from ROOMS and TABLES.
 //   An edge: say how a player uses it in USES below, or nobody will. The test prints a warning until you do.
 //   A new way to play a career: add a line to PLAYERS.
+//   A harder career (twists.js): nothing to do. Put its name after anyone's: good+bus,priest+masks
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { viewFor, chance } from '../rules.js';
 import { TABLES } from '../crowd.js';
 import * as CAREER from '../career.js';
+import { TWISTS } from '../twists.js';
 import { HEROES, learner, measure } from './crowd.js';
 
 const { Career, ROOMS, EDGES } = CAREER;
@@ -51,6 +53,7 @@ const PLAYERS = {
   'one lucky hand': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'lucky' },
   'goal and go': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'goal' },
 };
+const player = name => { const [who, twist = ''] = name.split('+'); if (!PLAYERS[who] || twist && !TWISTS[twist]) throw new Error(`no player called ${name}`); return { ...PLAYERS[who], twist }; };
 const PLANS = { stay: t => t.hand >= 40, lucky: t => t.hand >= 40 || t.stacks[0] >= 240, goal: (t, c) => t.hand >= 40 || c.goal?.done };
 
 // How a pretend player uses each edge. `act` runs before each of their moves: { c: career, t: night, view, me }.
@@ -75,7 +78,7 @@ export const USES = {
 
 function playNight(c, room, player, rates) {
   c.sit(room.id);
-  const t = c.night, random = t.random, r = t.table.rival ? rates[`${c.table} ${t.table.rival}`] ??= measure(t.table) : rates[c.table];
+  const t = c.night, random = t.random, key = [c.table, t.table.rival, c.twist, t.table.grudges].filter(x => x?.length).join(' '), r = rates[key] ??= measure(t.table);
   const me = { cheats: player.cheats || 0, missed: new Set(), backs: null, read: 0 }, notes = learner(t, t.people.map(w => w && c.tips[w]));
   const knows = (i, m, look, long) => me.missed.has(t.seen[i].at(-1)) ? 1 : notes(i, m, look, long);
   while (!t.end) {
@@ -99,7 +102,7 @@ function playNight(c, room, player, rates) {
 
 // One whole career, until the last room is open (or beaten, once it has a table) or the nights run out.
 export function live(player, seed, nights, rates) {
-  const c = new Career(seed, null, player.as), last = ROOMS.at(-1), log = { opened: Object.fromEntries(ROOMS.filter(r => r.opens <= c.best).map(r => [r.id, { nights: 0, hands: 0 }])), hands: 0, shifts: 0, drops: 0, dry: 0, rooms: {}, caught: 0, nights: 0, bank: 0 }; let peak = c.best, since = 0, was = 0;
+  const c = new Career(seed, null, player.as, player.twist), last = ROOMS.at(-1), log = { opened: Object.fromEntries(ROOMS.filter(r => r.opens <= c.best).map(r => [r.id, { nights: 0, hands: 0 }])), hands: 0, shifts: 0, drops: 0, dry: 0, rooms: {}, caught: 0, nights: 0, bank: 0, ending: 0 }; let peak = c.best, since = 0, was = 0;
   while (c.nights < nights) {
     c.taught = c.nights > 0; // goals start after the first night. Nobody here tries for them: this is how often they happen anyway
     if (c.stuck) { c.shift(); log.shifts++; log.dry = Math.max(log.dry, ++since); continue; }
@@ -111,7 +114,7 @@ export function live(player, seed, nights, rates) {
     for (const r of out.opened) log.opened[r.id] = { nights: c.nights, hands: log.hands };
     const pick = player.takes && out.offer?.find(e => EDGES[e].kind === player.takes); if (pick) c.take(pick);
     if (c.best > peak) { peak = c.best; since = 0; } else log.dry = Math.max(log.dry, ++since); // nights in a row without a new high
-    if (c.best >= last.opens && (!last.table && !last.tables?.length || room === last && out.end === 'won')) break;
+    if (c.best >= last.opens && (!last.table && !last.tables?.length || room === last && out.end === 'won')) { log.ending = c.nights; break; }
   }
   log.nights = c.nights; log.bank = c.best; return log;
 }
@@ -133,7 +136,7 @@ export function report(name, logs, nights) {
   const n = logs.length, reach = r => { const all = logs.map(l => l.opened[r.id]?.nights ?? Infinity), show = q => { const v = at(all, q); return v === Infinity ? `${nights}+` : v; }; return `${r.id} ${pct(all.filter(x => x < Infinity).length / n)} (${show(.1)} / ${show(.5)} / ${show(.9)})`; };
   const rooms = ROOMS.map(r => { const s = { nights: 0, up: 0, sq: 0, won: 0, broke: 0, goals: 0 }; for (const l of logs) for (const k in s) s[k] += l.rooms[r.id]?.[k] || 0; if (s.nights < 30) return ''; const m = s.up / s.nights; return `${r.id} ${m < 0 ? '' : '+'}${m.toFixed(1)}±${(1.96 * Math.sqrt((s.sq / s.nights - m * m) / s.nights)).toFixed(1)} won ${pct(s.won / s.nights)} broke ${pct(s.broke / s.nights)} goal ${pct(s.goals / s.nights)}`; }).filter(Boolean);
   const avg = k => logs.reduce((a, l) => a + l[k], 0) / n;
-  return `${name}\n  opens     ${ROOMS.filter(r => r.opens).map(reach).join('   ')}\n  a night   ${rooms.join('   ')}\n  feel      ${(avg('hands') / avg('nights')).toFixed(0)} hands a night, longest run without a new high ${at(logs.map(l => l.dry), .5)} nights (worst tenth ${at(logs.map(l => l.dry), .9)}), drops a room ${avg('drops').toFixed(1)}, shifts ${avg('shifts').toFixed(1)}, caught ${avg('caught').toFixed(1)}`;
+  return `${name}\n  opens     ${ROOMS.filter(r => r.opens).map(reach).join('   ')}   an ending ${pct(logs.filter(l => l.ending).length / n)} (night ${at(logs.map(l => l.ending || Infinity), .5)})\n  a night   ${rooms.join('   ')}\n  feel      ${(avg('hands') / avg('nights')).toFixed(0)} hands a night, longest run without a new high ${at(logs.map(l => l.dry), .5)} nights (worst tenth ${at(logs.map(l => l.dry), .9)}), drops a room ${avg('drops').toFixed(1)}, shifts ${avg('shifts').toFixed(1)}, caught ${avg('caught').toFixed(1)}`;
 }
 
 // Splits the work over four threads. `done` gets each finished job as it comes in.
@@ -156,7 +159,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     const n = +args[0] || 60, nights = +args[1] || 80, names = args[2]?.split(',') || Object.keys(PLAYERS), got = Object.fromEntries(names.map(x => [x, []])); let printed = 0;
     console.log(`${n} careers each, up to ${nights} nights. "opens" is how many ever open a room, and the night it takes the luckiest tenth / the middle / the unluckiest tenth.\n"a night" is big blinds won, and how often they clean out the table or go broke.\n`);
-    await share(names.flatMap(name => { if (!PLAYERS[name]) throw new Error(`no player called ${name}`); return Array.from({ length: Math.ceil(n / 5) }, (_, i) => ({ name, nights, from: i * 5, to: Math.min(n, i * 5 + 5) })); }), rates, m => {
+    await share(names.flatMap(name => { player(name); return Array.from({ length: Math.ceil(n / 5) }, (_, i) => ({ name, nights, from: i * 5, to: Math.min(n, i * 5 + 5) })); }), rates, m => {
       got[m.name].push(...m.logs); while (printed < names.length && got[names[printed]].length === n) console.log(report(names[printed], got[names[printed++]], nights) + '\n');
     });
   }
@@ -164,6 +167,6 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const { rates } = workerData;
   parentPort.on('message', j => {
     if (j.night) return parentPort.postMessage({ k: j.k, log: nightsWith(j.edges, j.room, { ...PLAYERS[j.name], cheats: j.cheats }, j.seed, j.n, rates) });
-    const logs = []; for (let i = j.from; i < j.to; i++) logs.push(live(PLAYERS[j.name], 1 + i * 7919, j.nights, rates)); parentPort.postMessage({ name: j.name, logs });
+    const logs = []; for (let i = j.from; i < j.to; i++) logs.push(live(player(j.name), 1 + i * 7919, j.nights, rates)); parentPort.postMessage({ name: j.name, logs });
   });
 }
