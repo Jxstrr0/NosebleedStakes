@@ -24,7 +24,7 @@ export const NIGHTS = {
     about: 'Everyone paid the same and has the same chips. The chips aren’t money tonight: you’re playing for places. The blinds go up every six hands, so waiting for good cards costs more and more. Nobody goes home until they’re out of chips.',
     rules: () => ({ brings: 200, leaves: 1, levels: LEVELS, prizes: [560, 240], hands: 0 }) },
   blackout: { rooms: ['staff', 'floor', 'limit'], lobby: 'The power’s out. They’re playing anyway', title: 'Blackout',
-    about: 'You brought your flashlight. <b>You can only read the face it’s shining on,</b> and up close it hides less than usual. Tap a face to move the light, once a hand. Everyone else is in the dark, so they bluff more. The cameras are out too: nobody will see your first three crooked moves.',
+    about: 'You brought your flashlight. <b>You can only see the face it’s shining on,</b> and up close it hides less than usual. The bets you can always see. Tap a face to move the light, once a hand. Everyone else is in the dark, so they bluff more. The cameras are out too: nobody will see your first three crooked moves.',
     rules: t => ({ mood: { ...t.mood, bluffs: (t.mood.bluffs ?? 1) * 1.5 }, dark: true, unseen: 3 }) },
   roller: { rooms: ['floor', 'limit'], lobby: 'A high roller’s in town', title: 'A high roller’s in town',
     about: 'Cal is in from Calgary with more than twice the usual chips, and wants to see every one of them move. <b>For him, the blinds and the most you can bet are doubled, and the ante is four times the usual.</b> You’ve got what you always bring, so it goes half as far.',

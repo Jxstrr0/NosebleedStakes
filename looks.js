@@ -1,14 +1,16 @@
-// What each look is: how the face moves, and the words for it. The words show up after a hand
-// and in your notes, never at the moment itself, so you have to watch the face.
+// What each small sign is, and the words for it. The words are only ever in your notes, never at the table.
+//   sign   what it does at the table: a small change on top of how they're sitting, over in about a second
+//   pose   the same thing drawn large, for the notebook and the story scenes
+//   lasts  how much longer or shorter than the others it is       still   nothing else about them moves
 export const LOOKS = {
-  charm:  { does: 'turned on the charm', name: 'Turns on the charm', pose: { smile: 1, teeth: 1, brow: .7, squint: .25, roll: -.07 } },
-  still:  { does: 'went stony', name: 'Goes stony', pose: { pitch: .34, ey: -.5, squint: .75, press: 1, browIn: .55 }, frozen: true },
-  chips:  { does: 'glanced at the chips', name: 'Glances at the chips', pose: { pitch: .5, yaw: -.3, ex: -.7, ey: 1.3, brow: .2 } },
-  away:   { does: 'looked away', name: 'Looks away', pose: { yaw: .46, ex: 1.05, pitch: .02, ey: 0, roll: .05 } },
-  up:     { does: 'looked up', name: 'Looks up', pose: { pitch: -.42, ey: -1.5, brow: .9, lid: -.1, roll: .06 } },
-  worry:  { does: 'looked worried', name: 'Looks worried', pose: { browIn: -1.3, brow: .8, open: .25, smile: -.9, sweat: 1 } },
-  stare:  { does: 'stared at you', name: 'Stares at you', pose: { wide: 1, brow: 1.3, ey: 0, pitch: 0, ex: 0 }, frozen: true },
-  closed: { does: 'closed both eyes', name: 'Closes both eyes', pose: { lid: 1, pitch: .36, brow: .5, press: .5 } },
+  charm:  { name: 'Half a smile', sign: { smile: .5, squint: .12 }, pose: { smile: 1, teeth: 1, brow: .7, squint: .25, roll: -.07 } },
+  still:  { name: 'Goes still', sign: { press: .7, squint: .22, browIn: .15 }, pose: { pitch: .34, ey: -.5, squint: .75, press: 1, browIn: .55 }, frozen: true },
+  chips:  { name: 'Glances at the chips', sign: { ey: .95, ex: -.35, pitch: .08 }, pose: { pitch: .5, yaw: -.3, ex: -.7, ey: 1.3, brow: .2 } },
+  away:   { name: 'Eyes drift away', sign: { ex: .85 }, pose: { yaw: .46, ex: 1.05, pitch: .02, ey: 0, roll: .05 } },
+  up:     { name: 'Glances up', sign: { ey: -1.1, brow: .25, pitch: -.05 }, pose: { pitch: -.42, ey: -1.5, brow: .9, lid: -.1, roll: .06 } },
+  worry:  { name: 'A small frown', sign: { browIn: -.65, brow: .2, smile: -.25 }, pose: { browIn: -1.3, brow: .8, open: .25, smile: -.9, sweat: 1 } },
+  stare:  { name: 'Eyes go wide', sign: { wide: .45, brow: .35 }, pose: { wide: 1, brow: 1.3, ey: 0, pitch: 0, ex: 0 }, frozen: true },
+  closed: { name: 'A long blink', lasts: .5, sign: { lid: 1, brow: .1 }, pose: { lid: 1, pitch: .36, brow: .5, press: .5 } },
 };
 
 // Who is who in people.js, and how they talk. {} is filled in by the game. `hot` is what they say when they lose their temper.

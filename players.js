@@ -227,7 +227,7 @@ export function decide(who, view, memory, story, random, tries = 70, mood = {}) 
   return { type: 'fold', mind: 'weak' };
 }
 
-// The size is picked the same way for real bets and bluffs, so it never gives anything away. (Harpreet is the one exception, and his notes say so.)
+// The size is picked the same way for real bets and bluffs. (Harpreet is the one exception, and his notes say so.) What a bluff does to it comes after, in manner().
 export function bet(view, share, random) {
   const { raise } = view.can, level = view.put + view.toCall;
   const size = (view.pot + view.toCall) * share * (.85 + random() * .3);
@@ -238,27 +238,54 @@ export function bet(view, share, random) {
 
 // ---------- the face ----------
 
-// Each run, shuffle what a person's looks mean. Three mean something and two are just fidgets.
+// Each run, shuffle what a person's looks mean. Three mean something and two never do. All five turn up at random as well.
 export function newTells(who, random) {
   const l = [...PEOPLE[who].looks];
   for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
   return { bluff: l[0], strong: l[1], weak: l[2], fidgets: l.slice(3) };
 }
 
-export const CLEAR = .85; // how often the true look shows
+export const CLEAR = .5; // how often the true look shows
+const STRAY = .7;         // the rest of the time, how often it's one of their five at random, meaning nothing. Otherwise a plain face
 
 // What shows on their face for a given mind: { look, long }. look is '' for a plain face.
 // `long` marks a look held a little too long, which is how Ambrose's fakes give themselves away.
 // `fakes` is how often they fake one, if the table changes that.
 export function showFace(who, mind, tells, random, clear = CLEAR, fakes = PEOPLE[who].fakes) {
-  const p = PEOPLE[who], fidget = () => tells.fidgets[Math.floor(random() * tells.fidgets.length)];
+  const p = PEOPLE[who];
   if (fakes && (mind === 'bluff' || mind === 'strong') && random() < fakes)
     return { look: tells[mind === 'bluff' ? 'strong' : 'bluff'], long: true };
   if (mind !== 'medium' && random() < clear) return { look: tells[mind], long: false };
-  const x = random(); // the rest of the time: a fidget, a plain face, or now and then the wrong look
-  if (x < .5) return { look: fidget(), long: false };
-  if (x < .9) return { look: '', long: false };
-  return { look: p.looks[Math.floor(random() * p.looks.length)], long: false };
+  return { look: random() < STRAY ? p.looks[Math.floor(random() * p.looks.length)] : '', long: false };
+}
+// How likely a look is when they're up to something. For the pretend players in sim/, and it has to match showFace.
+export function lookOdds(mind, look, tells, clear = CLEAR) {
+  const rest = mind === 'medium' ? 1 : 1 - clear; return rest * (look ? STRAY / 5 : 1 - STRAY) + (mind !== 'medium' && look === tells[mind] ? clear : 0);
+}
+
+// ---------- how they bet ----------
+
+// Bluffing changes how a person bets, a little and only some of the time: 'big' or 'small' bets for them, or 'slow' or 'quick'
+// to make one. Everyone has one, it's shuffled for each career like the looks, and it stays put. It's worked out from the looks,
+// so careers saved before this have one too. People whose size already follows their own rule show it in their timing.
+export function leanOf(who, tells) {
+  const l = PEOPLE[who].looks, at = look => l.indexOf(look), one = at(tells.fidgets[0]) < at(tells.fidgets[1]), two = at(tells.bluff) < at(tells.strong), { size } = PEOPLE[who];
+  return typeof size === 'number' && two ? one ? 'big' : 'small' : one ? 'slow' : 'quick';
+}
+export const LEANS = .5;  // how often a bluff shows it
+const CHANCE = .12;       // how often anyone is slow, or quick, for no reason at all. The same for a bet that's a little big or small
+const FELT = { big: 1.3, small: .7 }; // bigger than this and waiting for a hand to call their big bluffs with starts to pay too well (the late shift)
+
+// How likely a bet's size or pace is when it's a bluff, or a real one. For sim/, and it has to match manner().
+export const betOdds = (mind, seen, kinds, lean) => { const slips = mind === 'bluff' && kinds.includes(lean) ? LEANS : 0; return (1 - slips) * (seen ? CHANCE : 1 - 2 * CHANCE) + (seen && seen === lean ? slips : 0); };
+// Changes a move that's already been decided, never whether to make it: { to, size, pace }. size and pace are '' for the usual.
+export function manner(who, a, view, tells, random) {
+  const lean = leanOf(who, tells), slip = a.mind === 'bluff' && random() < LEANS, x = random(), y = random();
+  const by = kinds => (slip && kinds.includes(lean) ? lean : (kinds[0] === 'big' ? x : y) < CHANCE ? kinds[0] : (kinds[0] === 'big' ? x : y) > 1 - CHANCE ? kinds[1] : '');
+  let size = by(['big', 'small']), { to } = a; const pace = by(['slow', 'quick']);
+  if (a.type !== 'raise' || typeof PEOPLE[who].size !== 'number' || to >= view.can.raise.max) size = '';
+  if (size) { const level = view.put + view.toCall, { min, max } = view.can.raise, was = to; to = between(Math.round(level + (to - level) * FELT[size]), min, max); if (to === was || to === max) size = '', to = was; }
+  return { to, size, pace };
 }
 
 // Some people can't help showing you the bluff you just folded to.

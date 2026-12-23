@@ -7,11 +7,11 @@
 // Nobody up here sees more than anyone downstairs: their own cards and what's in the open.
 export const FINALS = {
   clean: { name: 'The straight table', people: ['renata', 'ambrose', 'dominic'], mood: { respect: .13, fakes: 0 },
-    about: 'You were invited, so they play you straight. No false looks tonight, not even from Ambrose. The faces are true and the poker is hard.' },
+    about: 'You were invited, so they play you straight. No false signs tonight, not even from Ambrose. What you see is true, and the poker is hard.' },
   crooked: { name: 'The crooked table', people: ['dominic', 'ambrose', 'terry'], mood: { bluffs: 1.5, loose: .05, respect: .08, fakes: .5 },
-    about: 'Everyone up here got in the way you did. Half of what their faces tell you is a lie. A lie is held a little too long.' },
+    about: 'Everyone up here got in the way you did. Half of what their faces tell you is a lie, so trust the bets. A lie is held a little too long.' },
   between: { name: 'The cold table', people: ['renata', 'ambrose', 'terry'], mood: { bluffs: 1.2, loose: -.02, respect: .08, fakes: .25 }, brings: 200,
-    about: 'Nobody knows what you are, so nobody trusts you. They brought as much as you did, and anyone might fake a look. This is the hardest seat in the building.' },
+    about: 'Nobody knows what you are, so nobody trusts you. They brought as much as you did, and anyone might fake a sign. This is the hardest seat in the building.' },
 };
 
 // What Ambrose has noticed, or '' if nothing stands out yet. `m` is his memory of you, the same one he plays

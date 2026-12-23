@@ -1,6 +1,6 @@
 // Plays a whole match between a pretend player and one of the cast. Used by the tests and sim/run.js.
 import { deal, play, viewFor, shuffled, randomFrom, chance, HOUSE } from '../rules.js';
-import { PEOPLE, decide, showFace, newTells, newMemory, noticeMove, noticeCards, showsBluff, CLEAR } from '../players.js';
+import { PEOPLE, decide, showFace, newTells, newMemory, noticeMove, noticeCards, showsBluff, CLEAR, lookOdds } from '../players.js';
 import { HEROES } from './heroes.js';
 
 const MINDS = ['bluff', 'strong', 'weak', 'medium'];
@@ -9,9 +9,7 @@ const MINDS = ['bluff', 'strong', 'weak', 'medium'];
 function sureReader(tells, clear, fakes, missesFakes) {
   return (mind, { look, long }) => {
     if (long && !missesFakes) return mind === 'medium' || mind === 'weak' ? .01 : look === tells[mind] ? .01 : .3;
-    const base = mind === 'medium' ? 1 : 1 - clear;
-    const slip = look === '' ? .4 : (tells.fidgets.includes(look) ? .25 : 0) + .02;
-    return base * slip + (mind !== 'medium' && look === tells[mind] ? clear : 0);
+    return lookOdds(mind, look, tells, clear);
   };
 }
 // Starts knowing nothing about the looks and counts what it sees when cards are turned up.

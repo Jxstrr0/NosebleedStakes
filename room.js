@@ -6,6 +6,7 @@
 import * as THREE from './vendor/three-0.180.0/three.module.min.js';
 import { PAINT as P, LAMP } from './paint.js';
 import { LOOKS, VOICES } from './looks.js';
+import { PEOPLE } from './players.js';
 import { penthouse, watchers } from './penthouse.js';
 import { CARD, ROOMS_LOOK, paintFace, paintBack } from './deck.js';
 import { flair } from './flair.js';
@@ -320,7 +321,7 @@ export function openRoom(canvas) {
   [HOUSE, 2, 1, 3].forEach((seat, n) => { // back to front
     const s = SEATS[seat], body = sheet(H), arms = onFelt(sheet(ARM[seat] * S, 24)); body.renderOrder = -10 + n * 3; arms.renderOrder = body.renderOrder + 1;
     const under = seat === 2 || seat === HOUSE ? [] : [-1, 1].map(d => { const m = add(new THREE.CircleGeometry(.5, 40), flat(P.under), 0, .008, 0, { rx: -Math.PI / 2 }); m.scale.set(1.15, .34, 1); m.renderOrder = body.renderOrder - 1; return m; });
-    sitters[seat] = { seat: s, body, arms, under, flush: 0, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, lit: 1, act: null, fidget: 6 + n * 5 };
+    sitters[seat] = { seat: s, body, arms, under, flush: 0, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', from: 0, until: 0, sign: null, id: '', quirk: 3 + n * 2, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, lit: 1, act: null, fidget: 6 + n * 5 };
     for (const m of [body, arms, ...under]) m.visible = false;
   });
   // The window has a new shape: move the table and everybody at it. Waits until nothing is sliding.
@@ -334,7 +335,7 @@ export function openRoom(canvas) {
     if (button.visible) [button.position.x, button.position.z] = SEATS[dealing].button; shadows();
   }
   function seat(i, who) { // who: a name from players.js, or null for an empty chair
-    const p = sitters[i]; p.who = who && VOICES[who].drawn; p.look = ''; p.until = 0; p.flush = 0; p.dim = 0; p.drawn = -1; p.act = null; p.left = 0; p.body.position.z = p.seat.z; p.body.material.opacity = p.arms.material.opacity = 1; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
+    const p = sitters[i]; p.who = who && VOICES[who].drawn; p.id = PEOPLE[who] ? who : ''; p.look = ''; p.until = 0; p.flush = 0; p.dim = 0; p.drawn = -1; p.act = null; p.left = 0; p.body.position.z = p.seat.z; p.body.material.opacity = p.arms.material.opacity = 1; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
     drawArms(p);
   }
   // Out of money: they push back from the light and are gone. Nobody waits for them.
@@ -372,14 +373,25 @@ export function openRoom(canvas) {
   let watching = null, watchUntil = 0;
   function attend(what) { watching = what; watchUntil = real + (what === 'board' ? 1.3 : 2.4); }
   const REACT = { win: { smirk: .9, squint: .3, brow: .3 }, lose: { browIn: .6, smile: -.5, pitch: .25 } };
-  // The look comes big, then goes. A fake is held longer than a real one.
-  function look(i, name, long) { const p = sitters[i]; p.look = name; p.until = real + (long ? 5.2 : 2.6); p.drawn = -1; }
+  // Large, for a scene or the end of a hand.
+  function look(i, name) { const p = sitters[i]; p.look = name; p.sign = null; p.from = real; p.until = real + 2.6; p.drawn = -1; }
+  // Small, at the table: over in about a second, starting a moment before or after the chips go in. A fake is held longer.
+  // `size` is for watching one again. Nothing on the screen points at it.
+  function sign(i, name, long, size = 1) {
+    const p = sitters[i], L = LOOKS[name]; p.quirk = real + 4 + Math.random() * 5; if (!L) return;
+    p.look = name; p.from = real + Math.random() * .3; p.until = p.from + (long ? 2.8 : 1.1) * (L.lasts || 1) * (size > 1 ? 1.6 : 1); p.drawn = -1;
+    p.sign = Object.fromEntries(Object.entries(L.sign).map(([k, v]) => [k, k === 'lid' ? v : v * size * frank]));
+  }
+  // Everyone does the same small things between turns, at random, and then they mean nothing. Never while it's their turn, and
+  // the same with less motion on: otherwise the only thing that moved would be the one that counts.
+  function quirk(p, i) { if (real < p.quirk || i === HOUSE || !p.id || p.dim) return; if (watching === i && real < watchUntil) { p.quirk = real + 1; return; } const l = PEOPLE[p.id].looks; sign(i, l[Math.floor(Math.random() * l.length)]); }
   let beamOn = -1; const litTo = i => beamOn < 0 || i === beamOn ? 1.12 : .4; // whose face your flashlight is on, see shineOn
-  let frank = 1; const sized = pose => frank === 1 ? pose : Object.fromEntries(Object.entries(pose).map(([k, v]) => [k, v * frank])); // how big their looks are, for the player you are
+  let frank = 1; // how big their signs are, for the player you are
   function act(p, i, dt) {
     if (p.left) { going(p, i); if (!p.who) return; }
-    const on = real < p.until, L = LOOKS[p.look], frozen = on && L?.frozen, base = { ...People.REST, flush: p.flush, yaw: p.seat.yaw, ex: p.seat.yaw * 1.4 }, target = on ? { ...base, ...(L ? sized(L.pose) : REACT[p.look]) } : base;
-    if (on && p.look === 'away' && p.seat.x < -.1) { target.yaw *= -1; target.ex *= -1; }  // away from the table, whichever side it's on
+    quirk(p, i); const on = real >= p.from && real < p.until, L = LOOKS[p.look], frozen = on && L?.frozen, base = { ...People.REST, flush: p.flush, yaw: p.seat.yaw, ex: p.seat.yaw * 1.4 }, target = on && !p.sign ? { ...base, ...(L ? L.pose : REACT[p.look]) } : base;
+    if (on && p.sign) for (const k in p.sign) target[k] = (target[k] || 0) + p.sign[k] * (k === 'ex' && p.seat.x < -.1 ? -1 : 1); // eyes go outward, whichever side they're on
+    if (on && !p.sign && p.look === 'away' && p.seat.x < -.1) { target.yaw *= -1; target.ex *= -1; }  // away from the table, whichever side it's on
     if (!on) { // between looks: a glance at their own cards, at the board, at whoever's turn it is
       const to = real < watchUntil ? watching : null, side = to > 0 && to !== i ? Math.sign(SEATS[to].x - p.seat.x) : 0;
       if (p.act?.name === 'peek') { target.ey += .8; target.pitch += .14; } else if (to === 'board') { target.ey += .55; target.pitch += .07; } else if (side && !p.dim) { target.ex += side * .5 - p.seat.yaw * .9; target.yaw += side * .09; }
@@ -492,7 +504,7 @@ export function openRoom(canvas) {
   return {
     dress, tricks, HOUSE,
     knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, overChips, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set calm(yes) { calm = yes; }, set onhear(fn) { ears = fn; },
-    turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, crown, words: name => place(...WORDS[name]), step, draw, scenery, mood, watch: eyes.set,
+    turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, sign, place, chest, crown, words: name => place(...WORDS[name]), step, draw, scenery, mood, watch: eyes.set,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
     set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set light(i) { shineOn(i); }, set inset(px) { inset = px; size(); }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
     get moving() { return moves.length > 0 || runs.length > 0 || later.length > 0; },

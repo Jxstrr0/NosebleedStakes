@@ -5,8 +5,8 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { viewFor, score, chance, live } from '../rules.js';
-import { bet, newMemory, PEOPLE, CLEAR } from '../players.js';
-import { Crowd, TABLES } from '../crowd.js';
+import { bet, newMemory, PEOPLE, CLEAR, lookOdds, betOdds, leanOf } from '../players.js';
+import { Crowd, TABLES, LIT } from '../crowd.js';
 
 
 const MINDS = ['strong', 'bluff', 'weak', 'medium'];
@@ -43,17 +43,19 @@ const cards = (raiseAt, extra) => ({ view, random }) => {
   if (view.can.check) return { type: 'check' };
   return e - .04 * view.raises > odds + extra ? { type: 'call' } : { type: 'fold' };
 };
-// One brain for "habits" and "reads faces". It works out what each move is worth from the bets, the
-// position and how each person usually plays. The only difference is whether the face moves that belief.
+// One brain for "habits", "reads bets" and "reads faces". It works out what each move is worth from the bets, the
+// position and how each person usually plays. "reads bets" also knows what bluffing does to the size and pace of each
+// person's bets, and "reads faces" knows that and the small signs. "learns" ones only know what's in their notes.
 const MIX = { strong: .2, bluff: 0, weak: .48, medium: .32 };
 const FOLDS = { strong: .03, medium: .4, weak: .85, bluff: .85 }; // how often each folds to a fair-sized bet
-const thinker = faces => ({ view, random, t, rates, knows, backs }) => {
+const thinker = (faces, bets) => ({ view, random, t, rates, knows, says, backs }) => {
   const open = threeWays(view.cards, view.board, random), g = t.g, { can, pot, toCall } = view; let e = 1, known = 1, gone = 1, callers = 0, soft = 0;
   for (const i of live(g)) {
     if (!i) continue;
     const w = backs?.[i] ? threeWays(view.cards, view.board, random, 150, backs[i]) : open, last = t.seen[i].at(-1), stale = !last || (last.street < g.street && last.type === 'check'), type = stale ? 'none' : last.type, r = rates[t.people[i]];
     let p = type === 'none' ? { ...MIX } : { ...r[type] };
     if (faces && last && type !== 'none') for (const m of MINDS) p[m] *= knows(i, m, last.look, last.long);
+    if (bets && type === 'raise') for (const m of ['strong', 'bluff']) p[m] *= says(i, m, last);
     if (w.odds) { p.strong *= w.odds.strong; p.medium *= w.odds.medium; p.weak *= w.odds.nothing; p.bluff *= w.odds.nothing; }
     const sum = MINDS.reduce((a, m) => a + p[m], 0) || 1; for (const m of MINDS) p[m] /= sum;
     e *= p.strong * w.strong + p.medium * w.medium + (p.weak + p.bluff) * w.nothing;
@@ -68,7 +70,7 @@ const thinker = faces => ({ view, random, t, rates, knows, backs }) => {
   if (can.raise && view.raises < 3) for (const share of [.6, 1]) { const v = worth(toCall + (pot + toCall) * share); if (v > top + pot * .04) { top = v; best = bet(view, share, random); } }
   return best;
 };
-export const HEROES = { 'good cards': cards(.45, .02), '  loose': cards(.32, -.02), '  patient': cards(.55, .08), 'habits': thinker(false), 'reads faces': thinker(true), 'learns faces': thinker(true), 'all in': ({ view }) => view.can.raise ? { type: 'raise', to: view.can.raise.max } : { type: view.can.check ? 'check' : 'call' } };
+export const HEROES = { 'good cards': cards(.45, .02), '  loose': cards(.32, -.02), '  patient': cards(.55, .08), 'habits': thinker(false, false), 'reads bets': thinker(false, true), 'reads faces': thinker(true, true), 'learns bets': thinker(false, true), 'learns faces': thinker(true, true), 'all in': ({ view }) => view.can.raise ? { type: 'raise', to: view.can.raise.max } : { type: view.can.check ? 'check' : 'call' } };
 
 // When to get up. The default is to stay for 40 hands, or until someone's cleaned out.
 export const PLANS = {
@@ -81,20 +83,26 @@ export const PLANS = {
 // What the learner makes of a look: only what its notes say, plus the true tips it has about each person.
 export const learner = (t, tips = t.people.map(w => w && [PEOPLE[w].tip ?? 'bluff'])) => (i, m, look, long) => {
   if (m === 'medium' || long) return 1 / 6; // a look held too long is a fake, and says nothing it knows
-  const n = t.notes[i], tip = tips[i].includes(m), sum = Object.values(n).reduce((a, x) => a + x[m], 0);
-  return ((n[look]?.[m] || 0) + .5 + (tip && look === t.tells[i][m] ? 6 : 0)) / (sum + 3 + (tip ? 6 : 0));
+  const n = t.notes[i], tip = tips[i].includes(m), sum = PEOPLE[t.people[i]].looks.reduce((a, l) => a + (n[l]?.[m] || 0), 0);
+  return ((n[look]?.[m] || 0) + .5 + (tip && look === t.tells[i][m] ? 3 : 0)) / (sum + 3 + (tip ? 6 : 0));
 };
+// What a bet's size and pace say, from the notes: how many of the bets seen turned over were like this one. `told`: knows how bluffing changes them (an edge).
+const KINDS = [['size', ['big', 'small']], ['pace', ['slow', 'quick']]];
+export const bettor = (t, told) => (i, m, last) => KINDS.reduce((a, [key, kinds]) => {
+  if (told) return a * betOdds(m, last[key], kinds, leanOf(t.people[i], t.tells[i]));
+  const n = t.notes[i], all = n.bet?.[m] || 0, odd = kinds.reduce((a, k) => a + (n[k]?.[m] || 0), 0), hit = last[key] ? n[last[key]]?.[m] || 0 : all - odd; return a * (hit + (last[key] ? .8 : 4.4)) / (all + 6);
+}, 1);
 export function sit(hero, seed, table, rates, count, clear = CLEAR, plan = 'stay') {
   const t = new Crowd(seed, table), random = t.random, tells = t.tells;
   // A look held too long is a fake: a bluffer's face means strong, and the other way round.
-  const sure = (i, m, look, long) => { if (long) return m === (look === tells[i].strong ? 'bluff' : 'strong') ? 1 : .01; const base = m === 'medium' ? 1 : 1 - clear, slip = look === '' ? .4 : (tells[i].fidgets.includes(look) ? .25 : 0) + .02; return base * slip + (m !== 'medium' && look === tells[i][m] ? clear : 0); };
-  const learnt = learner(t);
+  const sure = (i, m, look, long) => { if (long) return m === (look === tells[i].strong ? 'bluff' : 'strong') ? 1 : .01; return lookOdds(m, look, tells[i], t.table.dark ? Math.max(clear, LIT) : clear); };
+  const learnt = learner(t), learns = hero.startsWith('learns'), says = bettor(t, !learns);
   let faced = 0, shown = 0;
   while (!t.end) {
     const g = t.startHand(); if (t.light) t.shine(1 + Math.floor(random() * 3)); // a blackout: the light goes anywhere
     while (!g.over) {
       if (g.turn) { const facing = g.lastBettor === 0 && (g.street ? 'late' : 'early'), a = t.theirs(); if (count) { if (facing) { const e = count[t.people[a.seat]][facing] ??= [0, 0]; e[0] += a.type === 'fold'; e[1]++; } const k = count[t.people[a.seat]][a.type] ??= {}; k[a.mind] = (k[a.mind] || 0) + 1; } }
-      else { const view = viewFor(g, 0); if (view.street) faced += view.foes, shown++; t.yours(HEROES[hero]({ view, random, t, rates, knows: hero === 'learns faces' ? learnt : sure })); }
+      else { const view = viewFor(g, 0); if (view.street) faced += view.foes, shown++; t.yours(HEROES[hero]({ view, random, t, rates, says, knows: learns ? learnt : sure })); }
     }
     t.ducked = (t.dealer + 2) % 4 === 3 || t.hand >= 40; // next hand would be your big blind
     if (!t.end && PLANS[plan](t)) t.cashOut();
