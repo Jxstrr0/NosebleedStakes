@@ -117,13 +117,13 @@ test('the breaker: the hand never happened, once a night', () => {
   n.startHand(); assert.equal(c.tripBreaker(), null);
 });
 
-test('the spare ace: takes your lower card, and gives you away only if two are shown', () => {
+test('the spare ace: takes your lower card, and gives you away only if you win while the real one is showing', () => {
   let safe = 0, twin = 0;
   for (let s = 1; s < 400; s++) {
     const c = yourTurn(s * 50, 'ace', 'blind'), n = c.night, was = [...n.g.cards[0]], k = c.swapAce(); if (k === null) { assert.ok(was.includes(SPARE_ACE) || n.g.board.includes(SPARE_ACE)); continue; }
     assert.equal(n.g.cards[0][k], SPARE_ACE); assert.ok(was[k] >> 2 <= was[1 - k] >> 2);
     while (!n.g.over) { if (n.g.turn) n.theirs(); else n.yours({ type: choices(n.g).check ? 'check' : 'call' }); }
-    const two = n.g.result.shown && [...n.g.board, ...n.g.cards.filter((h, i) => i && !n.g.folded[i]).flat()].includes(SPARE_ACE);
+    const two = n.g.result.shown && n.g.result.winners.includes(0) && [...n.g.board, ...n.g.cards.filter((h, i) => i && !n.g.folded[i]).flat()].includes(SPARE_ACE);
     assert.equal(n.end === 'caught', two); if (!two) { safe++; continue; }
     twin++; const out = c.finish(); assert.equal(out.how, 'twin'); assert.equal(out.chips, 0);
   }

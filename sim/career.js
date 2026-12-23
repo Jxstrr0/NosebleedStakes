@@ -11,7 +11,7 @@
 //   A new way to play a career: add a line to PLAYERS.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
-import { viewFor } from '../rules.js';
+import { viewFor, chance } from '../rules.js';
 import { TABLES } from '../crowd.js';
 import * as CAREER from '../career.js';
 import { HEROES, learner, measure } from './crowd.js';
@@ -54,11 +54,22 @@ const PLANS = { stay: t => t.hand >= 40, lucky: t => t.hand >= 40 || t.stacks[0]
 
 // How a pretend player uses each edge. `act` runs before each of their moves: { c: career, t: night, view, me }.
 // me.backs[seat] = [high, high] tells the brain what someone's holding. me.missed holds the looks they didn't catch.
-// An edge that works by itself gets an empty one.
+// `act` can return a move to make instead of what the brain would do.
+// `after` runs once a hand is over. An edge that works by itself gets an empty one.
 export const USES = {
   marked: { act: ({ c, t, view, me }) => { if (me.read !== t.hand && c.moves < me.cheats && view.street && view.pot >= view.big * 8) { me.read = t.hand; const b = c.readBacks(); if (b && b !== 'caught') me.backs = b; } } },
   watch: { act: ({ c, t, view, me }) => { if (view.facingBet && view.pot >= view.big * 8) { const last = t.seen[view.bettor].at(-1); if (me.missed.has(last) && c.watchAgain(view.bettor)) me.missed.delete(last); } } },
   trash: {}, blind: {},
+  // Let them see a good hand, so the next bet gets believed.
+  show: { after: ({ c, t }) => { if (c.canShow && chance(t.g.cards[0], t.g.board, t.random, 60) > .55) c.showOne(); } },
+  shoe: { after: ({ c }) => c.buyBack() },
+  // Call the hand off when a lot of money is in and it's probably lost.
+  breaker: { act: ({ c, view, me }) => { if (c.moves < me.cheats && view.facingBet && view.put >= view.big * 5 && chance(view.cards, view.board, c.night.random, 60, view.foes) < .4) c.tripBreaker(); } },
+  // To make a pair of aces: with one in hand before the flop, or one on the board. If the real ace of spades turns up, get out.
+  ace: { act: ({ c, t, view, me }) => {
+    if (t.sleeve !== null && view.board.includes(CAREER.SPARE_ACE)) return { type: view.can.check ? 'check' : 'fold' };
+    if (me.cheats && (view.street ? view.board : view.cards).some(x => x >> 2 === 12)) { c.swapAce(); view.cards = [...t.g.cards[0]]; }
+  } },
 };
 
 function playNight(c, room, player, rates) {
@@ -72,13 +83,15 @@ function playNight(c, room, player, rates) {
       if (g.turn) { const { seat } = t.theirs(); if (random() > player.eyes) me.missed.add(t.seen[seat].at(-1)); continue; }
       const view = viewFor(g, 0);
       if (c.reads && view.street && view.pot >= view.big * 8) { me.backs = c.readBacks(); me.read = t.hand; } // the dealer's own look, once a night
-      for (const e of c.edges) USES[e]?.act?.({ c, t, view, me });
+      let move; for (const e of c.edges) move = USES[e]?.act?.({ c, t, view, me }) || move;
       if (t.end || g.over) break;
+      if (move) { t.yours(move); continue; }
       const brain = player.slips && random() < player.slips[0] ? player.slips[1] : player.plays;
       t.yours(HEROES[brain]({ view, random, t, rates: r, knows, backs: me.backs }));
     }
     if (t.end === 'caught') break;
-    c.afterHand(); if (!t.end && PLANS[player.leaves || 'stay'](t)) t.cashOut();
+    c.afterHand(); for (const e of c.edges) USES[e]?.after?.({ c, t, me });
+    if (!t.end && PLANS[player.leaves || 'stay'](t)) t.cashOut();
   }
   return { hands: t.hand, chips: t.stacks[0], ...c.finish() };
 }
@@ -133,7 +146,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const e of Object.keys(EDGES)) if (!USES[e]) console.log(`! Nobody knows how to use the edge "${e}" yet. Add it to USES in sim/career.js.`);
   const rates = Object.fromEntries(Object.entries(TABLES).map(([k, t]) => [k, measure(t)])), args = process.argv.slice(2);
   if (args[0] === 'edges') {
-    const n = +args[1] || 1500, who = args[2] || 'good', rooms = ROOMS.filter(r => r.table || r.tables?.length), sets = [[0, []], ...Object.keys(EDGES).flatMap(e => EDGES[e].kind === 'clean' ? [[0, [e]]] : e === 'marked' ? [1, 2, 3, 5].map(k => [k, [e]]) : [[2, ['marked', e]], [3, ['marked', e]]])];
+    const n = +args[1] || 1500, who = args[2] || 'good', rooms = ROOMS.filter(r => r.table || r.tables?.length), sets = [[0, []], ...Object.keys(EDGES).flatMap(e => EDGES[e].kind === 'clean' ? [[0, [e]]] : e === 'marked' ? [1, 2, 3, 5].map(k => [k, [e]]) : USES[e]?.act ? [[1, [e]], [2, ['marked', e]]] : [[2, ['marked', e]], [3, ['marked', e]]])];
     const cells = sets.flatMap(([cheats, edges]) => rooms.map(r => ({ edges, cheats, room: r.id, sum: { nights: 0, up: 0, sq: 0, caught: 0 } })));
     await share(cells.flatMap((c, k) => Array.from({ length: Math.ceil(n / 100) }, (_, i) => ({ night: true, k, name: who, edges: c.edges, cheats: c.cheats, room: c.room, seed: 1 + i * 7919, n: 100 }))), rates, m => { for (const x in m.log) cells[m.k].sum[x] += m.log[x]; });
     console.log(`Big blinds a night for "${who}", ${n} nights each. Crooked edges: how many times a night they use it.`);

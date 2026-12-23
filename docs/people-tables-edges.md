@@ -32,7 +32,7 @@ Beat a table for the first time and pick one of a pair. After four pairs you're 
 | Watch again | Marked before opening |
 | **Show them one:** they all let go, so you turn your cards over. A good hand makes them believe your next bet. A bluff makes them call | **Trip the breaker:** once a night the lights go out, the hand is off and everyone takes their chips back |
 | Years of watching (Kelbo's "out of the trash") | Blind spot |
-| **Money in your shoe:** go broke and buy straight back in, once a night | **Ace from the dustpan:** once a night, swap a spare ace of spades for your lower card. If the real one gets shown beside it, you're caught |
+| **Money in your shoe:** go broke and buy straight back in, once a night | **Ace from the dustpan:** once a night, swap a spare ace of spades for your lower card. No camera sees it, but win a showdown with it while the real one is showing and you're caught |
 
-Every crooked move, whichever edge it is, makes the next one that night riskier. The spare ace never changes the deck:
+Reading the backs and tripping the breaker share one count, and each makes the next one that night riskier. The spare ace never changes the deck:
 the real ace of spades can still turn up, and folding is how you get out of it.

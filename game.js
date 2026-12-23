@@ -90,7 +90,7 @@ async function yourMove() {
     const eyes = career.danger < 0 ? 'The cameras can’t see this seat yet' : ['The cameras are on the slots', 'One camera is turning this way', 'A camera is on your table', 'Someone upstairs is watching you', 'Don’t'][career.danger];
     if (career.has('watch') && !over && lastLook && night.faces[lastLook]) extra.push({ text: `See ${name(lastLook)}’s last look again`, kind: 'edge', value: 'watch' });
     if (!backs.some(Boolean) && career.canRead) extra.push({ text: 'Read the backs', small: career.reads ? 'Once a night, and nobody will know' : eyes, kind: 'edge', value: 'backs' });
-    if (career.can('ace')) extra.push({ text: 'Swap in the spare ace', small: eyes, kind: 'edge', value: 'ace' });
+    if (career.can('ace')) extra.push({ text: 'Swap in the spare ace', small: 'Under the table. No camera can see it', kind: 'edge', value: 'ace' });
     if (career.can('breaker')) extra.push({ text: 'Trip the breaker', small: eyes, kind: 'edge', value: 'dark' });
     // One edge gets its own button. More than one go behind a single button, so your cards stay the main thing.
     const row = extra.length > 1 ? [{ text: 'Your edges', kind: 'edge', value: 'edges' }] : extra;
@@ -105,8 +105,8 @@ async function yourMove() {
       r.forEach((h, i) => { if (h) backs[i] = `<small>${h[0] && h[1] ? 'Two high' : h[0] || h[1] ? 'One high' : 'Both low'}</small>`; }); story('High means ten or better.'); words(); continue;
     }
     if (m === 'ace') {
-      const k = career.swapAce(); save(); play('camera'); room.watch(watching(career)); if (k === 'caught') return null;
-      room.swapMine(k, SPARE_ACE); rate(); words(); story('The spare ace of spades is in your hand. Nobody can ever see two.'); continue;
+      const k = career.swapAce(); save();
+      room.swapMine(k, SPARE_ACE); rate(); words(); story('The spare ace of spades is in your hand. Don’t win with it if the real one is showing.'); continue;
     }
     if (m === 'dark') { const r = career.tripBreaker(); play('camera'); room.watch(watching(career)); if (r !== 'caught') career.sitting.chips = night.stacks[0]; save(); return null; }
     if (m !== 'raise') return { type: m };
@@ -146,7 +146,7 @@ async function hand() {
   setTimeout(() => { if (night?.g === g && !g.over) room.peek(order); }, time * 1000 - 150);
   for (const i of dealt) paid(i, g.put[i], true); play('shuffle', 0, .5); words(); await wait(time * 1000 + 250);
   let street = 0;
-  const next = async () => { if (g.over || g.street === street) return; const had = room.up ? g.board.slice(0, room.up).includes(SPARE_ACE) : false; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const s = room.showBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(!had && night.sleeve !== null && !g.folded[0] && g.board.includes(SPARE_ACE) ? 'The real ace of spades. <b>Don’t let anyone see yours.</b>' : ''); await wait(s * 1000 + 200); };
+  const next = async () => { if (g.over || g.street === street) return; const had = room.up ? g.board.slice(0, room.up).includes(SPARE_ACE) : false; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const s = room.showBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(!had && night.sleeve !== null && !g.folded[0] && g.board.includes(SPARE_ACE) ? 'The real ace of spades. <b>Win a showdown now and they’ll see two.</b>' : ''); await wait(s * 1000 + 200); };
   while (!g.over) {
     if (g.turn === 0) {
       room.attend(0); const had = g.put[0], m = await yourMove(); if (!m) return night.outcome?.off ? lightsOut() : undefined; // the lights went out, or you were caught
@@ -295,7 +295,7 @@ async function sitDown(id) {
   while (!n.end) { await hand(); if (leaving) n.cashOut(); }
   await endOfNight();
 }
-const CAUGHT_BY = { marked: 'They saw you read the backs.', breaker: 'They saw your hand on the breaker.', ace: 'They saw the ace come out of your sleeve.', twin: 'There’s only one ace of spades in a deck.' };
+const CAUGHT_BY = { marked: 'They saw you read the backs.', breaker: 'They saw your hand on the breaker.', twin: 'There’s only one ace of spades in a deck.' };
 async function endOfNight() {
   const top = career.final, end = ENDINGS[top], out = career.finish(), up = out.won >= 0; if (career.nights >= 1) career.taught = true; save(); hint = '';
   const change = `${up ? 'up' : 'down'} ${dollars(Math.abs(out.won))}`;

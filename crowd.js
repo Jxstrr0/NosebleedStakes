@@ -72,8 +72,9 @@ export class Crowd {
     this.outcome = { off: true, change: 0, shown: false, winner: -1, winners: [], lessons: [], odds: null, bluffShown: -1, busted: [], angry: [], twin: false };
     return true;
   }
-  // Your lower card goes up your sleeve and a second copy of `ace` comes out. If the real one gets shown
-  // beside yours at the end of the hand, everyone can count. Fold, or win without showing, and nobody knows.
+  // Your lower card goes up your sleeve and a second copy of `ace` comes out. You have to show
+  // your cards to win a showdown, and if the real one is up as well then everyone can count. Fold, lose, or win
+  // without showing, and nobody knows.
   swapIn(ace) {
     const mine = this.g.cards[0], low = mine[0] >> 2 <= mine[1] >> 2 ? 0 : 1;
     mine[low] = ace; this.sleeve = ace; return low;
@@ -105,7 +106,7 @@ export class Crowd {
       if (PEOPLE[this.people[i]].hot && this.stacks[i] && this.before[i] - this.stacks[i] >= TEMPER.pot) { if (!this.angry[i]) out.angry.push(i); this.angry[i] = TEMPER.hands; }
     }
     this.outcome = out;
-    if (this.sleeve !== null && r.shown && !g.folded[0]) out.twin = [...g.board, ...live(g).filter(i => i).flatMap(i => g.cards[i])].includes(this.sleeve);
+    if (this.sleeve !== null && r.shown && r.winners.includes(0)) out.twin = [...g.board, ...live(g).filter(i => i).flatMap(i => g.cards[i])].includes(this.sleeve);
     if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = 'broke'; else if (this.stacks.filter(Boolean).length === 1) this.end = 'won';
   }
 }
