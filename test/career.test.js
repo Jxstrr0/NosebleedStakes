@@ -28,7 +28,7 @@ test('60 careers of 25 nights: the money always adds up, and you can never get s
     for (let i = 0; i < 25; i++) {
       if (c.stuck) { c.shift(); shifts++; assert.ok(!c.stuck); }
       const room = ROOMS.filter(r => !c.shut(r)).at(-1), before = c.bank, out = playNight(c, room.id, random);
-      assert.equal(c.bank, before + out.won); assert.ok(c.bank >= 0 && Number.isInteger(c.bank) && c.best >= c.bank);
+      assert.equal(c.bank, before + out.won + out.tip); assert.ok(c.bank >= 0 && Number.isInteger(c.bank) && c.best >= c.bank);
       ends[out.end] = (ends[out.end] || 0) + 1; opened += out.opened.length;
       if (out.offer) c.take(out.offer[i % 2]);
       c = new Career(0, JSON.parse(JSON.stringify(c.save())));             // saving and loading changes nothing

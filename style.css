@@ -37,6 +37,11 @@ header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26p
 .icon .waves, .icon .cross { fill: none; } [aria-pressed=true] .cross, [aria-pressed=false] .waves { display: none; }
 #where { flex: 1; text-align: center; font-size: 15px; color: var(--soft); }
 
+/* tonight's goal: a line under the top buttons, and one in each room's button in the lobby */
+#goal { position: absolute; left: 50%; top: calc(46px + env(safe-area-inset-top)); transform: translateX(-50%); padding: 0 10px 1px; border-radius: 6px; background: rgb(12 10 16 / .7); color: var(--soft); font-size: 15px; white-space: nowrap; pointer-events: none; }
+#goal.done { background: var(--gold); color: var(--black); font-weight: 700; } header[hidden] + #goal { display: none; }
+.room .goal { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgb(255 240 216 / .2); font-style: normal; font-size: 15px; font-weight: 500; }
+
 /* names, across each person's chest */
 .tag { position: absolute; transform: translate(-50%, -50%); min-width: 78px; padding: 2px 8px 3px; border-radius: 6px; background: rgb(12 10 16 / .86); text-align: center; line-height: 1.15; font-size: 15px; pointer-events: none; }
 .tag b { display: block; font-size: 16px; } .tag i { font-style: normal; color: var(--gold); }
