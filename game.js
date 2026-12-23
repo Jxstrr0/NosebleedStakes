@@ -6,6 +6,7 @@ import { Career, ROOMS, EDGES } from './career.js';
 import { PEOPLE } from './players.js';
 import { LOOKS, VOICES } from './looks.js';
 import { openRoom, portrait } from './room.js';
+import { sound, play, chips as clink } from './sound.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), KEY = 'nosebleeds-career';
 const pick = list => list[Math.floor(Math.random() * list.length)], cap = s => s[0].toUpperCase() + s.slice(1), dollars = n => '$' + Math.round(n).toLocaleString('en-CA');
@@ -46,7 +47,8 @@ function words() {
   const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
 }
 const story = html => { $('story').innerHTML = html; };
-function says(seat, text, ms = 2800) { const el = $('says'); el.textContent = text; el.hidden = false; const [x, y] = room.chest(seat), w = $('table').clientWidth; put(el, [Math.max(100, Math.min(w - 100, x)), y - (seat === 2 ? 130 : 150) * w / 393]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
+// Speech sits above the head, but never over the top row of buttons.
+function says(seat, text, ms = 2800) { const el = $('says'); el.textContent = text; el.hidden = false; const [x, y] = room.chest(seat), w = $('table').clientWidth; put(el, [Math.max(100, Math.min(w - 100, x)), Math.max(document.querySelector('header').offsetHeight + el.offsetHeight + 2, y - (seat === 2 ? 130 : 150) * w / 393)]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
 
 // ---------- buttons ----------
 function buttons(list) {
@@ -83,7 +85,7 @@ async function yourMove() {
       { text: bet, kind: 'bet', value: 'raise', off: !can.raise }]);
     if (m === 'watch') { const f = career.watchAgain(lastLook); room.look(lastLook, f.look, f.long); story(`${name(lastLook)}, once more.`); continue; }
     if (m === 'backs') {
-      const r = career.readBacks(); save(); if (r === 'caught') return null;
+      const r = career.readBacks(); save(); play('camera'); if (r === 'caught') return null;
       r.forEach((h, i) => { if (h) backs[i] = `<small>${h[0] && h[1] ? 'Two high' : h[0] || h[1] ? 'One high' : 'Both low'}</small>`; }); story('High means ten or better.'); words(); continue;
     }
     if (m !== 'raise') return { type: m };
@@ -96,24 +98,25 @@ async function yourMove() {
 
 // ---------- one hand ----------
 const chipsFor = n => Math.ceil(n / 10);
-function paid(seat, chips) { if (chips <= 0) return; const total = pot(night.g), n = night; room.setPile(seat, night.before[seat] - night.g.put[seat]); room.throwChips(seat, 4, chipsFor(chips), () => { if (night === n && !n.g.over) room.setPile(4, total); }); }
+function paid(seat, chips, ante) { if (chips <= 0) return; if (!ante) { clink(chipsFor(chips)); if (chips >= 60 && night.before[seat] === night.g.put[seat]) play('shove', .1); } const total = pot(night.g), n = night; room.setPile(seat, night.before[seat] - night.g.put[seat]); room.throwChips(seat, 4, chipsFor(chips), () => { if (night === n && !n.g.over) room.setPile(4, total); }); }
+function turnBoard(cards) { for (let i = room.up; i < cards.length; i++) play('flip', (i - room.up) * .12 + .2); return room.showBoard(cards); }
 async function hand() {
   const g = night.startHand(), dealt = night.before.map((s, i) => i).filter(i => night.before[i]);
   hurry = false; settled = false; lastLook = 0; room.up = 0; did.fill(''); backs.fill(''); hint = ''; $('moves').innerHTML = ''; story(''); room.undim(); room.spotlight([]); room.setPile(4, 0); room.dealer(night.dealer);
   const from = dealt.findIndex(i => i > night.dealer), order = from < 0 ? dealt : [...dealt.slice(from), ...dealt.slice(0, from)], time = room.deal(order, g.cards[0]);
-  for (const i of dealt) paid(i, g.put[i]); words(); await wait(time * 1000 + 250);
+  for (const i of dealt) paid(i, g.put[i], true); clink(3); play('shuffle', 0, .5); for (let i = 0; i < dealt.length * 2; i++) play(i % 2 ? 'deal2' : 'deal', i * .07 + .2); words(); await wait(time * 1000 + 250);
   let street = 0;
-  const next = async () => { if (g.over || g.street === street) return; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const s = room.showBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(''); await wait(s * 1000 + 200); };
+  const next = async () => { if (g.over || g.street === street) return; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const s = turnBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(''); await wait(s * 1000 + 200); };
   while (!g.over) {
     if (g.turn === 0) {
       const had = g.put[0], m = await yourMove(); if (!m) return; // caught
       night.yours(m); career.sitting.chips = g.over ? night.stacks[0] : g.stacks[0]; save(); story('');
-      if (m.type === 'fold') { hurry = false; room.fold(0); hint = ''; if (!g.over) story('You fold. Tap the table to hurry them along.'); } else paid(0, g.put[0] - had);
+      if (m.type === 'fold') { hurry = false; room.fold(0); play('fold'); hint = ''; if (!g.over) story('You fold. Tap the table to hurry them along.'); } else { if (m.type === 'check') play('knock'); paid(0, g.put[0] - had); }
     } else {
       words(); await wait(g.folded[0] ? 420 : 620 + Math.random() * 500); await tableClear();
       const had = [...g.put], a = night.theirs(), i = a.seat, cost = g.put[i] - had[i], owed = Math.max(...had) - had[i];
-      if (a.type === 'fold') { room.fold(i); tell(i, 'Folds'); } else {
-        room.look(i, a.face.look, a.face.long); if (a.face.look) lastLook = i; paid(i, cost);
+      if (a.type === 'fold') { room.fold(i); play('fold', 0, .7); tell(i, 'Folds'); } else {
+        room.look(i, a.face.look, a.face.long); if (a.face.look) lastLook = i; if (a.type === 'check') play('knock', 0, .7); paid(i, cost);
         const all = night.before[i] - g.put[i] <= 0; tell(i, a.type === 'check' ? 'Checks' : all ? `All in ${money(cost)}` : a.type === 'call' ? `Calls ${money(cost)}` : `${owed ? 'Raises' : 'Bets'} ${money(cost)}`, a.type === 'raise');
         if (all && a.type === 'raise') { room.push = 1; setTimeout(() => { room.push = 0; }, 1800); }
       }
@@ -132,13 +135,13 @@ async function ending() {
   const g = night.g, r = night.outcome, inIt = !g.folded[0]; await tableClear(); await wait(400);
   if (r.shown) {
     if (inIt) hurry = false;
-    const show = () => { for (const i of live(g)) room.turnUp(i, g.cards[i]); };
+    const show = () => { live(g).forEach((i, k) => { room.turnUp(i, g.cards[i]); play('flip', k * .06, .8); }); };
     const early = g.turnedUp !== undefined; if (early) { show(); await wait(1000); } // all in: hands go face up before the last cards
-    for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { room.up = b; room.showBoard(g.board.slice(0, b)); words(); await wait(early ? 1100 : 500); }
+    for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { turnBoard(g.board.slice(0, b)); room.up = b; words(); await wait(early ? 1100 : 500); }
     if (!early) { show(); await wait(700); }
     if (r.winner >= 0) room.spotlight(bestFive([...g.cards[r.winner], ...g.board]));
-  } else if (r.bluffShown > 0) room.turnUp(r.bluffShown, g.cards[r.bluffShown]);
-  const winners = r.winners, total = pot(g), n = night; room.setPile(4, 0);
+  } else if (r.bluffShown > 0) { room.turnUp(r.bluffShown, g.cards[r.bluffShown]); play('flip'); }
+  const winners = r.winners, total = pot(g), n = night; room.setPile(4, 0); play('rake', 0, winners.includes(0) ? 1 : .6); clink(chipsFor(total));
   winners.forEach(w => room.throwChips(4, w, Math.ceil(chipsFor(total) / winners.length), () => { if (night === n) room.setPile(w, n.stacks[w]); }));
   await wait(450); settled = true; hint = ''; for (let i = 0; i < 4; i++) if (!winners.includes(i)) room.setPile(i, night.stacks[i]);
   const lines = [], won = winners.includes(0), first = winners.find(w => w) ?? 0;
@@ -162,10 +165,10 @@ async function ending() {
 
 // ---------- cards you read ----------
 function dialog(html, portraits = [], kind = '') {
-  const d = $('card'); d.innerHTML = html; d.className = kind; if (!d.open) d.showModal(); d.scrollTop = 0; for (const [sel, who, look] of portraits) portrait(d.querySelector(sel), who, look);
+  const d = $('card'); d.innerHTML = html; soundSwitch(); d.className = kind; if (!d.open) d.showModal(); d.scrollTop = 0; for (const [sel, who, look] of portraits) portrait(d.querySelector(sel), who, look);
   return new Promise(ok => {
     d.oncancel = e => { if (d.querySelector('[data-close]')) ok(null); else e.preventDefault(); }; // Escape only shuts the ones you can leave
-    d.querySelectorAll('button').forEach(b => { b.onclick = () => { d.close(); ok(b.value); }; });
+    d.querySelectorAll('button:not([data-sound])').forEach(b => { b.onclick = () => { d.close(); ok(b.value); }; });
   });
 }
 const RANKING = [['Straight flush', 'five in a row, one suit', '5 6 7 8 9♠'], ['Four of a kind', '', '9 9 9 9'], ['Full house', 'three and a pair', 'Q Q Q 4 4'], ['Flush', 'five of one suit', '2 5 8 J K♥'], ['Straight', 'five in a row', '5 6 7 8 9'], ['Three of a kind', '', '7 7 7'], ['Two pair', '', 'K K 3 3'], ['A pair', '', '10 10'], ['High card', 'nothing else', 'A']];
@@ -176,6 +179,9 @@ $('notes').onclick = () => {
     return `<h2>${PEOPLE[who].name}</h2><p class="soft">${ABOUT[who]}</p>` + keys.map(k => { const id = `f${faces.length}`, was = Object.entries(DID).filter(([m]) => seen[k]?.[m]).map(([m, w]) => `${w} ${seen[k][m]}×`).join(', '), tip = known.find(m => tells[m] === k); faces.push([`#${id}`, who, k]); return `<div class="note"><canvas id="${id}"></canvas><p>${LOOKS[k].name}${tip ? `<br><b>You know: ${KNOW[tip]}</b>` : ''}${was ? `<br>${was}` : ''}</p></div>`; }).join(''); }).join('');
   dialog(`<div class="in"><p>What you’ve seen. Some looks mean nothing.</p>${rows}<button class="go" data-close>Back to the table</button></div>`, faces);
 };
+// The sound switch: in the corner at the table, and on the lobby card.
+function soundSwitch() { document.querySelectorAll('[data-sound]').forEach(b => { if (b.className === 'icon') b.setAttribute('aria-label', 'Sound'); else b.textContent = `Sound ${sound.on ? 'on' : 'off'}`; b.setAttribute('aria-pressed', sound.on); }); }
+addEventListener('click', e => { if (e.target.closest?.('[data-sound]')) { sound.on = !sound.on; soundSwitch(); } });
 $('leave').onclick = () => { leaving = !leaving; $('leave').textContent = leaving ? 'Leaving' : 'Get up'; story(leaving ? 'You’ll cash out after this hand. Tap again to stay.' : 'You stay.'); };
 $('room').addEventListener('click', () => { if (night?.g && !night.g.over && night.g.folded[0]) { hurry = true; wake?.(); } });
 
@@ -218,7 +224,7 @@ async function lobby() {
     ${STANDING[c.standing] ? `<p class="soft">${STANDING[c.standing]}</p>` : ''}${edges ? `<p class="soft">You have: ${edges}.</p>` : ''}
     ${fresh ? `<button class="go" value="staff">Sit down with ${dollars(ROOMS[0].buyIn)}</button><p class="soft">You have ${dollars(c.bank)} saved up. It’s all pretend money.</p>` : list}
     ${stuck ? '<button class="go" value="shift">Work a shift</button><p class="soft">Mop the floors, get paid, and buy back in at the staff game.</p>' : ''}
-    ${fresh ? '' : '<button class="plain" value="new">Start a new career</button>'}</div>`, [], 'low');
+    ${fresh ? '' : '<button class="plain" value="new">Start a new career</button>'}<button class="plain" type="button" data-sound></button></div>`, [], 'low');
   if (choice === 'shift') { c.shift(); save(); } else if (choice === 'new') { if (await dialog('<div class="in"><h2>Start over?</h2><p>Your money, notes and edges go. Everyone’s looks are shuffled again.</p><button class="go" value="">Keep playing</button><button class="plain" value="yes">Start over</button></div>') === 'yes') { career = new Career(Math.floor(Math.random() * 2 ** 31)); save(); } } else if (choice) await sitDown(choice);
 }
 
@@ -232,7 +238,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (document.hidden || !room.busy && now - last < 30) return; // 30 pictures a second is plenty while nothing's moving
   const dt = Math.min(.05, (now - last) / 1000); last = now; room.step(dt, now / 1000); room.draw(); if (night) pin();
 }
-load(); requestAnimationFrame(frame);
-window.nosebleeds = { get night() { return night; }, get career() { return career; }, room }; // for the tests that play in a browser
+load(); soundSwitch(); requestAnimationFrame(frame);
+window.nosebleeds = { get night() { return night; }, get career() { return career; }, room, sound }; // for the tests that play in a browser
 await (document.fonts?.load("700 40px 'Barlow Semi Condensed'") ?? 0)?.catch?.(() => {});
 for (;;) await lobby();

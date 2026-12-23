@@ -10,9 +10,22 @@ You play the night cleaner, who has watched these tables for years. Only the cle
 gets built before the fun check. Other starting characters may come later, so how a
 career starts lives in one object (`START` in `career.js`), never hard-coded.
 
-**Where we are:** building up to the fun check (build order steps 1 to 5). Stop
-there. Kelbo then says go, fix one thing, or drop it. Floors, side tables,
-saves, sound and the usual Longlight setup all wait until after it.
+**Where we are:** the core is built and playable: the full table, the career, the first
+night's lesson and the first sounds. On 23 December 2026 Kelbo asked to split the rest
+across many threads at once, so **the "stop at the fun check" in `docs/` no longer holds
+work back.** Being built side by side now: phone speed, table motion, career balance, the
+nosebleeds room and endings, starting characters, side games, and more regulars, tables
+and edges.
+
+## Many threads at once
+
+- Keep to your own piece. Small pull requests, merged often, one subject each.
+- `game.js` is shared by everyone. Put new things in their own file and hook them in with a
+  line or two, so two pieces don't collide.
+- Before merging, bring in the latest `main`, then run `node --test` and play a night in a browser.
+- Old saved careers must still load. Add to the save with a default; don't rename what's there.
+- The "Build Nosebleeds to the fun check" thread owns the playable link and `sound.js`. Tell it
+  when your piece lands and it updates the link.
 
 ## Always
 
@@ -55,6 +68,7 @@ tests and the pretend players after any change to `players.js`.
 | `looks.js` | How each look moves the face, and everything people say |
 | `people.js` | Draws the people, lit by the lamp |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
+| `sound.js`, `sounds/` | Cards, chips, the room and the lounge band, with an on/off switch. Credits in `CREDITS.md` |
 | `room.js`, `paint.js` | The 3D table, and the colours and light of the look Kelbo picked |
 | `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; results in `docs/paper-test/results.md` |
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
