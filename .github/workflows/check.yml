@@ -46,9 +46,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Tests take longer on some machines, so an older merge can get here after a newer
+      # one is already live. It steps aside, or it would put the old game back.
+      - name: Is this still the newest?
+        id: newest
+        run: |
+          now=$(git ls-remote origin refs/heads/main | cut -f1)
+          test -n "$now"
+          if [ "$now" = "$GITHUB_SHA" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Not published: a newer merge ($now) publishes instead."; fi
       # Everything the game needs, without the notes, tests, pretend players
       # and unused art. New game files are included on their own.
       - name: Copy the game into _site
+        if: steps.newest.outputs.yes == 'true'
         run: |
           mkdir _site
           git archive HEAD | tar -x -C _site
@@ -56,7 +65,9 @@ jobs:
           rm -rf .github .gitignore docs sim test art-styles package.json CLAUDE.md README.md
           test -f index.html
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        if: steps.newest.outputs.yes == 'true'
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.newest.outputs.yes == 'true'
         with:
           path: _site
           name: github-pages-${{ github.run_attempt }} # its own name each try, so a re-run works
@@ -64,7 +75,9 @@ jobs:
       # deploy for no reason. So wait a little, then try up to three times. Only
       # the last try can fail the run. The site keeps its last good version meanwhile.
       - run: sleep 10
+        if: steps.newest.outputs.yes == 'true'
       - id: try1
+        if: steps.newest.outputs.yes == 'true'
         continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
