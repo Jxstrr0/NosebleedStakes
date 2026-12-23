@@ -271,5 +271,9 @@ A good player goes at the same speed as before (night 30). An average one seems 
 by luck. How often a real person catches a small sign is a guess, so someone who never does is the one to watch: they still get there.
 
 At every table, outplaying people without reading a face or the size of a bet clearly beats waiting for cards. The late shift got closest (over 1,000 nights
-+19 against +8, where it had been +22 against +4), so people there now play a few more hands: +23 against +8 over 900 nights. The mixed groups
-(`sim/mixes.js`) and rivals (`sim/rivals.js`) haven't been run again since.
++19 against +8, where it had been +22 against +4), so people there now play a few more hands: +23 against +8 over 900 nights.
+
+Mixed groups, all 170 for 100 nights each: 20 came out close. Eight of those were run again for 800, and outplaying people beats waiting in all eight, by 5
+(loud: ambrose, marcel) to 13. The other 12 haven't been run again.
+Rivals, the same way: the loud table is the close one, +16 against +11 with Dot, +9 against +6 with Marcel. With Marivic there was nothing in it (+5 against
++4.5 over 1,400 nights), so she bets the first try with nothing less often when she wants revenge: +6 against +3, and +13 for someone who reads bets and faces.
