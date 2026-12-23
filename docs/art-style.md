@@ -1,0 +1,69 @@
+# The look: Under the lamp
+
+Kelbo picked this on 22 December 2026 from seven close variations (style E). It settles the look test.
+The faces are the ones we had, not the exaggerated ones from style G.
+
+**Match this picture:** `art-styles/shots/lamp.jpg`. To see it drawn live, run `python3 -m http.server` and open
+`art-styles/scene.html?style=lamp`. If this page and the code disagree, the code made the picture.
+
+## The idea
+
+One warm lamp hangs over the table and lights everything. The people, cards and chips are bright; the room
+behind them is nearly dark. Everyone is lit from the same place as the table, so drawn people belong in a 3D room.
+
+## Light
+
+The settings are the `lamp` entry in `art-styles/styles.js`. Anything not listed there comes from `house`.
+
+| What | Setting |
+| --- | --- |
+| Lamp (spot) | `#ffcb80`, strength 118, from (-.5, 5.4, -.1) down to the felt, hard-edged shadows |
+| Fill from the room (hemisphere) | `#4a4a72` above, `#241820` below, strength .8 |
+| Right side light | `#4a7ab0`, strength 7 (the teal was 30) |
+| Left side light | `#c05a3a`, strength 6 (the pink was 24) |
+| Light steps in the 3D room | three: 40, 120, 255 |
+| Beam | two faint see-through cones under the shade, `#ffce86`, drawn behind the people |
+
+The neon teal and pink edges are gone. Don't bring them back as edge light.
+
+## Colours
+
+| Part | Colour |
+| --- | --- |
+| Felt | `#124a38`, shadow under arms `#0c3222` |
+| Table rail, wood | `#7a3324`, `#4a231c` |
+| Wall, columns, curtain | `#2c1622`, `#3a1c26`, `#7a1f2a` |
+| Slot machines | `#2a2a50`, screens dimmed with `#8a7a70` |
+| Brass, and brass out of the light | `#e0a53c`, `#4a2c1c` |
+| Lampshade, bulb | `#2a5a3a`, `#fff3c4` |
+| Night sky, top to bottom | `#070a1a`, `#121230`, `#3a2038` |
+| Lit windows | `#a8683c`, `#b07c3c`, `#9a6636`: dull on purpose, so faces stay brightest |
+
+## Ink
+
+Colour `#0c0a10` in the room, at the look test's thickness (`ink: 1`). On people the line is a dark version of each
+part's own shadow colour, at the same thickness as before. No swelling, no dots, no texture.
+
+## People
+
+`People.person` and `People.arms` in `art-styles/people.js`, with `light: 'top'`:
+
+- **Three flat tones,** never a smooth fade: lit, a middle step, then shadow. Shadow is the colour times `#5c4a5e`, pushed a little toward `#120d18`.
+- **Face:** hair throws a deeper shadow on the forehead. Brows shade the eyes with the middle tone only, so eyes stay readable. Shadow runs down the outside of the cheeks and under the jaw, with a small one under the nose. Both sides match. The old half-dark face is gone.
+- **Hair and shoulders:** bright on top, dark below, with a thin warm edge (`#ffdf9a`) along the top.
+- **Neck:** always in shadow. The chin's shadow falls on the collar.
+- **Chest and arms:** lit across the shoulders, dark across the lower chest, lit again on the tops of the forearms and hands.
+
+A look has to survive this light. If an expression is hard to see on a phone, lighten the brow shadow before changing the face.
+
+## Seats that fit an upright phone
+
+`VIEW`, `TABLE` and `SEATS` in `art-styles/scene.js`, checked at 393 by 852.
+
+- Each person is two flat sheets: the body behind, arms in front. The arms sheet slides along the line of sight, so the two line up. If the camera moves, place it again.
+- Draw back to front: Dominic, then Renata, then Terry.
+
+## Not tested yet
+
+These are still pictures from a phone-sized browser. Speed on a real iPhone, moving faces and leaning the camera are
+unchecked. The pictures used a 4096 shadow map; the look test's 1024 is the safer start on a phone.

@@ -1,6 +1,8 @@
 # Art style comparison
 
-Kelbo asked to see close variations on the current look (22 December 2026). Nothing here is used by the game.
+**Kelbo picked `lamp`, Under the lamp. It is written up in `docs/art-style.md`.**
+
+Kelbo asked to see close variations on the current look (22 December 2026).
 
 Open `index.html` to swipe through the seven pictures in `shots/`. `scene.html?style=ink` draws one live
 (`house`, `ink`, `shapes`, `paint`, `lamp`, `print`, `faces`).

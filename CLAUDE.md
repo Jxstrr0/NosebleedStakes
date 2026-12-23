@@ -52,6 +52,7 @@ tests and the pretend players after any change to `players.js`.
 | `night.js` | One night: matches, chips, the loan, notes. `SETUP` is how a night starts |
 | `looks.js` | How each look moves the face, and everything people say |
 | `people.js` | Draws the faces (from the old game) |
+| `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
 | `table.js`, `index.html`, `style.css` | The plain table you play on. Add `?seed=5` for a repeatable night |
 | `sim/` | Pretend players. `node sim/run.js` and `node sim/more.js`; results in `docs/paper-test/results.md` |
 | `test/` | `node --test` runs everything, about half a minute |
