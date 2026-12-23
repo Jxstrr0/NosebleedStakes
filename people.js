@@ -97,6 +97,12 @@ const CAST = {
     hairFront: [[-.92, -.05, .02], [-.92, -.05, .02], [-1.04, -.6, .05], [-.86, -1.16, .1], [-.36, -1.52, .15], [.3, -1.54, .15], [.86, -1.2, .1], [1.04, -.6, .05], [.92, -.05, .02], [.92, -.05, .02], [.88, -.5, .15], [.72, -.9, .3], [.34, -1.06, .4], [.12, -.94, .45], [.12, -.94, .45], [-.1, -1.08, .45], [-.5, -1.02, .38], [-.78, -.78, .25], [-.86, -.45, .15]],
     strands: [[[.12, -1.0, .45], [.2, -1.25, .35], [.1, -1.48, .2]], [[.4, -1.08, .4], [.55, -1.26, .28], [.5, -1.44, .18]], [[-.4, -1.04, .4], [-.5, -1.25, .28], [-.4, -1.46, .18]]],
   },
+  dealer: { // the house dealer at the side games
+    name: 'The dealer', skin: '#8a5638', blush: '#7c3c34', hair: '#241c26', eye: '#4a3222', lidRest: .1, eyeW: .215, browW: .07, noseW: 1, jaw: .76, chin: .34, len: 1.28, neck: .46, lip: '#8a4a42', lashes: true,
+    hairBack: [[-.93, -.1, -.3], [-1.02, -.7, -.2], [-.66, -1.3, -.1], [0, -1.46, 0], [.66, -1.3, -.1], [1.02, -.7, -.2], [.93, -.1, -.3], [.6, .2, -.5], [-.6, .2, -.5]],
+    hairFront: [[-.92, -.1, .02], [-.92, -.1, .02], [-1.0, -.62, .05], [-.78, -1.18, .1], [-.3, -1.44, .15], [.3, -1.46, .15], [.8, -1.2, .1], [1.0, -.62, .05], [.92, -.1, .02], [.92, -.1, .02], [.85, -.52, .15], [.6, -.92, .32], [.1, -1.02, .44], [-.44, -.9, .4], [-.84, -.5, .15]],
+    strands: [[[.1, -1.04, .44], [.24, -1.24, .34], [.2, -1.42, .2]]],
+  },
   collector: {
     name: 'Mr. Penny', skin: '#e6c4ac', blush: '#c98a78', hair: '#3a2f33', eye: '#8b9aa3', lidRest: .24, eyeW: .185, browW: .05, noseW: .92, jaw: .66, chin: .27, len: 1.46, neck: .38, lip: '#a9675d', moustache: true, gaunt: true, hat: true,
     hairBack: [[-.92, -.1, -.3], [-.98, -.7, -.2], [-.6, -1.2, -.1], [0, -1.3, 0], [.6, -1.2, -.1], [.98, -.7, -.2], [.92, -.1, -.3], [.6, .2, -.5], [-.6, .2, -.5]],
@@ -332,6 +338,11 @@ function body(head, who, k, L, o, P, t) {
     two(torso(1.5, .44), '#3a2b55', R);
     two([[-n, 1.5, .05], [0, 2.3, .05], [n, 1.5, .05], [.5, 2.4, .05], [.22, 4.6, .05], [-.22, 4.6, .05], [-.5, 2.4, .05]], '#f1ecf4', [[.12, 1.4, 0], [.1, 4.6, 0], [2, 4.6, 0], [2, 1.4, 0]]);
     lapel(-1, '#54407a'); lapel(1, '#54407a'); g.both([[0, 2.2, .14], [-.34, 2.02, .14], [-.34, 2.42, .14]], '#e84a5f', '#4a1020', W); g.both([[0, 2.2, .14], [.34, 2.02, .14], [.34, 2.42, .14]], '#a92f4b', '#4a1020', W);
+  } else if (who === 'dealer') { // white shirt, dark red waistcoat, bow tie
+    two(torso(1.46, .42), '#ece6da', R);
+    for (const d of [-1, 1]) two([[(n + .2) * d, 1.6, .06], [(n + .2) * d, 1.6, .06], [(n + .85) * d, 1.8, .06], [(n + .85) * d, 1.8, .06], [(n + .8) * d, 3, .06], [(n + .95) * d, 4.6, .06], [0, 4.6, .06], [0, 4.6, .06], [0, 2.95, .06], [0, 2.95, .06]], '#7a2434', R);
+    for (const y of [3.2, 3.6]) g.fill([[-.05, y, .12], [0, y - .05, .12], [.05, y, .12], [0, y + .05, .12]], '#e0a53c');
+    g.both([[0, 1.98, .14], [-.32, 1.82, .14], [-.32, 2.18, .14]], '#2a2230', '#0c0a10', W); g.both([[0, 1.98, .14], [.32, 1.82, .14], [.32, 2.18, .14]], '#2a2230', '#0c0a10', W);
   } else if (who === 'collector') {
     two(torso(1.46, .44), '#26313a', R);
     two([[-n, 1.44, .05], [0, 2.0, .05], [n, 1.44, .05], [.46, 2.3, .05], [.2, 4.6, .05], [-.2, 4.6, .05], [-.46, 2.3, .05]], '#e9e6df', [[.1, 1.3, 0], [.08, 4.6, 0], [2, 4.6, 0], [2, 1.3, 0]]);
@@ -375,7 +386,7 @@ function underLamp(g, len, skin, sh) {
 // Drawn in the same measurements as the body, so the two sheets line up.
 // pose.hands moves them: [[out, down], [out, down]], left hand on the screen first, and the forearm follows.
 // pose.drum lifts the fingertips one after another.
-const SLEEVE = { bigshot: ['#c79a62', '#fff3df'], careful: ['#5d6e67', '#e8dcc8'], drunk: ['#3f5c8a', '#fff3df'], mentor: ['#3a2b55', '#fff3df'] };
+const SLEEVE = { bigshot: ['#c79a62', '#fff3df'], careful: ['#5d6e67', '#e8dcc8'], drunk: ['#3f5c8a', '#fff3df'], mentor: ['#3a2b55', '#fff3df'], dealer: ['#ece6da', '#fff3df'] };
 function arms(ctx, who, cx, cy, s, pose, light) {
   const L = Object.assign({}, NIGHT, light), st = L.style || STYLE, k = { ...CAST[who], ...(st.cast && st.cast[who]) }, P = { ...REST, ...pose }, topLit = st.light === 'top';
   const g = new Pen(ctx, cx - P.yaw * .1 * s, cy, s, { yaw: P.yaw * .25, st }), W = .024 * st.ink, sw = shoulders(who, k), big = k.hand || 1, c = ctx;
