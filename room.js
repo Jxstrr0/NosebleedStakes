@@ -321,9 +321,10 @@ export function openRoom(canvas) {
   const REACT = { win: { smirk: .9, squint: .3, brow: .3 }, lose: { browIn: .6, smile: -.5, pitch: .25 } };
   // The look comes big, then goes. A fake is held longer than a real one.
   function look(i, name, long) { const p = sitters[i]; p.look = name; p.until = real + (long ? 5.2 : 2.6); p.drawn = -1; }
+  let frank = 1; const sized = pose => frank === 1 ? pose : Object.fromEntries(Object.entries(pose).map(([k, v]) => [k, v * frank])); // how big their looks are, for the player you are
   function act(p, i, dt) {
     if (p.left) { going(p, i); if (!p.who) return; }
-    const on = real < p.until, L = LOOKS[p.look], frozen = on && L?.frozen, base = { ...People.REST, flush: p.flush, yaw: p.seat.yaw, ex: p.seat.yaw * 1.4 }, target = on ? { ...base, ...(L?.pose || REACT[p.look]) } : base;
+    const on = real < p.until, L = LOOKS[p.look], frozen = on && L?.frozen, base = { ...People.REST, flush: p.flush, yaw: p.seat.yaw, ex: p.seat.yaw * 1.4 }, target = on ? { ...base, ...(L ? sized(L.pose) : REACT[p.look]) } : base;
     if (on && p.look === 'away' && p.seat.x < -.1) { target.yaw *= -1; target.ex *= -1; }  // away from the table, whichever side it's on
     if (!on) { // between looks: a glance at their own cards, at the board, at whoever's turn it is
       const to = real < watchUntil ? watching : null, side = to > 0 && to !== i ? Math.sign(SEATS[to].x - p.seat.x) : 0;
@@ -404,7 +405,7 @@ export function openRoom(canvas) {
     knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
     turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, step, draw,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
-    set lean(x) { leanTo = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
+    set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
     get moving() { return moves.length > 0 || later.length > 0; },
     // Is anything sliding, or are you leaning or looking up? Then every picture counts.
     get busy() { return moves.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming || sitters.some(p => p?.left); },
@@ -416,5 +417,5 @@ export function openRoom(canvas) {
 // One person on an ordinary 2D canvas, for notes and introductions.
 export function portrait(canvas, who, look, zoom = 1.35) {
   const w = canvas.clientWidth, h = canvas.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (!w) return; canvas.width = w * d; canvas.height = h * d;
-  const c = canvas.getContext('2d'), s = Math.min(h / 3.7, w / 3.4) * zoom; c.scale(d, d); People.person(c, VOICES[who].drawn, w / 2, s * 1.72, s, { ...People.REST, ...(LOOKS[look]?.pose || {}) }, LAMP, .6);
+  const c = canvas.getContext('2d'), s = Math.min(h / 3.7, w / 3.4) * zoom; c.scale(d, d); People.person(c, VOICES[who]?.drawn || who, w / 2, s * 1.72, s, { ...People.REST, ...(LOOKS[look]?.pose || {}) }, LAMP, .6);
 }

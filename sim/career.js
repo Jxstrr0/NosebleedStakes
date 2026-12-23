@@ -43,6 +43,11 @@ const PLAYERS = {
   'waits for cards': { plays: '  patient', eyes: 0, takes: 'clean', rolls: 1 },
   'all in': { plays: 'all in', eyes: 0, takes: 'clean', rolls: 1 },
   grinder: { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 1, only: 'staff' },
+  // The other starting characters (starters.js), played well. `as` is who they are.
+  dealer: { as: 'dealer', plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2 },
+  priest: { as: 'priest', plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2 },
+  legend: { as: 'legend', plays: 'learns faces', eyes: .8, takes: 'crooked', cheats: 2, rolls: 2 },
+  'patient legend': { as: 'legend', plays: '  patient', eyes: 0, takes: 'clean', rolls: 1 },
   'one lucky hand': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'lucky' },
 };
 const PLANS = { stay: t => t.hand >= 40, lucky: t => t.hand >= 40 || t.stacks[0] >= 240 };
@@ -66,6 +71,7 @@ function playNight(c, room, player, rates) {
     while (!g.over && !t.end) {
       if (g.turn) { const { seat } = t.theirs(); if (random() > player.eyes) me.missed.add(t.seen[seat].at(-1)); continue; }
       const view = viewFor(g, 0);
+      if (c.reads && view.street && view.pot >= view.big * 8) { me.backs = c.readBacks(); me.read = t.hand; } // the dealer's own look, once a night
       for (const e of c.edges) USES[e]?.act?.({ c, t, view, me });
       if (t.end || g.over) break;
       const brain = player.slips && random() < player.slips[0] ? player.slips[1] : player.plays;
@@ -79,7 +85,7 @@ function playNight(c, room, player, rates) {
 
 // One whole career, until the last room is open (or beaten, once it has a table) or the nights run out.
 export function live(player, seed, nights, rates) {
-  const c = new Career(seed), last = ROOMS.at(-1), log = { opened: {}, hands: 0, shifts: 0, drops: 0, dry: 0, rooms: {}, caught: 0, nights: 0, bank: 0 }; let peak = c.best, since = 0, was = 0;
+  const c = new Career(seed, null, player.as), last = ROOMS.at(-1), log = { opened: {}, hands: 0, shifts: 0, drops: 0, dry: 0, rooms: {}, caught: 0, nights: 0, bank: 0 }; let peak = c.best, since = 0, was = 0;
   while (c.nights < nights) {
     if (c.stuck) { c.shift(); log.shifts++; log.dry = Math.max(log.dry, ++since); continue; }
     const open = ROOMS.filter(r => !c.shut(r) && (!player.only || r.id === player.only)), room = open.findLast(r => c.bank >= r.buyIn * player.rolls) || open[0];
