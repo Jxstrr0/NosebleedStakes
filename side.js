@@ -2,10 +2,14 @@
 //
 // The house wins these over time, so they can't be the way up. The career's rules for them:
 //   - One visit after each night of poker, a few hands at most. Not if you were caught cheating.
-//   - Each bet has a small limit, and it can't touch the money for tomorrow's seat at the staff game.
+//   - Each bet has a small limit, and no bet can touch the money for tomorrow's seat at the staff game.
 //   - Rooms open for what you earn at poker. Money you're up from side games doesn't count toward them.
 import { randomFrom } from './rules.js';
 import { ROOMS } from './career.js';
+import { blackjack } from './blackjack.js';
+
+// Which game each room has. A room that isn't here has none.
+export const GAMES = { floor: 'blackjack', limit: 'baccarat' };
 
 // ---------- baccarat ----------
 // Bet on the player, the banker or a tie, then watch. Nearest to nine wins. Nobody makes a choice after that.
@@ -39,17 +43,44 @@ export const VISIT = { hands: 3, limit: .2, step: 20 }; // limit: a share of the
 
 // What you could bet right now, or null if there's no visit to be had.
 export function visit(career) {
-  const { side } = career; if (!side || career.sitting || side.hands >= VISIT.hands) return null;
-  const room = ROOMS.find(r => r.id === side.room), most = Math.min(room.buyIn * VISIT.limit, career.bank - ROOMS[0].buyIn);
-  const max = Math.floor(most / VISIT.step) * VISIT.step;
-  return max > 0 ? { min: VISIT.step, max, left: VISIT.hands - side.hands } : null;
+  const { side } = career; if (!side || !GAMES[side.room] || career.sitting || side.play || side.hands >= VISIT.hands) return null;
+  const room = ROOMS.find(r => r.id === side.room), max = Math.floor(Math.min(room.buyIn * VISIT.limit, spare(career)) / VISIT.step) * VISIT.step;
+  return max > 0 ? { game: GAMES[side.room], min: VISIT.step, max, left: VISIT.hands - side.hands } : null;
 }
-// Bet and deal. The money moves right away, so closing the page can't take a bet back.
-export function bet(career, on, amount) {
+// Go home: no more tonight.
+export const leave = career => { career.side = null; };
+const spare = career => career.bank - ROOMS[0].buyIn;
+// Each hand has its own shuffle, so loading the page again never deals the same one twice.
+const cards = (career, n) => shoe(randomFrom(career.seed ^ Math.imul(n, 0x9E3779B1)));
+// The money moves right away, so closing the page can't take a bet back.
+function open(career, game, amount) {
   const can = visit(career);
-  if (!can || !Object.hasOwn(PAYS, on) || !(amount >= can.min && amount <= can.max) || amount % VISIT.step) throw new Error(`can't bet ${amount} on ${on}`);
-  // Each hand has its own shuffle, so loading the page again never deals the same one twice.
-  const hand = baccarat(shoe(randomFrom(career.seed ^ Math.imul(++career.dealt, 0x9E3779B1)))), won = Math.round(amount * paid(on, hand.winner));
-  career.side.hands++; career.lucky(won);
-  return { ...hand, on, amount, won };
+  if (can?.game !== game || !(amount >= can.min && amount <= can.max) || amount % VISIT.step) throw new Error(`can't bet ${amount} at ${game}`);
+  career.side.hands++; return ++career.dealt;
+}
+
+// Baccarat: one bet and it's all over.
+export function bet(career, on, amount) {
+  if (!Object.hasOwn(PAYS, on)) throw new Error(`can't bet on ${on}`);
+  const hand = baccarat(cards(career, open(career, 'baccarat', amount))), won = Math.round(amount * paid(on, hand.winner));
+  career.lucky(won); return { ...hand, on, amount, won };
+}
+
+// Blackjack: deal, then a move at a time until `over`. A hand you leave half played is still there when you come back.
+export function deal(career, amount) {
+  const n = open(career, 'blackjack', amount); career.lucky(-amount); career.side.play = { n, amount, moves: [] };
+  return hand(career);
+}
+export function move(career, what) {
+  const { play } = career.side, now = hand(career); if (!now?.can[what]) throw new Error(`can't ${what} now`);
+  if (what === 'double' || what === 'split') career.lucky(-play.amount); // a second bet, the same size
+  play.moves.push(what); return hand(career);
+}
+// The hand in front of you, or null. Pays it out when it ends. While it's going, the dealer's second card stays secret.
+export function hand(career) {
+  const play = career.side?.play; if (!play) return null;
+  const g = blackjack(cards(career, play.n), play.moves), { amount } = play;
+  if (!g.over) { g.dealer = g.dealer.slice(0, 1); if (spare(career) < amount) g.can.double = g.can.split = false; return { ...g, amount }; }
+  career.side.play = null; career.lucky(amount * g.back);
+  return { ...g, amount, won: amount * (g.back - g.bets) };
 }
