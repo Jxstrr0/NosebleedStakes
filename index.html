@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<title>Nosebleeds: plain table</title>
+<meta name="claude:search" content="A playable poker table for the phone. You sit across from one person at a time in a casino, play real two-player hold'em for pretend chips, and win by watching their drawn face when they bet. Also called heads-up poker, a poker roguelike, or a bluffing game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#170f24">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Limelight&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <header>
+    <button id="notesBtn" type="button">Notes</button>
+    <p id="where"></p>
+    <button id="handsBtn" type="button">What beats what</button>
+  </header>
+
+  <section id="stage" aria-label="The person across the table">
+    <canvas id="face"></canvas>
+    <p id="says" hidden></p>
+    <div id="them">
+      <div class="cards small" id="theirCards"></div>
+      <p><b id="theirName"></b><span id="theirChips"></span></p>
+    </div>
+    <p id="theirMove" hidden></p>
+  </section>
+
+  <section id="felt" aria-label="The table">
+    <p id="pot"></p>
+    <div class="cards" id="board"></div>
+    <p id="story" role="status"></p>
+  </section>
+
+  <section id="you" aria-label="You">
+    <div class="cards" id="yourCards"></div>
+    <p><b id="yourChips"></b><span id="yourHand"></span><span id="yourIn"></span></p>
+  </section>
+
+  <section id="moves" aria-label="Your move"></section>
+</main>
+<dialog id="card"></dialog>
+<script src="people.js"></script>
+<script type="module" src="table.js"></script>
+</body>
+</html>
