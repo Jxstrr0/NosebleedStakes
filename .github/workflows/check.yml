@@ -31,7 +31,7 @@ jobs:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20 # room for three tries
     permissions:
       contents: read
       pages: write
@@ -41,7 +41,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.try1.outputs.page_url || steps.try2.outputs.page_url || steps.try3.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,7 +60,27 @@ jobs:
         with:
           path: _site
           name: github-pages-${{ github.run_attempt }} # its own name each try, so a re-run works
-      - id: deployment
+      # GitHub sometimes can't find an upload it accepted a second ago, or drops a
+      # deploy for no reason. So wait a little, then try up to three times. Only
+      # the last try can fail the run. The site keeps its last good version meanwhile.
+      - run: sleep 10
+      - id: try1
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: steps.try1.outcome == 'failure'
+        run: sleep 30
+      - id: try2
+        if: steps.try1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: steps.try2.outcome == 'failure'
+        run: sleep 60
+      - id: try3
+        if: steps.try2.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
