@@ -9,7 +9,7 @@ import { openChrome, skip } from './chrome.js';
 import { choices } from '../rules.js';
 
 // When the game gets closed, in this order, once each in every night.
-const MOMENTS = ['welcome', 'dealt', 'mine', 'theirs', 'flop', 'folded', 'over', 'asked', 'mine'];
+const MOMENTS = ['welcome', 'dealt', 'mine', 'theirs', 'flop', 'folded', 'over', 'between', 'asked', 'mine'];
 const KINDS = [['', 'staff'], ['', 'nosebleeds'], ...Object.keys(NIGHTS).map(k => [k, ''])];
 
 // Nights closed at an awkward moment, set up here and opened there. Each has to carry on to the lobby.
@@ -23,18 +23,21 @@ const AWKWARD = {
   'the last one just went out': () => { const c = out(mid()); c.night.end = 'won'; return c; }, 'an edge still to pick': () => { const c = out(mid()); c.night.end = 'won'; c.finish(); return c; },
 };
 
-// Runs inside the page. Taps along until `moment` comes, and says how things stood right then. Nothing is saved after that: the phone killed it. `done` is the lobby.
+// Runs inside the page. Taps along until `moment` comes, and says how things stood right then. Nothing is saved after that: the phone killed it.
+// Most moments are over in no time, so they're caught inside the save itself, however slow the machine. The other two wait for a tap.
 async function playUntil([moment, first, key]) {
   const $ = s => document.querySelector(s), nap = ms => new Promise(ok => setTimeout(ok, ms)), began = Date.now(), seen = [];
   while (!window.nosebleeds) await nap(2); const { room } = nosebleeds; room.draw = () => {}; Object.defineProperty(room, 'moving', { get: () => false });
-  const now = () => { const save = JSON.parse(localStorage.getItem(key)), live = JSON.stringify(nosebleeds.career.save()) === JSON.stringify(save); Storage.prototype.setItem = () => {}; return { save, live, seen, hand, at: moment }; }, card = () => $('#card').open; const fresh = !nosebleeds.career.night && !nosebleeds.career.offer; let hand = 0, counted = false;
-  while (Date.now() - began < 40000) {
+  const now = () => { const save = JSON.parse(localStorage.getItem(key)), live = JSON.stringify(nosebleeds.career.save()) === JSON.stringify(save); Storage.prototype.setItem = () => {}; return { save, live, seen, hand, at: moment }; }, card = () => $('#card').open; const fresh = !nosebleeds.career.night && !nosebleeds.career.offer; let hand = 0, counted = false; const meet = n => { if (!counted) { hand = fresh ? 0 : n.hand; counted = true; } };
+  const here = { dealt: (n, g) => !g.over && !g.log.length && n.hand > hand, mine: (n, g) => !g.over && g.turn === 0, theirs: (n, g) => !g.over && g.turn > 0 && g.log.length, flop: (n, g) => !g.over && g.street > 0, folded: (n, g) => !g.over && g.folded[0],
+    over: (n, g) => g.over && n.counted !== n.hand && n.hand > hand, between: (n, g) => g.over && n.counted === n.hand && n.hand > hand }[moment];
+  let caught = null; const write = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { write.call(this, k, v); const n = nosebleeds.night; if (here && k === key && n?.g && nosebleeds.career.sitting) { meet(n); if (here(n, n.g)) caught = now(); } };
+  while (Date.now() - began < 90000) {
+    if (caught) return caught;
     const n = nosebleeds.night, g = n?.g, all = [...document.querySelectorAll('#moves button:not(:disabled)')], say = t => all.find(b => b.innerText.startsWith(t));
     if (!n && card() && $('#card .desk')) { if (counted || !fresh) return { ...now(), at: 'lobby' }; const { event } = nosebleeds.career; $(`#card [data-room="${event?.room ?? first}"]`).click(); $('#sit').click(); await nap(5); continue; }
-    if (n && !counted) { hand = n.hand; counted = true; }
-    const here = { welcome: () => n && !g && card() && $('#card .go')?.innerText === 'Deal', dealt: () => g && !g.over && !g.log.length, mine: () => g && !g.over && g.turn === 0 && say('Fold'), theirs: () => g && !g.over && g.turn > 0 && g.log.length, flop: () => g && !g.over && g.street > 0,
-      folded: () => g && !g.over && g.folded[0], over: () => g?.over && n.counted !== n.hand, asked: () => g?.over && (say('Next hand') || say('Go on')), leave: () => false }[moment];
-    if (n && nosebleeds.career.sitting && here() && (moment === 'welcome' || moment === 'asked' || n.hand > hand || moment !== 'dealt' && moment !== 'over')) return now();
+    if (n) meet(n);
+    if (moment === 'welcome' && n && !g && card() && $('#card .go')?.innerText === 'Deal' || moment === 'asked' && g?.over && nosebleeds.career.sitting && (say('Next hand') || say('Go on'))) return now();
     if (moment === 'leave' && n && $('#leave').textContent === 'Get up' && !card()) $('#leave').click();
     if (card()) { const words = $('#card').innerText.trim(); if (words !== seen.at(-1)) seen.push(words); ($('#card .first') || $('#card .go') || $('#card button:not([type=button])'))?.click(); }
     else if (g?.over) (say('Next hand') || say('Go on') || say('Buy back') || all.at(-1))?.click();
@@ -42,10 +45,10 @@ async function playUntil([moment, first, key]) {
     else (say('Check') || say('Call') || say('Fold') || all.at(-1))?.click();
     await nap(1);
   }
-  throw new Error(`waited 40 seconds for ${moment}. On screen: ${card() ? $('#card').innerText : $('#story').innerText}`);
+  throw new Error(`waited 90 seconds for ${moment}. On screen: ${card() ? $('#card').innerText : $('#story').innerText}`);
 }
 
-test('close the game at any moment of a night and you get your seat back', { skip, timeout: 300000 }, async t => {
+test('close the game at any moment of a night and you get your seat back', { skip, timeout: 420000 }, async t => {
   const visit = await openChrome(t), jobs = [...KINDS, ...Object.keys(AWKWARD).map(what => [what])], hit = new Set();
   await Promise.all([1, 2, 3, 4].map(async () => { for (let job; job = jobs.shift();) {
     const [kind, room] = job, set = AWKWARD[kind]?.(), c = set || new Career(5), what = kind || room; if (!set) { Object.assign(c, { taught: true, nights: kind ? 6 : 2, bank: 20000, best: room === 'nosebleeds' ? 20000 : 2000, told: ['up', 'lift'] }); c.rounds.last = c.nights; if (kind) c.book(kind); assert.equal(c.event?.kind ?? '', kind); }
