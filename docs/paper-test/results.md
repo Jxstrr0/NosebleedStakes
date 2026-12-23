@@ -251,3 +251,6 @@ The closest and one odd one again, for 1,500 nights (give or take 2.5). Big blin
 | loud: odette, marek | -0.6 | +8.6 | +16.9 |
 
 The pretend players don't know that Harpreet's bet size means something, or that Elaine goes by the price. A person who works that out does better than this.
+
+As rivals, at all seven tables (300 nights each), outplaying them beats waiting everywhere. The closest is Ioana at the loud table: +8.1 against +2.8
+over 1,500 nights, about where Odette is. Careers (60 of 40 nights) move at the same speed as before for an average player: the nosebleeds around night 32.
