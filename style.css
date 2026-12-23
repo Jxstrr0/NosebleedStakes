@@ -159,6 +159,7 @@ dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; paddin
   #moves { --bleed: 8px; justify-self: end; margin: 0 12px 0 0; width: min(38vw, 500px); }
   #story { left: auto; right: 18px; transform: none; width: calc(min(38vw, 500px) - 12px); max-width: none; }
   .tape, .tag em, #mine, .sum { font-size: max(24px, 3vh); } #pot { font-size: max(33px, 4vh); } #says { font-size: max(17px, 2.2vh); }
+  #goal { left: 10px; transform: none; } /* the far head reaches the top here, so the goal goes in the corner */
   dialog.notes { margin: auto auto 0 24px; width: 420px; max-height: 70dvh; }
   .desk { width: min(100%, 1240px); grid-template: 1fr auto / minmax(0, 1fr) min(440px, 46vw); column-gap: 40px; padding: 24px 40px; }
   .desk h1 { font-size: min(92px, 8.4vw); text-align: left; align-self: end; padding: 0; width: min-content; } .clip { grid-area: 1 / 2 / 3 / 3; align-self: center; } .chips { align-self: start; margin-bottom: 26vh; } .chips .chip:not(.icon) { flex: none; padding: 0 16px; }
