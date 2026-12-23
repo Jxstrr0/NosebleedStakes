@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Career } from '../career.js';
-import { openChrome, chrome } from './chrome.js';
+import { openChrome, skip } from './chrome.js';
 
-const saved = () => { const c = new Career(5); Object.assign(c, { taught: true, told: ['lift'], nights: 1, bank: 2000, best: 2000 }); c.rounds.last = c.nights; return c; };
+const saved = () => { const c = new Career(5); Object.assign(c, { taught: true, told: ['lift'], nights: 1, bank: 2000, best: 2000 }); c.rounds.last = c.nights; return c.save(); };
 
 // Everything below runs inside the page. `helpers` is what they share.
 function helpers() {
@@ -53,8 +53,8 @@ async function page() {
 }
 const inPage = fn => `(arg => { const helpers = ${helpers}; return (${fn})(arg); })`;
 
-test('exact bets, skipping after you fold, and the settings page', { skip: !chrome && !process.env.CI && 'no Chrome on this machine', timeout: 300000 }, async t => {
-  const { visit } = await openChrome(t);
+test('exact bets, skipping after you fold, and the settings page', { skip, timeout: 300000 }, async t => {
+  const visit = await openChrome(t);
   const [tapped, always, raise, set] = await Promise.all([
     visit('skipping', saved(), '?speed=.05', inPage(foldAndSkip), false), visit('always skipping', saved(), '?speed=.05', inPage(foldAndSkip), true),
     visit('an exact raise', saved(), '?speed=.05', inPage(exactRaise)), visit('settings', saved(), '?speed=.05', inPage(page)),

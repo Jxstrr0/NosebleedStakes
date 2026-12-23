@@ -10,6 +10,7 @@ import { openRoom, portrait } from './room.js';
 import { ENTRANCE, inOrder } from './flair.js';
 import { sideTable } from './side-table.js';
 import { dailyTable } from './daily-table.js';
+import { openTitle } from './title.js';
 import { sound, play, hush } from './sound.js';
 import { prefs, GEAR } from './settings.js';
 import { speak, storyLine, newNight, silence } from './voices.js';
@@ -496,11 +497,20 @@ async function lobby() {
     ${walked ? `<p>${walked}</p>` : ''}${c.twist ? `<p><b>${c.hard.name}.</b>${fresh ? ` ${c.hard.does}` : ''}</p>` : ''}${c.endings.length ? `<p>${ENDINGS[c.endings.at(-1)].after}</p>` : ''}${STANDING[c.standing] ? `<p class="soft">${STANDING[c.standing]}</p>` : ''}${c.who === 'cleaner' ? '' : `<p class="soft">${me.name}.${fresh ? ` ${c.hard.bare && me.bare || me.does}` : ''}</p>`}${edges ? `<p class="soft">You have: ${edges}.</p>` : ''}
     ${simple ? `<p class="soft">You have ${dollars(c.bank)} saved up. It’s all pretend money.</p><button class="go" value="staff">Sit down with ${dollars(ROOMS[0].buyIn)}</button>` : `<div class="rooms">${list}</div>${at ? '<button class="go" id="sit"></button>' : ''}`}
     ${stuck ? `<p class="soft">${me.shift[1]}</p><button class="go" value="shift">${me.shift[0]}</button>` : ''}</div></div>
-    <div class="chips">${daily.button()}${simple ? '' : shelfButton(c)}${simple && !met.length && !unlocked() ? '' : `<button class="chip" value="new">${unlocked() ? 'Careers' : 'New career'}</button>`}<button class="chip icon" type="button" data-settings aria-label="Settings">${GEAR}</button></div></div>`, [], 'lobby');
+    <div class="chips">${daily.button()}${simple ? '' : shelfButton(c)}<button class="chip" value="title">Title screen</button><button class="chip icon" type="button" data-settings aria-label="Settings">${GEAR}</button></div></div>`, [], 'lobby');
   const rows = $('card').querySelectorAll('[data-room]'), mark = id => { chosen = id; rows.forEach(b => b.setAttribute('aria-pressed', b.dataset.room === id)); $('sit').value = id; $('sit').textContent = `Sit down with ${dollars(ROOMS.find(r => r.id === id).buyIn)}`; };
   rows.forEach(b => { b.onclick = () => mark(b.dataset.room); }); if ($('sit')) mark(chosen);
   const choice = await answer;
-  walked = ''; if (choice === 'shift') { c.shift(); save(); } else if (choice === 'daily') await sitDaily(); else if (choice === 'shelf') await openShelf(c, { dialog, dollars, pins: pins() }); else if (choice === 'new') await changeCareer(); else if (choice) await sitDown(choice);
+  walked = ''; if (choice === 'shift') { c.shift(); save(); } else if (choice === 'daily') await sitDaily(); else if (choice === 'shelf') await openShelf(c, { dialog, dollars, pins: pins() }); else if (choice === 'title') await title(); else if (choice) await sitDown(choice);
+}
+
+// ---------- the title screen ----------
+// Comes up when the game opens, and from the lobby. It ends once there's a career to play: yours, or a new one.
+async function title() {
+  for (;;) {
+    const choice = await openTitle(career, { dialog, dollars, daily: daily.button(), known: met.length > 0 || unlocked(), careers: unlocked() }), was = career;
+    if (choice === 'go') return; if (choice === 'daily') await sitDaily(); else { await changeCareer(); if (career !== was) return; }
+  }
 }
 
 // ---------- start ----------
@@ -555,4 +565,5 @@ window.nosebleeds = { get night() { return night; }, get career() { return caree
 await Promise.race([document.fonts?.load("700 40px 'Barlow Semi Condensed'").catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]); // the cards are painted with it, but don't wait forever
 if (query.has('scenes')) for (const s of SCENES) { const c = new Career(7, null, s.as); c.nights = 9; for (const w in PEOPLE) c.tips[w] = [PEOPLE[w].tip ?? 'bluff']; await round(c, s); } // ?scenes reads through them all on a pretend career. Yours isn't touched
 if (daily.fromLink(new URL(location))) await sitDaily(); // a friend sent you
+await title();
 for (;;) { await side.visit(career); await round(); await lobby(); } // a side game on your way out, if there's one to play
