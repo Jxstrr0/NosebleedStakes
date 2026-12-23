@@ -83,7 +83,7 @@ export const USES = {
 
 function playNight(c, room, player, rates) {
   c.sit(room.id);
-  const t = c.night, random = t.random, key = [c.table, t.table.night, t.table.rival, c.twist, t.table.grudges].filter(x => x?.length).join(' '), r = rates[key] ??= measure(t.table);
+  const t = c.night, random = t.random, key = [c.table, t.table.night, t.table.rival, c.twist, t.table.grudges, ...[...t.table.people].sort()].filter(x => x?.length).join(' '), r = rates[key] ??= measure(t.table, 40); // who's there changes every night, so each group is worked out once
   const me = { cheats: player.cheats || 0, missed: new Set(), backs: null, read: 0 }, notes = learner(t, t.people.map(w => w && c.tips[w]));
   const knows = (i, m, look, long) => me.missed.has(t.seen[i].at(-1)) ? 1 : notes(i, m, look, long);
   while (!t.end) {

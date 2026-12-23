@@ -19,6 +19,23 @@ A new person needs a new way of playing, tested in `test/players.test.js`. A new
 
 The staff game has three tables and the next two rooms have two. They take turns. The lobby says who's sitting tonight.
 
+**Who sits together changes every night** (Kelbo, 23 December 2026). Each room has its own crowd (`people` in `ROOMS`). A table belongs to
+someone, who's always there (`stays` in `TABLES`), and the other chairs go to anyone else from that room. So beating a table still means
+beating Dot's late shift or Renata's quiet room, with the same trophy and the same edge, whoever sat in that night. A rival takes a guest's chair,
+never the owner's. The very first night, the final tables and the daily table always have the same people.
+
+| Table | Always there |
+| --- | --- |
+| The regulars | Terry |
+| The Prairie boys | Lorne and Tanner |
+| The late shift | Dot |
+| The loud table | Dominic |
+| The short fuses | Marcel |
+| The quiet room | Renata |
+| The waiting room | Mr. Penny |
+
+`node sim/mixes.js` plays every group that can turn up and marks any that isn't fair.
+
 | Room | First | Second |
 | --- | --- | --- |
 | The staff game | The regulars | **The late shift:** they pay to see your cards, so don't bluff |
@@ -26,12 +43,12 @@ The staff game has three tables and the next two rooms have two. They take turns
 | The high-limit room | The quiet room | **The waiting room:** a check can be a trap |
 
 Kelbo asked for a couple of white guys and people who feel local, so the staff game also has **The Prairie boys**: Lorne, Tanner
-and Terry. It comes up second. They're drawn in `locals-drawn.js`: no real teams, brands or people.
+and one guest. It comes up second. They're drawn in `locals-drawn.js`: no real teams, brands or people.
 
 ## Rivalries
 
 Clean someone out yourself and they take it personally (Kelbo said yes to this on 23 December 2026). One rival at a time. They're at your
-next table, in the last chair if they don't already sit there, with $200 in chips instead of $140, and they play you their own way whenever
+next table, in a guest's chair if they don't already sit there, with $200 in chips instead of $140, and they play you their own way whenever
 you're in the hand. You're told how before the first card. What you do in the open sinks in twice as fast with them. They never see hidden cards.
 
 | Rival | What changes |

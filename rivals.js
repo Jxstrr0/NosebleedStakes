@@ -1,5 +1,5 @@
 // Rivalries: clean someone out and they come back for you, one person at a time. No drawing.
-// They take the last chair at your next table (unless they already sit there), bring more chips, and play you
+// They take a chair at your next table (unless they already sit there), bring more chips, and play you
 // differently whenever you're in the hand. Clean them out again and it's settled. If they clean you out, you're even.
 //
 // They see no more than before: their own cards and what's in the open. They only watch you more closely, so what
@@ -32,8 +32,11 @@ export function rivalNews({ who, how, learned }, name, v, looks) {
   return [`Settled with ${name}`, `${say(GRUDGES[who].settled)}${learned ? ` Nobody hides much from someone who beat them twice. <b>${name} does this ${looks[learned]}.</b> It’s in your notes for good.` : ` You already know every true look ${v.they} has.`}`];
 }
 
-// A table with someone at it who wants you. Everything else about the table stays the same.
-export const withRival = (table, who) => ({ ...table, rival: who, people: table.people.includes(who) ? table.people : [...table.people.slice(0, -1), who] });
+// A table with someone at it who wants you: they get the last chair that isn't taken by someone who's always there.
+export function withRival(table, who) {
+  const people = [...table.people]; if (!people.includes(who)) people[people.findLastIndex(w => !table.stays?.includes(w))] = who;
+  return { ...table, rival: who, people };
+}
 
 // Nobody holds back from someone who beat them twice: you know one more true look for good. Returns which, or ''.
 function settle(c, who) {

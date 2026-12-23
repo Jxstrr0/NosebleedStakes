@@ -13,9 +13,10 @@ const won = r => r.winners.includes(0);
 // in crowd.js. With no `at` it suits any table, so a new one works without touching this file.
 //   text   what you have to do. `who` is a name, `$` turns chips into dollars
 //   hit    did that hand do it? n: the night, r: how the hand ended, g: the hand, goal: tonight's goal
+//   fits   can it be done with these people? Left out, it always can
 //   who    it's about one person at the table         need   how many hands it takes, if more than one
 export const GOALS = {
-  bluff: { at: ['regulars', 'quiet', 'fuses'], text: () => 'Win a pot with nothing',
+  bluff: { at: ['regulars', 'quiet', 'fuses'], fits: people => !people.includes('dot'), text: () => 'Win a pot with nothing',
     how: 'Bet after the flop with no pair of your own, and get everyone to let go.',
     hit: (n, r, g) => won(r) && !r.shown && n.betOn[0] > 0 && nothing(g.cards[0], g.board) },
   catch: { at: ['regulars', 'loud', 'fuses', 'prairie'], text: () => 'Catch someone betting with nothing',
@@ -24,7 +25,7 @@ export const GOALS = {
   quietly: { at: ['quiet', 'waiting', 'regulars'], need: 10, text: () => 'Win ten pots without a showdown',
     how: 'Bet, and get everyone to let go.',
     hit: (n, r) => won(r) && !r.shown && n.betOn[0] >= 0 },
-  steam: { at: ['late', 'fuses'], text: () => 'Win a pot off someone who’s steaming',
+  steam: { at: ['late', 'fuses'], fits: people => people.some(w => PEOPLE[w].hot), text: () => 'Win a pot off someone who’s steaming',
     how: 'A hothead who loses a big pot plays wild for a few hands.',
     hit: (n, r, g, goal) => won(r) && goal.hot.some(i => g.put[i] >= g.house.big * 2) },
   big: { who: true, chips: 48, text: (who, $) => `Take ${$(48)} off ${who} in one hand`,
@@ -40,7 +41,7 @@ export const GOALS = {
 // and nothing that takes most of a night with only so many `hands`.
 export function pickGoal(seed, table, people, last = '', hands = Infinity) {
   const random = randomFrom(seed), pick = list => list[Math.floor(random() * list.length)];
-  const id = pick(Object.keys(GOALS).filter(k => k !== last && !(GOALS[k].need > hands / 2) && (!GOALS[k].at || GOALS[k].at.includes(table))));
+  const id = pick(Object.keys(GOALS).filter(k => k !== last && !(GOALS[k].need > hands / 2) && (!GOALS[k].at || GOALS[k].at.includes(table)) && (GOALS[k].fits?.(people) ?? true)));
   return { id, who: GOALS[id].who ? pick(people) : '', count: 0, hot: [], done: false };
 }
 export const goalText = (goal, dollars) => GOALS[goal.id].text(PEOPLE[goal.who]?.name, dollars);

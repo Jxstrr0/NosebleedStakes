@@ -6,7 +6,7 @@
 // Everything here saves as plain JSON. Dollar amounts and odds are placeholders.
 import { randomFrom, chance, score, handKind, bestFive } from './rules.js';
 import { PEOPLE, newTells, newMemory, noticeShow } from './players.js';
-import { Crowd, TABLES, NIGHT } from './crowd.js';
+import { Crowd, TABLES, NIGHT, mixed } from './crowd.js';
 import { FINALS } from './finals.js';
 import { STARTERS } from './starters.js';
 import { withRival, afterNight } from './rivals.js';
@@ -18,12 +18,13 @@ import { newRounds, nextScene, turnsFor } from './rounds.js';
 export const START = STARTERS.cleaner; // who you are if you don't say. Everyone's in starters.js
 
 // `tables` take turns: sit down, and next time you'll find the other one there.
+// `people` is who might turn up in a room. Some always sit at their own table (`stays` in crowd.js), and the rest change every night.
 // `opens` is how much you must have had at once, ever. Once a room is open it stays open.
 // `tip` is what the night's small goal pays (goals.js). It matters most lower down, where a career can drag.
 export const ROOMS = [
-  { id: 'staff', name: 'The staff game', tables: ['regulars', 'prairie', 'late'], buyIn: 200, opens: 0, tip: 20 },
-  { id: 'floor', name: 'The main floor', tables: ['loud', 'fuses'], buyIn: 600, opens: 1000, tip: 60 },
-  { id: 'limit', name: 'The high-limit room', tables: ['quiet', 'waiting'], buyIn: 1600, opens: 3000, tip: 80 },
+  { id: 'staff', name: 'The staff game', tables: ['regulars', 'prairie', 'late'], people: ['renata', 'dominic', 'terry', 'dot', 'marcel', 'lorne', 'tanner'], buyIn: 200, opens: 0, tip: 20 },
+  { id: 'floor', name: 'The main floor', tables: ['loud', 'fuses'], people: ['ambrose', 'dominic', 'terry', 'odette', 'marcel'], buyIn: 600, opens: 1000, tip: 60 },
+  { id: 'limit', name: 'The high-limit room', tables: ['quiet', 'waiting'], people: ['renata', 'ambrose', 'terry', 'penny', 'odette', 'lorne'], buyIn: 1600, opens: 3000, tip: 80 },
   { id: 'nosebleeds', name: 'The nosebleeds', tables: Object.keys(FINALS), buyIn: 5000, opens: 8000 }, // no turns here: your reputation picks which one
 ];
 
@@ -69,12 +70,16 @@ export class Career {
   // Which table is sitting in a room tonight: a name from TABLES. At the top, your reputation picks it when you sit down.
   tableFor(room) { return room.id === 'nosebleeds' ? this.standing : room.tables[(this.visits[room.id] || 0) % room.tables.length]; }
 
+  // That table with tonight's people. It comes from the career's seed and the night, so looking again never changes it.
+  // The very first night is always the same three, and so are the final tables.
+  tonight(room) { const t = TABLES[this.tableFor(room)]; return this.nights && room.people ? mixed(t, room.people, randomFrom(this.seed * 31 + this.nights * 7907 + ROOMS.indexOf(room) * 101)) : t; }
+
   // Which room plays by its own rules tonight, as { kind, room }, or null. And a way to make sure of the next one.
   get event() { return nightFor(this, ROOMS); }
   book(kind) { if (NIGHTS[kind]) this.special.next = kind; }
 
-  // The same table, on a special night or with whoever wants revenge in a chair. Never both, and neither at a final table.
-  seated(room) { const top = room.id === 'nosebleeds', t = withTwist(TABLES[this.tableFor(room)], this, top), r = this.rival, e = this.event; if (e?.room === room.id) return withNight(t, e.kind); return r && this.nights >= r.back && !top ? withRival(t, r.who) : t; }
+  // The same, on a special night or with whoever wants revenge in a chair. Never both, and neither at a final table.
+  seated(room) { const top = room.id === 'nosebleeds', t = withTwist(this.tonight(room), this, top), r = this.rival, e = this.event; if (e?.room === room.id) return withNight(t, e.kind); return r && this.nights >= r.back && !top ? withRival(t, r.who) : t; }
   peopleFor(room) { return this.seated(room).people; }
 
   // Why you can't sit in a room right now, or '' if you can.

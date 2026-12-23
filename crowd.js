@@ -13,26 +13,34 @@ import { turnNow } from './rounds.js';
 //   bluffs  more or less betting with nothing      loose  how many hands they'll play
 //   respect how seriously they take a bet after the flop
 //   trap    how much more they hide good hands by checking
+// `people` is the line-up on your first night and at the daily table. In a career only `stays` are there every time:
+// it's their table, and the trophy is theirs. Whoever else sits down changes from night to night (mixed() below).
+// `without` keeps someone away who'd make it too easy: Tanner bets, Dot calls, and all you'd have to do is wait.
 // Something that changes the rules (rivals.js, twists.js) works on a copy of the table, and can add:
 //   hands   the night ends after this many          grudges  the people here who play you their GRUDGES way
 //   stakes  what everyone puts in, and the most that can go in one hand (the usual is in NIGHT)
 export const TABLES = {
-  regulars: { name: 'The regulars', people: ['renata', 'dominic', 'terry'], mood: { loose: .06, respect: .05 },
+  regulars: { name: 'The regulars', people: ['renata', 'dominic', 'terry'], stays: ['terry'], mood: { loose: .06, respect: .05 },
     about: 'They play a lot of hands and hate missing out. Pick your fights, then bet when they check.' },
-  loud: { name: 'The loud table', people: ['ambrose', 'dominic', 'terry'], mood: { bluffs: 1.35, loose: .08, respect: .08 },
-    about: 'Everyone here bets with nothing. Let them, and call more than feels right.' },
-  quiet: { name: 'The quiet room', people: ['renata', 'ambrose', 'terry'], mood: { bluffs: .45, loose: -.03, respect: .2 },
+  loud: { name: 'The loud table', people: ['ambrose', 'dominic', 'terry'], stays: ['dominic'], mood: { bluffs: 1.35, loose: .08, respect: .08 },
+    about: 'Half the bets here are nothing. Let them bet, and call more than feels right.' },
+  quiet: { name: 'The quiet room', people: ['renata', 'ambrose', 'terry'], stays: ['renata'], mood: { bluffs: .45, loose: -.03, respect: .2 },
     about: 'Nobody here wants trouble. Take the small pots. When one of them bets, believe it.' },
-  late: { name: 'The late shift', people: ['dot', 'marcel', 'terry'], mood: { loose: .05 },
+  late: { name: 'The late shift', people: ['dot', 'marcel', 'terry'], stays: ['dot'], without: ['tanner'], mood: { loose: .05 },
     about: 'They’re here to see cards, and they’ll pay to see yours. Don’t bluff. Bet your good hands, and bet them again.' },
-  fuses: { name: 'The short fuses', people: ['odette', 'marcel', 'dominic'], mood: { bluffs: 1.5, respect: .15 },
+  fuses: { name: 'The short fuses', people: ['odette', 'marcel', 'dominic'], stays: ['marcel'], mood: { bluffs: 1.5, respect: .15 },
     about: 'Big bets and short tempers, and a lot of it is nothing. Look at the face before you let go.' },
-  waiting: { name: 'The waiting room', people: ['renata', 'penny', 'odette'], mood: { trap: .35, respect: .12 },
+  waiting: { name: 'The waiting room', people: ['renata', 'penny', 'odette'], stays: ['penny'], mood: { trap: .35, respect: .12 },
     about: 'A check here can be a trap. Don’t bet into it for the sake of it. Take the free card and see.' },
-  prairie: { name: 'The Prairie boys', people: ['lorne', 'tanner', 'terry'], mood: { bluffs: 1.4, loose: .04, respect: .2 },
+  prairie: { name: 'The Prairie boys', people: ['lorne', 'tanner', 'terry'], stays: ['lorne', 'tanner'], mood: { bluffs: 1.4, loose: .04, respect: .2 },
     about: 'One won’t bet until the last card. The other can’t let a bet go. Bet your good hands and let him raise. With nothing, just check.' },
   ...FINALS,
 };
+// A table with tonight's people at it: whoever always stays, and the rest from `pool`, in any order.
+export function mixed(table, pool, random) {
+  const mix = list => { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  return { ...table, people: mix([...table.stays, ...mix(pool.filter(w => !table.stays.includes(w) && !table.without?.includes(w))).slice(0, 3 - table.stays.length)]) };
+}
 export const NIGHT = { stack: 200, theirs: 140, leaves: 24, stakes: { small: 2, big: 4, ante: 1, limit: 80 } }; // you bring 50 big blinds, they bring 35, and at most 20 go in one hand. Anyone down to 6 calls it a night
 
 export const TEMPER = { pot: 20, hands: 3 }; // losing this many chips in a hand makes a hothead angry for this many hands

@@ -38,7 +38,8 @@ test('everyone holds a grudge until you clean them out, one a night', () => {
   const c = hard('grudges'); c.sit('staff'); const n = c.night; assert.deepEqual(n.table.grudges, TABLES.regulars.people); n.startHand(); n.g.folded[0] = false;
   for (const i of [1, 2, 3]) assert.equal(n.moodOf(i).grudge, GRUDGES[n.people[i]].changes);
   const out = finish(c, { cleaned: [1, 3] }); assert.deepEqual([out.rival.who, out.rival.how], [n.people[3], 'settled']); assert.deepEqual(c.settled, [n.people[3]]); assert.equal(c.rival, null); assert.equal(c.tips[n.people[3]].length, 2);
-  c.visits = {}; assert.deepEqual(c.seated(ROOMS[0]).grudges, TABLES.regulars.people.slice(0, 2)); assert.ok(!TABLES.regulars.grudges);
+  c.visits = {}; c.nights = 0; // back to the first night’s people
+  assert.deepEqual(c.seated(ROOMS[0]).grudges, TABLES.regulars.people.slice(0, 2)); assert.ok(!TABLES.regulars.grudges);
   c.rounds.due.dominic = ['trusts', 'cab', 0]; assert.ok(!c.seated(ROOMS[0]).grudges.includes('dominic')); // he puts it aside for one night
   assert.ok(!c.seated(top).grudges.includes('ambrose')); // his own tables say how much he fakes, and that has to stay true
 });
