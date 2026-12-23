@@ -167,3 +167,68 @@ test('the odds are right', () => {
   assert.equal(R.trueOdds(hand('As Ah'), hand('Kd Kc'), hand('2c 7d 9h Js')), 42 / 44);
   assert.ok(Math.abs(R.chance(hand('As Ah'), [], R.randomFrom(1), 20000) - .852) < .01);
 });
+
+// ---------- a full table ----------
+
+const table = (o = {}) => R.deal({ stacks: [120, 120, 120, 120], dealer: 0, deck: R.shuffled(R.randomFrom(4)), ...o });
+
+test('full table: blinds after the dealer, then round to the left', () => {
+  const g = table();
+  assert.deepEqual(g.put, [1, 2, 3, 1]); assert.equal(g.turn, 3);
+  R.play(g, call); assert.equal(g.turn, 0); R.play(g, call); assert.equal(g.turn, 1); R.play(g, call);
+  assert.equal(g.turn, 2, 'the big blind still gets a turn'); assert.equal(g.street, 0);
+  R.play(g, check); assert.equal(g.street, 1); assert.equal(g.turn, 1, 'after the flop, the seat after the dealer');
+  R.play(g, check); R.play(g, raise(11)); assert.equal(g.turn, 3); R.play(g, fold); R.play(g, call); assert.equal(g.turn, 1); R.play(g, fold);
+  assert.equal(g.street, 2); assert.equal(g.turn, 2);
+});
+
+test('empty chairs are skipped, and two left play by the one-on-one rules', () => {
+  let g = table({ stacks: [120, 0, 120, 120], dealer: 0 });
+  assert.deepEqual(g.put, [1, 0, 2, 3]); assert.equal(g.turn, 0); assert.deepEqual(g.cards[1], []);
+  g = table({ stacks: [120, 0, 120, 0], dealer: 2 });
+  assert.deepEqual(g.put, [3, 0, 2, 0]); assert.equal(g.turn, 2);
+});
+
+test('a short all-in does not let people who already acted raise again', () => {
+  const g = table({ stacks: [120, 120, 120, 14], dealer: 0 });
+  R.play(g, call); R.play(g, raise(11));               // 3 calls, dealer raises by 8
+  R.play(g, fold); R.play(g, fold);
+  assert.deepEqual(R.choices(g).raise, { min: 14, max: 14 }); R.play(g, raise(14)); // all in, only 3 more
+  assert.equal(g.turn, 0); assert.equal(R.choices(g).call, 3); assert.equal(R.choices(g).raise, null);
+});
+
+test('side pots: the short stack wins only what it matched', () => {
+  // Seat 0 has aces with 10 chips, seat 1 kings with 30, seat 2 queens with 40 or more.
+  const deck = hand('As Ks Qs Ad Kd Qd 2c 7d 9h Js 3d'), rest = Array.from({ length: 52 }, (_, i) => i).filter(c => !deck.includes(c));
+  const g = R.deal({ stacks: [10, 30, 100], dealer: 0, deck: [...deck, ...rest] });
+  assert.deepEqual(g.cards[0], hand('As Ad'));
+  R.play(g, raise(10)); R.play(g, raise(30)); R.play(g, call);
+  assert.ok(g.over); assert.deepEqual(g.stacks, [30, 40, 70]);
+  assert.deepEqual(g.result.pots.map(p => p.chips), [30, 40]);
+});
+
+test('100,000 random full-table hands: every chip goes to the right person', () => {
+  const random = R.randomFrom(77);
+  for (let k = 0; k < 100000; k++) {
+    const n = 3 + k % 3, stacks = Array.from({ length: n }, () => random() < .12 ? 0 : 1 + Math.floor(random() * 80));
+    if (stacks.filter(Boolean).length < 2) continue;
+    let dealer = k % n; while (!stacks[dealer]) dealer = (dealer + 1) % n;
+    const g = R.deal({ stacks, dealer, deck: R.shuffled(random) }), total = stacks.reduce((a, b) => a + b, 0); let moves = 0;
+    while (!g.over) {
+      const c = R.choices(g), x = random(); assert.ok(!g.folded[g.turn] && g.stacks[g.turn] > 0);
+      R.play(g, c.fold && x < .2 ? fold : c.raise && x > .65 ? raise(c.raise.min + Math.floor(random() ** 3 * (c.raise.max - c.raise.min + 1))) : c.call ? call : check);
+      assert.ok(++moves < 200);
+    }
+    assert.equal(g.stacks.reduce((a, b) => a + b, 0), total); assert.ok(g.stacks.every(s => Number.isInteger(s) && s >= 0));
+    // Work out the winnings another way: one chip layer at a time.
+    const fair = stacks.map((s, i) => s - g.put[i]), alive = R.live(g), s = i => alive.length > 1 ? R.score([...g.cards[i], ...g.board]) : 1;
+    for (let l = 1; l <= Math.max(...g.put); l++) { const paid = g.put.filter(p => p >= l).length, can = alive.filter(i => g.put[i] >= l), best = Math.max(...can.map(s)), take = can.filter(i => s(i) === best); assert.ok(take.length); for (const i of take) fair[i] += paid / take.length; }
+    g.stacks.forEach((c, i) => assert.ok(Math.abs(c - fair[i]) <= 3, `${c} against ${fair[i]}`));
+    if (g.result.winners.length === 1 || alive.length === 1) g.stacks.forEach((c, i) => assert.ok(Math.abs(c - fair[i]) < 1e-6));
+  }
+});
+
+test('odds against several people', () => {
+  assert.ok(Math.abs(R.chance(hand('As Ah'), [], R.randomFrom(1), 20000, 3) - .64) < .012);
+  assert.ok(Math.abs(R.trueOdds(hand('As Ah'), [hand('Kd Kc'), hand('Qd Qc')], []) - .67) < .02);
+});

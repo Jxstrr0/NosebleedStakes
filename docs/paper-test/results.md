@@ -30,3 +30,20 @@ enough. Now his bets are bigger and about 43% are bluffs, close to the point whe
 folding come out about even. Only the face tells them apart.
 
 **What this can't say:** whether it's fun, or how well a real person reads a face.
+
+## The full table (23 December 2026, after design update 2)
+
+You and three others. `node sim/crowd.js 200 regulars "  patient,habits,reads faces" "to the end"` plays until someone's
+cleaned out. 200 nights each, give or take about 10 big blinds a night and 7 points.
+
+| Table | Waits for good cards | Outplays people, ignores faces | Also reads faces |
+| --- | --- | --- | --- |
+| The regulars | −23 a night, cleans them out 7% | +23, 47% | +28, 50% |
+| The loud table | +4, 26% | +20, 46% | +30, 53% |
+| The quiet room | −31, 3% | +39, 52% | +51, 64% |
+
+Reading faces came out ahead at all three, but at any one table the gap is close to the noise.
+
+**Leaving after one lucky hand** (1,000 nights each at the regulars, before the others' stacks were made smaller): someone
+who outplays people made about 10 big blinds a night by staying up to 40 hands, 4 by leaving once ten up, 1 by leaving after any win, and 1
+by leaving before the blinds reached them. Someone who only waits for cards loses either way.
