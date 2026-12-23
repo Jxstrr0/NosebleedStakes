@@ -50,29 +50,36 @@ by leaving before the blinds reached them. Someone who only waits for cards lose
 
 ## Side games in a career (22 December 2026)
 
-`node sim/side.js`: 240 real nights at each table, then 4,000 careers a line. Baccarat after every night of poker,
-three hands at the limit (a fifth of the room's buy-in).
+`node sim/side.js`: 240 real nights at each table, then 4,000 careers a line. Three hands after every night of poker
+in a room that has a side game: blackjack on the main floor, baccarat in the high-limit room. "The most" is a fifth of
+the room's buy-in, and blackjack is always played well.
 
 | Good poker player who... | High-limit room by | Nosebleeds by | Gets there in 150 nights |
 | --- | --- | --- | --- |
 | never gambles | night 37 | night 48 | 97% |
-| bets the most on the banker | night 39 | night 51 | 97% |
-| bets the most on a tie | night 53 | night 72 | 86% |
-| bets the least on the player | night 37 | night 48 | 97% |
+| bets the most, on the banker | night 39 | night 51 | 97% |
+| bets the most, on a tie | night 39 | night 57 | 94% |
+| bets the least, on the player | night 37 | night 48 | 97% |
 
-Gambling never speeds a career up, and betting big on ties slows it down a lot. Someone who only waits for good
-cards almost never gets to the nosebleeds, and gambling doesn't change that (0.1% or less every way).
+Gambling never speeds a career up, and betting big on ties slows it down. Someone who only waits for good cards
+almost never gets to the nosebleeds, and gambling doesn't change that (0.1% every way).
 
-## Starting characters
+The house keeps 1.06% of a bet on the banker, 1.24% on the player and 14.36% on a tie, worked out from every possible
+hand. At blackjack it keeps 0.49% from someone who plays well (4 million hands, give or take 0.11).
+`node sim/blackjack.js` runs that one.
 
-`node sim/starters.js 1000`, big blinds a night, give or take 3 (the legend: 1,500 nights). The same pretend player sits down as each.
+## Starting characters (22 December 2026)
 
-| | Regulars: cards / habits / faces | Loud table | Quiet room |
-| --- | --- | --- | --- |
-| Cleaner | -9 / 11 / 16 | 2 / 10 / 12 | -13 / 25 / 32 |
-| Dealer | -9 / 11 / 16 | 2 / 10 / 16 | -13 / 27 / 32 |
-| Priest | -9 / 13 / 19 | 4 / 13 / 16 | -12 / 28 / 35 |
-| Legend | -8 / 5 / 6 | 2 / 2 / 10 | -16 / 19 / 21 |
+`node sim/career.js 40 80 "good,dealer,priest,legend,patient legend,waits for cards"`: 40 careers each, up to 80
+nights, the same good player as each character. With 40 careers, a gap under about 15 points means little.
 
-Reading people beats waiting for cards as all four. The legend wins less a night and goes broke more, which is what the
-$2,000 start is for. The dealer's one read is worth little to a pretend player, who doesn't pick the hand well.
+| | High-limit room by | Nosebleeds by | Gets there in 80 nights | A night: staff / floor / limit |
+| --- | --- | --- | --- | --- |
+| Cleaner | night 28 | night 38 | 88% | +19 / +16 / +28 |
+| Dealer | night 37 | night 41 | 98% | +14 / +19 / +32 |
+| Priest | night 25 | night 36 | 90% | +17 / +18 / +33 |
+| Legend | night 19 | night 47 | 73% | +11 / +11 / +21 |
+| Legend, only waits for cards | night 11 | 80+ | 5% | −1 / +10 / −8 |
+
+The legend gets a fast start and a hard finish, caught about four times in a career. Money doesn't replace playing well:
+waiting for cards still gets nowhere. The dealer and the priest come out close to the cleaner.
