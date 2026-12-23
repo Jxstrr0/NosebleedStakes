@@ -41,17 +41,22 @@ const STEP = 1e6; // room for the tie-breakers under each kind of hand
 
 // Top rank of the best straight in a set of ranks (bit r set = rank r is there), or 0.
 // The ace also counts low, so A-2-3-4-5 is a straight with a five on top.
-function straightTop(ranks) {
+function findStraight(ranks) {
   for (let top = 12; top >= 4; top--) if (((ranks >> (top - 4)) & 31) === 31) return top;
   return (ranks & 0b1000000001111) === 0b1000000001111 ? 3 : 0;
 }
 
 // The best n ranks, packed into one number so they compare in order.
-function highest(ranks, n) {
+function findHighest(ranks, n) {
   let v = 0;
   for (let r = 12; r >= 0 && n; r--) if ((ranks >> r) & 1) { v = v * 13 + r; n--; }
   return v;
 }
+
+// Both are worked out once for every possible set of ranks, because score() runs thousands of times a hand.
+const STRAIGHTS = Uint8Array.from({ length: 8192 }, (_, ranks) => findStraight(ranks));
+const HIGHEST = [0, 1, 2, 3, 4, 5].map(n => Int32Array.from({ length: 8192 }, (_, ranks) => n ? findHighest(ranks, n) : 0));
+const straightTop = ranks => STRAIGHTS[ranks], highest = (ranks, n) => HIGHEST[n][ranks];
 
 const count = new Int8Array(13), bySuit = new Int32Array(4), suitCount = new Int8Array(4);
 
