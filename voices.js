@@ -1,10 +1,7 @@
-// The spoken lines: what the regulars say out loud, and the dealer's calls. Rare on purpose, with their own switch.
+// The spoken lines: what the regulars say out loud, and the dealer's calls. Rare on purpose, with their own volume.
 // A voice can't be a tell. The regulars only speak before the first card or once a hand is over, in words the game
 // shows anyway, and the dealer only says what everyone can already see.
 import { fetchVoice, playVoice, sound } from './sound.js';
-
-const KEY = 'nosebleeds-voices';
-let on = true; try { on = localStorage.getItem(KEY) !== 'off'; } catch { /* private window: starts on */ }
 
 // Each person's recordings, in order: the first is voices/dominic-1.mp3. The words have to match what the game shows.
 // Change a line in looks.js or rivals.js and it goes quiet until it's recorded again, rather than saying the old words.
@@ -37,7 +34,7 @@ export const fileFor = (who, text) => { const n = LINES[who]?.indexOf(text) ?? -
 // What waits to be said: one line each from the dealer and from the people. Whoever is told to speak last is the one
 // who does, the same as the bubble on screen, and the dealer goes first. Nobody talks over anybody.
 let said = new Set(), next = {}, timer = 0, talking = null;
-const quiet = () => !on || !sound.on;
+const quiet = () => !sound.on || !sound.volumes.voices;
 async function talk() {
   if (talking || quiet()) return; const line = next.dealer || next.people; if (!line) return;
   delete next[line === next.dealer ? 'dealer' : 'people'];
@@ -52,8 +49,5 @@ export function speak(who, text) {
 export function newNight(people) { silence(); said = new Set(); if (!quiet()) for (const who of [...people, 'dealer']) LINES[who]?.forEach((_, i) => fetchVoice(`voices/${who}-${i + 1}.mp3`)); }
 export function storyLine(text) { silence(); const file = storyFor(text); if (file && !quiet()) playVoice(file); }
 export function silence() { next = {}; clearTimeout(timer); talking = null; playVoice(''); }
-
-export const voices = {
-  get on() { return on; },
-  set on(yes) { on = yes; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* not remembered */ } if (!on) silence(); },
-};
+// How loud voices are, heard when you let go of their volume (settings.js). The dealer again, saying something that means nothing.
+export const sample = () => { if (!quiet()) playVoice(fileFor('dealer', 'Cards up, please.')); };
