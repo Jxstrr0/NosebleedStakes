@@ -84,7 +84,8 @@ tests and the pretend players after any change to `players.js`.
 | `shelf.js` | The trophy shelf in the lobby: one trophy for every table (a new table needs one, and a test checks), and your three best hands. Trophies are read from `career.beaten`, never saved |
 | `penthouse.js` | The nosebleeds scenery, the camera and the guard, for `room.js` |
 | `looks.js` | How each look moves the face, and everything people say |
-| `people.js` | Draws the people, lit by the lamp |
+| `people.js` | Everyone's measurements (`CAST`), their clothes and their live faces, drawn flat |
+| `solid.js`, `solid-looks.js` | The people in 3D: `solid.js` builds the body, arms and head from `CAST`; `solid-looks.js` has each person's hair, hat and jewellery (`HAIR`) and how they rest their arms (`RESTS`, `HABIT`). A new person needs a line in both. Written up in `docs/art-style.md`. Run `test/seats.test.js` after any change |
 | `rivals.js` | Rivalries: who wants revenge, how each one changes, and their words. `node sim/rivals.js` tries everyone at every table (about 10 minutes); run it after changing a grudge or a table |
 | `locals-drawn.js` | Draws Lorne and Tanner, the Prairie regulars, and Cal, who's only in town on a special night |
 | `newcomers-drawn.js` | Draws the six who joined on 23 December 2026: Konstantin, Marek, Ioana, Marivic, Harpreet and Elaine. Real places and ordinary jobs, never a movie version of anyone (Kelbo) |

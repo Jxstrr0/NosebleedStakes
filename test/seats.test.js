@@ -5,17 +5,16 @@ import assert from 'node:assert/strict';
 import { VOICES } from '../looks.js';
 import { openChrome, skip } from './chrome.js';
 
-// Runs inside the page. Lays each person's real drawing, seen from the camera, on a grid of 4-dot squares.
+// Runs inside the page. Lays each person's real shape, seen from the camera, on a grid.
 async function trySeats([people, w, h, inset]) {
   while (!window.nosebleeds) await new Promise(ok => setTimeout(ok, 25));
   const { room } = nosebleeds, canvas = document.querySelector('#room'), found = []; let t = 1000;
   room.draw = () => {}; const { step } = room; room.step = () => {}; // the test runs the clock
   Object.assign(canvas.style, { position: 'fixed', width: `${w}px`, height: `${h}px` }); await new Promise(ok => setTimeout(ok, 100)); room.lobby = false; room.inset = inset;
   const go = s => { for (let i = 0; i < s * 20; i++) step(.05, t += .05); };
-  const shape = i => { const p = room.sitters[i], on = new Set(), face = new Set();
-    for (const m of [p.body, p.arms]) { const c = m.pen.canvas, all = m.pen.getImageData(0, 0, c.width, c.height).data, unit = c.width / 5.5;
-      for (let y = 0; y < c.height; y += 6) for (let x = 0; x < c.width; x += 6) if (all[(y * c.width + x) * 4 + 3] > 120) {
-        const at = room.place(m.position.x + (x / c.width - .5) * m.scale.x, m.position.y + (.5 - y / c.height) * m.scale.y, m.position.z), key = `${at[0] >> 2},${at[1] >> 2}`; on.add(key); if (m === p.body && y < unit * 3.2) face.add(key); } }
+  // Every corner of their shape that's above the table, on a grid. Squares grow with the window, so a body leaves no gaps in it.
+  const size = Math.max(4, h / 130), shape = i => { const { model } = room.sitters[i], mesh = model.all.children.find(o => o.isSkinnedMesh), { skinIndex: bone, info: kind } = mesh.geometry.attributes, v = mesh.position.clone(), on = new Set(), face = new Set(); model.all.updateMatrixWorld(true);
+    for (let n = 0; n < bone.count; n++) { mesh.getVertexPosition(n, v).applyMatrix4(mesh.matrixWorld); if (v.y < .1) continue; const at = room.place(v.x, v.y, v.z), key = `${Math.floor(at[0] / size)},${Math.floor(at[1] / size)}`; on.add(key); if (bone.getX(n) === 1) face.add(key); if (kind.getX(n) === 1 && (at[0] < 0 || at[0] > w)) face.out = true; }
     return { on, face }; };
   const both = (a, b) => [...a].filter(k => b.has(k)).length;
   room.seat(room.HOUSE, 'dealer');
@@ -24,6 +23,7 @@ async function trySeats([people, w, h, inset]) {
     for (const act of ['', 'bet', 'shove', 'fold', 'peek', 'rake', 'pitch', 'settle']) {
       if (act) for (const i of [1, 2, 3, 4]) room.gesture(i, act);
       for (let k = 0; k < (act ? 3 : 1); k++) { if (act) go(.2); const [, left, beside, right, dealer] = [0, 1, 2, 3, 4].map(i => i && shape(i));
+        if (left.face.out || right.face.out) found.push(`${who} at an end, ${act || 'resting'}: face off the edge of the screen`);
         if (both(beside.on, dealer.on)) found.push(`${who} beside the dealer, ${act || 'resting'}: they touch`);
         if (both(left.on, dealer.on)) found.push(`${who} at the left end, ${act || 'resting'}: covers the dealer`);
         if (both(right.on, beside.face)) found.push(`${who} at the right end, ${act || 'resting'}: covers a face`);

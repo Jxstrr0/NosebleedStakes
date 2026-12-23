@@ -1,4 +1,4 @@
-// The people you can be, drawn with the same pen as everyone in people.js. Only seen on cards, never at the table.
+// The people you can be, drawn with the same pen as everyone in people.js. Only seen in portraits, never at the table. Their hair and hats are in solid-looks.js.
 (function (P) {
 'use strict';
 const mirror = pts => [...pts, ...pts.map(([x, y, z]) => [-x, y, z]).reverse()];

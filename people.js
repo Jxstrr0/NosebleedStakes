@@ -332,19 +332,13 @@ function sweat(g, a, t) {
 }
 
 // ---------- shoulders and clothes (these don't turn with the head) ----------
-// Someone at the end of the table sits turned toward the middle of it: pose.turn, over 0 for toward the right of the screen.
-// The chest is round, so its middle slides across and the near shoulder comes forward. The neck stays under the head.
-function turned(turn, sw) {
-  const c = Math.cos(turn), s = Math.sin(turn);
-  return (x, y) => { const k = clamp((y - 1.3) / .9, 0, 1), z = .75 * (1 - (x / (sw + .3)) ** 2), near = (z * c - x * s) * k; return [(x * lerp(1, c, k) + z * s * k) * (1 + near * .04), y + (near - .75 * k) * .13]; };
-}
 function body(head, who, k, L, o, P, t) {
   const g = new Pen(head.c, head.cx - P.yaw * .1 * head.s, head.cy, head.s, { yaw: P.yaw * .25, st: P.st }), c = g.c, st = g.st, topLit = st.light === 'top', W = o.W, n = k.neck, len = k.len;
   const br = Math.sin(t * 1.6) * .015;
   const two = (pts, col, terminator) => { const sh = clothSh(col, L, st, c); g.fill(pts, col); g.clip(pts, () => { if (topLit) { g.shade([[-6, 2.95, 0], [-1.6, 2.7, 0], [-.6, 3.0, 0], [0, 2.85, 0], [.6, 3.0, 0], [1.6, 2.7, 0], [6, 2.95, 0], [6, 5, 0], [-6, 5, 0]], col, sh, 0, -.22); g.fill([[-.74, 1.2, 0], [.74, 1.2, 0], [.78, 1.8, 0], [.3, 2.2, 0], [0, 2.28, 0], [-.3, 2.2, 0], [-.78, 1.8, 0]], sh); } else g.shade(terminator, col, sh); }); g.line(pts, mix(sh, L.dark, st.inkMix ?? .75), W, true); };
   const R = [[.35, .9, 0], [.3, 1.7, 0], [.55, 2.2, 0], [.5, 4.4, 0], [4, 4.4, 0], [4, .9, 0]];
-  const sw = shoulders(who, k), sit = P.turn ? turned(P.turn, sw) : null, long = k.neckLen || 0;
-  if (sit || long) g.warp = (x, y) => sit ? sit(x, y + long) : [x, y + long];
+  const sw = shoulders(who, k), long = k.neckLen || 0;
+  if (long) g.warp = (x, y) => [x, y + long];
   const neck = [[-n, .7, -.1], [-n, 1.45, -.1], [-n - .25, 1.75, -.1], [0, 2.4, 0], [n + .25, 1.75, -.1], [n, 1.45, -.1], [n, .7, -.1]];
   g.fill(neck, o.skin); g.clip(neck, () => { g.fill([[-1, .6, 0], [-n, 1.32, 0], [-.1, len + .28, 0], [.1, 1.95, 0], [.25, 2.5, 0], [1.4, 2.4, 0], [1.2, .6, 0]], o.sh); if (topLit) g.fill([[-1.4, .6, 0], [1.4, .6, 0], [1.4, 2.4, 0], [-1.4, 2.4, 0]], o.sh); }); g.line(neck, o.ink, W, true);
   g.brush([[-.16, len + .3, .1], [-.12, 1.75, .1], [-.05, 1.9, .1]], o.ink, .025);
@@ -426,45 +420,24 @@ function clothSh(col, L, st, ctx) { const sh = mix(mul(col, L.shade), L.dark, st
 function underLamp(g, len, col) {
   for (const d of [-1, 1]) g.fill([[1.2, -.7, 0], [.9, -.4, .05], [.86, 0, .1], [.83, .3, .12], [.74, .62, .2], [.58, .92, .28], [.3, 1.12, .34], [0, 1.22, .4], [0, len + .2, .2], [1.2, len + .2, 0]].map(([x, y, z]) => [x * d, y, z]), col);
 }
-// ---------- arms and hands, on the table in front ----------
-// Drawn in the same measurements as the body, so the two sheets line up.
-// pose.hands moves them: [[out, down], [out, down]], left hand on the screen first, and the forearm follows.
-// pose.drum lifts the fingertips one after another.
+// ---------- sleeve and cuff colours, for the arms in solid.js ----------
 const SLEEVE = { bigshot: ['#c79a62', '#fff3df'], careful: ['#5d6e67', '#e8dcc8'], drunk: ['#3f5c8a', '#fff3df'], mentor: ['#3a2b55', '#fff3df'], dealer: ['#ece6da', '#fff3df'], collector: ['#26313a', '#e9e6df'], coats: ['#b8586f', '#f3e7d2'], cook: ['#e9e2d4', '#cfc4b2'], allin: ['#2a2436', '#e0a53c'] };
-function arms(ctx, who, cx, cy, s, pose, light) {
-  const L = Object.assign({}, NIGHT, light), st = L.style || STYLE, k = { ...CAST[who], ...(st.cast && st.cast[who]) }, P = { ...REST, ...pose }, topLit = st.light === 'top';
-  const g = new Pen(ctx, cx - P.yaw * .1 * s, cy, s, { yaw: P.yaw * .25, st }), W = .024 * st.ink, sw = shoulders(who, k), big = k.hand || 1, c = ctx;
-  if (k.tension) g.k6 = k.tension;
-  const [col, cuff] = k.sleeve || SLEEVE[who], sleeveSh = clothSh(col, L, st, ctx), skin = mix(mul(k.skin, L.key), k.skin, .55), F = st.face, skSh = mix(mul(k.skin, F.shade), L.dark, F.deep), ink = mix(skSh, L.dark, st.inkMix ?? .72), clothInk = mix(sleeveSh, L.dark, st.inkMix ?? .75);
-  const turn = P.turn || 0, sit = turn ? turned(turn, sw) : null;
-  c.save(); c.lineJoin = c.lineCap = 'round';
-  for (const d of turn > 0 ? [1, -1] : [-1, 1]) { // the near arm last, over the other
-    const [hx, hy] = P.hands?.[d < 0 ? 0 : 1] || [0, 0], lift = i => (P.drum?.[d < 0 ? 0 : 1] || 0) && Math.max(0, Math.sin(P.drum[d < 0 ? 0 : 1] + i * .9)) * .09;
-    // The shoulder stays put and the hand moves. At the end of the table, forward is mostly across the screen, not down it.
-    const across = Math.sign(turn), near = across * d < 0, side = Math.min(1, Math.abs(turn) / .58), mx = lerp(hx * d, across * ((near ? 1.05 : .5) + hy * .75) + hx * d * .4, side), my = lerp(hy, (near ? .1 : -.12) + hy * .3, side);
-    g.warp = sit || mx || my ? (x, y) => { const w = clamp((sw + .1 - x * d) / (sw - .9), 0, 1) * clamp((y - 2.4) / .8, 0, 1), [a, b] = sit ? sit(x, y) : [x, y]; return [a + mx * w, b + my * w]; } : null;
-    const far = d > 0 && !topLit, m = pts => pts.map(([x, y]) => [x * d, y, .1]);
-    const sleeve = m([[sw - .42, 1.98], [sw - .1, 1.99], [sw + .13, 2.28], [sw + .3, 2.9], [sw + .34, 3.45], [sw + .14, 3.82], [sw - .4, 3.97], [1.1, 3.95], [.94, 3.9], [.94, 3.9], [.98, 3.42], [.98, 3.42], [sw - .6, 3.34], [sw - .34, 3.02], [sw - .3, 2.5]]);
-    g.fill(sleeve, far ? sleeveSh : col);
-    if (!far) g.clip(sleeve, () => g.shade(m([[sw + .6, 3.05], [sw + .05, 3.45], [sw - .4, 3.68], [1.2, 3.72], [.8, 3.7], [.8, 4.3], [sw + .6, 4.3]]), col, sleeveSh, 0, -.1));
-    g.brush(m([[sw - .2, 3.1], [sw - .05, 3.3], [sw - .02, 3.5]]), clothInk, .035); g.brush(m([[sw - .34, 3.3], [sw - .2, 3.42], [sw - .16, 3.58]]), clothInk, .03);
-    if (W) { const edge = m([[sw - .26, 1.96], [sw - .1, 1.99], [sw + .13, 2.28], [sw + .3, 2.9], [sw + .34, 3.45], [sw + .14, 3.82], [sw - .4, 3.97], [1.1, 3.95], [.94, 3.9]]), t = st.swell ? 1.5 : 1.1; g.line(edge, clothInk, W * t); g.line(m([[.98, 3.42], [sw - .6, 3.34], [sw - .34, 3.02], [sw - .3, 2.55]]), clothInk, W); }
-    else g.brush(m([[sw - .6, 3.34], [sw - .36, 3.04], [sw - .3, 2.5]]), sleeveSh, .06);
-    const h = pts => pts.map(([x, y]) => [((x - .9) * big + .9) * d, (y - 3.66) * big + 3.66, .1]);
-    g.both(h([[1.0, 3.38], [.84, 3.41], [.81, 3.66], [.83, 3.92], [1.0, 3.96], [1.03, 3.66]]), far ? clothSh(cuff, L, st, ctx) : cuff, clothInk, W);
-    // fingers first, the far one to the near one, then the back of the hand over them
-    const sk = far ? skSh : skin, dark = mix(skSh, L.dark, .25), finger = (a, b, e, w) => { const up = [], dn = []; for (const [t, q] of [[0, 1], [.45, 1.04], [.8, .92], [1, .55]]) { const u = 1 - t, x = u * u * a[0] + 2 * u * t * b[0] + t * t * e[0], y = u * u * a[1] + 2 * u * t * b[1] + t * t * e[1]; up.push([x, y - w * q / 2]); dn.unshift([x, y + w * q / 2]); } g.both(h([...up, ...dn]), sk, ink, W * .85); };
-    finger([.66, 3.5], [.44, 3.4], [.27, 3.49 - lift(0)], .15);
-    finger([.62, 3.56], [.34, 3.46], [.13, 3.64 - lift(1)], .15); finger([.6, 3.65], [.3, 3.55], [.05, 3.75 - lift(2)], .155); finger([.6, 3.74], [.32, 3.67], [.09, 3.85 - lift(3)], .15); finger([.62, 3.82], [.42, 3.8], [.24, 3.92 - lift(4)], .13);
-    const back = h([[.86, 3.45], [.7, 3.4], [.54, 3.45], [.47, 3.56], [.46, 3.7], [.5, 3.84], [.62, 3.91], [.86, 3.9]]);
-    g.fill(back, sk); if (!far) g.clip(back, () => g.shade(h([[1, 3.78], [.7, 3.78], [.4, 3.84], [.4, 4.1], [1, 4.1]]), skin, skSh, 0, -.07));
-    if (W) { g.line(h([[.84, 3.44], [.7, 3.4], [.56, 3.44]]), ink, W); g.line(h([[.53, 3.88], [.64, 3.915], [.84, 3.9]]), ink, W * 1.3); }
-    for (const y of [3.56, 3.66, 3.76]) g.brush(h([[.52, y - .02], [.47, y + .02], [.51, y + .05]]), W ? ink : dark, .022);
-    if (who === 'bigshot' && d > 0) { g.both(h([[.36, 3.54], [.43, 3.54], [.44, 3.68], [.37, 3.69]]), '#ffcf5a', '#5a3d08', W * .7); }
-    if (who === 'careful') for (const [x, y] of [[.16, 3.62], [.09, 3.74], [.13, 3.84], [.27, 3.915]]) g.fill(h([[x + .04, y - .035], [x - .04, y - .005], [x - .045, y + .03], [x + .03, y + .035]]), '#b8434f');
-    if (st.rim ?? 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.beginPath(); g.trace(topLit ? m([[sw - .6, 3.36], [1.3, 3.41], [1.02, 3.43]]) : m([[sw + .06, 2.26], [sw + .23, 2.9], [sw + .27, 3.4]])); c.strokeStyle = topLit || d > 0 ? L.rim : L.rim2; c.globalAlpha = .7; c.lineWidth = (d > 0 ? .055 : .035) * s * (st.rim ?? 1); c.stroke(); c.restore(); }
-  }
+// Only what's on the face, on plain skin, for wrapping around a solid head.
+function features(ctx, who, cx, cy, s, pose, light, more) {
+  const k = { ...CAST[who] }, L = Object.assign({}, NIGHT, light), P = Object.assign({}, REST, pose, { yaw: 0, pitch: 0, roll: 0 }), st = L.style; P.st = st;
+  const g = new Pen(ctx, cx, cy, s, P), c = ctx, F = st.face, skin = k.skin, sh = mix(mul(k.skin, F.shade), L.dark, F.deep), ink = mix(sh, L.dark, st.inkMix ?? .72), soft = v => mix(skin, sh, v);
+  g.p = (x, y) => [cx + x * s, cy + y * s];
+  c.save(); c.lineJoin = c.lineCap = 'round'; c.fillStyle = skin; c.fillRect(0, 0, c.canvas.width, c.canvas.height); k.lip = mix(k.lip, soft(.45), F.lip);
+  const f = P.flush + (who === 'drunk' ? .22 : 0); c.globalAlpha = clamp(f, 0, .8) * .6; if (f) for (const d of [-1, 1]) g.fill([[.72 * d, .2], [.5 * d, .12], [.3 * d, .28], [.44 * d, .5], [.7 * d, .44]], k.blush); c.globalAlpha = 1;
+  for (const d of [-1, 1]) g.fill([[.13 * d, -.3], [.36 * d, -.34], [.62 * d, -.26], [.6 * d, -.12], [.36 * d, -.2], [.17 * d, -.02]], soft(F.socket));
+  const hairSh = mix(mul(k.hair, L.shade), L.dark, .35);
+  if (k.beard) { c.fillStyle = k.hair; beard(g, k, k.len, k.hair, hairSh); g.fill([[-2, .5], [-.86, .3], [-.8, .9], [0, 1.2], [.8, .9], [.86, .3], [2, .5], [2, 2], [-2, 2]], k.hair); mouthPatch(g, k); }
+  if (k.goatee) g.fill([[-.27, .82], [0, .9], [.27, .82], [.24, 1.1], [0, k.len + .1], [-.24, 1.1]], '#cfd4de');
+  if (k.old) for (const d of [-1, 1]) g.brush([[.24 * d, .4], [.36 * d, .56], [.37 * d, .72]], mix(ink, sh, .4), .025);
+  mouth(g, { ...k, bigMoustache: false }, P, { skin, sh, ink, hairSh }); eyes(g, { ...k, glasses: null, shades: null }, P, { skin, sh, ink, hair: k.hair, hairSh, L, W: .024, s, who }); more?.(g);
+  if (k.shades) for (const d of [-1, 1]) { const o = []; for (let i = 0; i < 16; i++) o.push([.37 * d + Math.cos(i / 8 * Math.PI) * .25, -.08 + Math.sin(i / 8 * Math.PI) * .22]); c.globalAlpha = .45; g.fill(o, k.shades); c.globalAlpha = 1; }
   c.restore();
 }
-root.People = { person, arms, shoulders, Pen, CAST, REST, NIGHT, mix, mul, lerp, clamp, sym };
+const mouthPatch = (g, k) => g.fill([[-.33, .7], [0, .635], [.33, .7], [.27, .86], [0, .9], [-.27, .86]], mix(k.skin, k.hair, .12));
+root.People = { features, SLEEVE, person, shoulders, Pen, CAST, REST, NIGHT, mix, mul, lerp, clamp, sym };
 })(self);
