@@ -23,7 +23,7 @@ P.CAST.cleaner = {
   },
 };
 // Thirty years behind the table: green visor, half-moon frames, bow tie and vest.
-P.CAST.dealer = {
+P.CAST.retired = {
   name: 'The retired dealer', skin: '#e3b592', blush: '#c97a62', hair: '#b9b4bb', eye: '#5c6f6a', lidRest: .28, eyeW: .19, browW: .1, noseW: 1.18, jaw: .78, chin: .36, len: 1.34, neck: .46, lip: '#a8675a', old: true, moustache: true, glasses: '#c9a25b',
   hairBack: [[-.96, .1, -.3], [-1.08, -.5, -.3], [-.7, -1.2, -.2], [0, -1.36, -.1], [.7, -1.2, -.2], [1.08, -.5, -.3], [.96, .1, -.3], [.7, .2, -.5], [-.7, .2, -.5]],
   hairFront: mirror([[0, -1.36, .15], [-.5, -1.28, .15], [-.92, -.96, .1], [-1.03, -.4, .05], [-.92, .08, .02], [-.92, .08, .02], [-.84, -.4, .2], [-.7, -.84, .32], [0, -1.02, .46]]), strands: [],
