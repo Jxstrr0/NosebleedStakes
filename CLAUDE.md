@@ -72,9 +72,11 @@ tests and the pretend players after any change to `players.js`.
 | `crowd.js` | One night at a full table, how each table plays (`TABLES`), and who loses their temper |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
 | `starters.js`, `starters-drawn.js` | Who you can be: how each changes the game, when you meet them, and their pictures |
+| `daily.js`, `daily-table.js` | The daily table: 12 hands, one try, the same people and cards for everyone, changing at midnight in Saskatoon. It stands in for the career while you're there and never touches it. **A day's deal must never change once it's live:** new tables start with a new line in `WEEKS`, and a test holds the cards still. Retuning people or a table's mood changes how that day's people act, so merge that late in the day if you can. `game.js` asks it the same things it asks a `Career`; a new thing asked of `career` at the table needs an answer in `Daily` too. `?daily` opens it. `node sim/daily.js` |
 | `side.js`, `blackjack.js` | The side games on your way out: baccarat and the blackjack rules, which room has which, and the limits that keep them from beating poker as a way up |
 | `side-table.js` | The side games on screen |
 | `goals.js` | A small goal each night, what it pays, and which tables each one suits |
+| `nights.js` | Special nights: when they come and how each changes a table's rules. `node sim/nights.js 300 raid` checks one is still good poker (about 2 minutes); written up in `docs/special-nights.md` |
 | `finals.js`, `story.js` | The top of the career: the three final tables, what reputation shows, and the words of the short scenes |
 | `shelf.js` | The trophy shelf in the lobby: one trophy for every table (a new table needs one, and a test checks), and your three best hands. Trophies are read from `career.beaten`, never saved |
 | `penthouse.js` | The nosebleeds scenery, the camera and the guard, for `room.js` |

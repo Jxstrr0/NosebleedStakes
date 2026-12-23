@@ -234,7 +234,7 @@ test('odds against several people', () => {
 });
 
 test('win with less in than the antes and nobody’s chips disappear', () => {
-  const g = deal({ stacks: [2, 159, 466, 173], dealer: 2, deck: shuffled(randomFrom(1)), house: { small: 8, big: 16, ante: 4, limit: 320 } });
-  while (!g.over) play(g, { type: 'fold' });
+  const g = R.deal({ stacks: [2, 159, 466, 173], dealer: 2, deck: R.shuffled(R.randomFrom(1)), house: { small: 8, big: 16, ante: 4, limit: 320 } });
+  while (!g.over) R.play(g, { type: 'fold' });
   assert.deepEqual(g.stacks, [8, 157, 464, 171]);
 });

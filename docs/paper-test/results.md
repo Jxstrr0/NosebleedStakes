@@ -189,3 +189,23 @@ after. The pretend players don't try for the goals, so "done" is how often good 
 Getting up once the goal is done is slower than staying, so the goal is never the best plan by itself. At $160 in the high-limit room, an
 average player reached the top by night 35 (94%), so it pays $80. One idea was dropped, "beat two people at once": bad players did it
 more often than good ones.
+
+## The daily table (23 December 2026)
+
+12 hands, 400 days of each of the seven tables, everyone playing the same cards (`node sim/daily.js`). A good player who learns the
+faces leaves with more than someone waiting for cards on 54 to 67% of days, more than a loose player on 54 to 72%, and more than
+someone shoving every hand on 62 to 67%. On average the good player is up $14 to $42, waiting is between $8 down and $12 up, and
+shoving loses at every table and goes broke on 19 to 46% of days. So playing well wins most days, and luck still gets its say.
+
+## Special nights (23 December 2026)
+
+`node sim/nights.js 300`: big blinds a night, 300 nights each, give or take 5.7. The middle of the seven ordinary tables, with the lowest and highest.
+
+| Night | Waiting for cards | Outplaying people | Reading faces too | All in every hand |
+| --- | --- | --- | --- | --- |
+| Ordinary | -3.2 (-8.6 to +1.7) | +18.7 (+12.8 to +26.5) | +24.3 (+13.2 to +31.7) | -8.4 |
+| The police are coming | +0.2 (-7.0 to +3.7) | +9.3 (+4.8 to +14.0) | +14.6 (+11.3 to +19.7) | -5.4 |
+| Tournament | -3.8 (-11.8 to +9.5) | +17.7 (+5.0 to +31.9) | +26.3 (+8.0 to +39.9) | -16.4 |
+
+A raid lasts about 17 hands instead of 34, so hand for hand it pays about the same or better. With the usual ante it paid only half as much and
+nobody would have picked it. In a tournament, someone who outplays people comes first 29 to 51% of the time.

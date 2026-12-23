@@ -130,7 +130,8 @@ dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; paddin
 .clip .in { padding: 26px 14px 14px; gap: 10px; border: 2px solid var(--night); } .clip .in::before { display: none; }
 .bank { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: var(--hand); font-size: 32px; } .bank strong { font-weight: 400; font-size: 36px; color: var(--pen); }
 .rooms { display: grid; } .rooms .room { min-height: 56px; border: 0; border-bottom: 2px solid var(--line); background: none; padding: 8px 6px 7px; } .rooms .room[aria-pressed=true] { background: var(--slip); }
-.chips { display: flex; gap: 8px; } .chips .chip { flex: 1; } .chips .icon { flex: none; } .chip small { font-size: 15px; font-weight: 500; color: var(--soft); }
+.chips { display: flex; gap: 8px; } .chips .chip { flex: 1; } .chips .icon { flex: none; } .chips { flex-wrap: wrap; } .chips .daily { flex: 1 0 100%; padding: 6px 12px; background: var(--tape); color: var(--black); font: var(--hand); font-size: 28px; white-space: normal; } .chips .daily small { display: block; margin-top: 2px; font: 500 16px/1.2 'Barlow Semi Condensed', sans-serif; color: inherit; }
+#sent textarea { width: 100%; margin-top: 6px; font: inherit; user-select: text; -webkit-user-select: text; } .chip small { font-size: 15px; font-weight: 500; color: var(--soft); }
 
 /* phones: the table's name goes, so the buttons keep their room */
 @media (max-width: 480px) { #where { visibility: hidden; height: 0; } }
