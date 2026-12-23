@@ -28,3 +28,21 @@ It unlocks for good on a phone once any ending has been reached, including one f
 | `nosebleeds-career` | The career you're playing, ordinary or harder. `twist` and `kept` are new |
 | `nosebleeds-career-waiting` | The other one |
 | `nosebleeds-career-top` | That you've reached an ending, and which twists you've finished |
+
+## The career test (23 December 2026)
+
+`node sim/career.js 24 60 good,good+bus`: 24 careers each, up to 60 nights, the night cleaner. With so few, a gap under about 20 points means little.
+
+| Good player | Nosebleeds by | Reaches an ending in 60 nights | Middle career's ending |
+| --- | --- | --- | --- |
+| Ordinary career | night 21 | 92% | night 38 |
+| Everyone holds a grudge | night 24 | 92% | night 33 |
+| Empty pockets | night 25 | 92% | night 43 |
+| They've been practising | night 32 | 79% | night 50 |
+| The last bus | night 34 | 67% | night 47 |
+
+- **The other characters** (16 careers each) got a good player to an ending in 75% to 100% of careers in every twist.
+- **Average players** reached an ending 38% of the time with Empty pockets and 44% with grudges.
+- **No shortcut at the last bus.** Waiting for cards never reached the nosebleeds (0 of 16). Shoving every hand got there 31% of the time and won 13%, against 67% for playing well.
+- **Grudges and Empty pockets are hardly harder for pretend players.** They don't go in with habits to unlearn, so what those two ask of a person can't be measured here.
+- **The first last bus** was 15 hands at the usual stakes. It was slow, not hard: tables were beaten 1% of the time and only 33% reached an ending. Doubling the stakes fixed that.
