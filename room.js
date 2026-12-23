@@ -263,11 +263,11 @@ export function openRoom(canvas) {
   const dealer = seat => { button.visible = true; const [x, z] = SEATS[seat].button; move(button, { p: [x, .016, z] }, .4, 0, .1); };
 
   // ---------- the people ----------
-  const W = S * 6.6, H = S * 6.2, CY = S * 2.05, ARM = [0, 4.4, 5.6, 4.4], ARMTOP = 1.65, // the arms only need the bottom of the picture, and room below it to reach
+  const WIDE = 5.5, W = S * WIDE, H = S * 6.2, CY = S * 2.05, ARM = [0, 4.4, 5.6, 4.4], ARMTOP = 1.65, // the arms only need the bottom of the picture, and room below it to reach
     sitters = [null], v = new THREE.Vector3();
   function sheet(H, rows = 1) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, rows), flat('#ffffff', { map: t, transparent: true, alphaTest: .02, depthWrite: false })); m.pen = c.getContext('2d'); scene.add(m); return m;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, rows), flat('#ffffff', { map: t, transparent: true, alphaTest: .02, depthWrite: false })); m.pen = c.getContext('2d', { willReadFrequently: true }); scene.add(m); return m; // kept in ordinary memory: iPhones otherwise copy every new drawing off the graphics chip and back again
   }
   // A hand that reaches forward is drawn below the edge of the table. This leaves it where it is on the screen but
   // gives it the depth of the felt under it, so the table doesn't hide it and chips in front still do.
@@ -276,7 +276,7 @@ export function openRoom(canvas) {
   [2, 1, 3].forEach((seat, n) => { // back to front
     const s = SEATS[seat], body = sheet(H), arms = onFelt(sheet(ARM[seat] * S, 24)); body.renderOrder = -10 + n * 3; arms.renderOrder = body.renderOrder + 1;
     const under = seat === 2 ? [] : [-1, 1].map(d => { const m = add(new THREE.CircleGeometry(.5, 40), flat(P.under), s.x + .56 * d, .008, s.z + .16, { rx: -Math.PI / 2 }); m.scale.set(1.15, .34, 1); m.renderOrder = body.renderOrder - 1; return m; });
-    body.scale.set(6.6 * s.half, 6.2 * s.half, 1); body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z);
+    body.scale.set(WIDE * s.half, 6.2 * s.half, 1); body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z);
     sitters[seat] = { seat: s, body, arms, under, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, act: null, fidget: 6 + n * 5 };
     for (const m of [body, arms, ...under]) m.visible = false;
   });
@@ -287,7 +287,7 @@ export function openRoom(canvas) {
   // Out of money: they push back from the light and are gone. Nobody waits for them.
   function leave(i) { const p = sitters[i]; if (!p.who) return; if (calm) return seat(i, null); p.left = clock; }
   function going(p, i) { const t = Math.min(1, (clock - p.left) / .9), s = p.seat; for (const m of [p.body, p.arms]) m.material.opacity = 1 - t * t; for (const m of p.under) m.visible = false; p.body.position.z = s.z - t * .5; p.dim = 1; if (t === 1) seat(i, null); }
-  function drawArms(p, hands, drum) { p.arms.pen.clearRect(0, 0, W, H * 2); People.arms(p.arms.pen, p.who, W / 2, -ARMTOP * S, S, { ...People.REST, hands, drum }, LAMP); p.arms.material.map.needsUpdate = true; }
+  function drawArms(p, hands, drum) { p.arms.pen.clearRect(0, 0, W, H * 2); People.arms(p.arms.pen, p.who, W / 2, -ARMTOP * S, S, { ...People.REST, hands, drum }, LAMP); p.arms.material.map.needsUpdate = true; drawings++; }
 
   // ---------- hands ----------
   // Each is a list of [seconds, near hand, far hand]. A hand is [out, down] from where it rests; near is the one beside
@@ -302,15 +302,16 @@ export function openRoom(canvas) {
     settle: [[0, REST, REST], [.5, [.12, .1], REST], [1.6, [.12, .1], REST], [2.2, REST, REST]],
     drum: [[0, REST, REST], [1.5, REST, REST]],
   };
-  const BIG = { bet: 1, shove: 1, rake: 1 };
+  const BIG = { bet: 1, shove: 1, rake: 1 }, IDLE = { settle: 1, drum: 1 };
   function gesture(i, name, wait = 0) { const p = sitters[i]; if (!p?.who || calm) return; if (p.act && name === 'peek') return; p.act = { keys: GESTURES[name], start: clock + wait, name, drawn: -1 }; if (name === 'knock') for (const s of [.19, .35]) after(wait + s, () => hear('knock', .7)); }
   // Hands are redrawn 30 times a second at most, and only one person's in each picture: whoever has waited longest.
   function moveHands() {
     const p = sitters.filter(p => p?.who && p.act && clock >= p.act.start).sort((a, b) => a.act.drawn - b.act.drawn)[0]; if (!p) return; const i = sitters.indexOf(p), a = p.act, t = clock - a.start, end = a.keys.at(-1)[0];
     p.arms.material.depthTest = !(BIG[a.name] && t > .1 && t < end - .12); // a hand on the chips goes over them, not behind
-    if (t >= end) { p.act = null; return drawArms(p); } if (real - a.drawn < .03) return; a.drawn = real;
+    if (t >= end) { p.act = null; return drawArms(p); } if (real - a.drawn < (IDLE[a.name] ? .06 : .03)) return; a.drawn = real;
     const n = a.keys.findIndex(k => k[0] > t), [t0, a0, b0] = a.keys[n - 1], [t1, a1, b1] = a.keys[n], k = EASE.soft((t - t0) / (t1 - t0)), long = i === 2 ? 1.8 : 1, at = (u, v) => u.map((x, j) => (x + (v[j] - x) * k) * long), near = at(a0, a1), far = at(b0, b1), left = i === 1;
-    const tap = a.name === 'drum' ? t * 15 + .01 : 0; drawArms(p, left ? [near, far] : [far, near], left ? [tap, 0] : [0, tap]);
+    const tap = a.name === 'drum' ? t * 15 + .01 : 0; const pose = `${near} ${far} ${tap}`; if (pose === a.pose) return; a.pose = pose; // a hand holding still needs no new drawing
+    drawArms(p, left ? [near, far] : [far, near], left ? [tap, 0] : [0, tap]);
   }
   // Eyes follow the hand: to whoever is up, or down to a new card. It's small, it's the same for everyone, and it never
   // happens to the person who's acting, so it can't be mistaken for a look.
@@ -334,20 +335,24 @@ export function openRoom(canvas) {
       if (real > p.blink) { target.lid = 1; if (real > p.blink + .14) p.blink = real + 2 + Math.random() * 3; }
     }
     const q = 1 - Math.exp(-dt * 13); for (const k in target) p.pose[k] += (target[k] - p.pose[k]) * q;
-    p.due = real - p.drawn - (on || real > p.blink - .05 ? .033 : .12); p.frozen = frozen; // over 0: time for a new drawing
+    // Over 0: time for a new drawing. Often while the face is really changing, 3 times a second for breathing and swaying,
+    // which move less than a dot in that time. New drawings are the hottest thing the phone does here.
+    const changing = on || real > p.blink - .05 || !p.last || Object.keys(p.pose).some(k => Math.abs(p.pose[k] - p.last[k]) > .03);
+    p.due = real - p.drawn - (changing ? .033 : .35); p.frozen = frozen;
     p.shade += (p.dim - p.shade) * (1 - Math.exp(-dt * 6)); const k = 1 - p.shade * .55; p.body.material.color.setScalar(k); p.arms.material.color.setScalar(k);
     // The arms sheet slides along the line of sight, so it still lines up with the body.
     const at = p.body.position, near = 1 - .62 / eye.distanceTo(at); v.copy(at); v.y -= (ARMTOP + ARM[i] / 2 - 1.05) * p.seat.half; v.sub(camera.position).multiplyScalar(near).add(camera.position); v.x -= (p.pose.yaw * .1) * p.seat.half * near;
-    p.arms.position.copy(v); p.arms.scale.set(6.6 * p.seat.half * near, ARM[i] * p.seat.half * near, 1);
+    p.arms.position.copy(v); p.arms.scale.set(WIDE * p.seat.half * near, ARM[i] * p.seat.half * near, 1);
   }
 
   // Whoever is showing something is redrawn often, the others less. Only the person who has waited longest is redrawn
   // in one picture (two when pictures come slowly), because three at once makes the phone stumble.
+  let drawings = 0;
   function repaint(dt) {
     const waiting = sitters.filter(p => p?.who && p.due > 0).sort((a, b) => b.due - a.due).slice(0, dt > .025 ? 2 : 1);
     for (const p of waiting) {
       const still = p.drawn >= 0 && calm && Object.keys(p.pose).every(k => Math.abs(p.pose[k] - p.last[k]) < .002); p.drawn = real; if (still) continue; // with reduced motion a resting person doesn't change
-      const c = p.body.pen; c.clearRect(0, 0, W, H); People.person(c, p.who, W / 2, CY, S, p.pose, LAMP, p.frozen || calm ? 0 : real); p.body.material.map.needsUpdate = true; p.last = { ...p.pose };
+      const c = p.body.pen; c.clearRect(0, 0, W, H); People.person(c, p.who, W / 2, CY, S, p.pose, LAMP, p.frozen || calm ? 0 : real); p.body.material.map.needsUpdate = true; p.last = { ...p.pose }; drawings++;
     }
   }
 
@@ -401,8 +406,8 @@ export function openRoom(canvas) {
     set lean(x) { leanTo = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
     get moving() { return moves.length > 0 || later.length > 0; },
     // Is anything sliding, or are you leaning or looking up? Then every picture counts.
-    get busy() { return moves.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming; },
-    get acting() { return sitters.some(p => p?.who && (p.act || real < p.until || real > p.blink - .05)); },
+    get busy() { return moves.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming || sitters.some(p => p?.left); },
+    get acting() { return sitters.some(p => p?.who && (p.act && !IDLE[p.act.name] || real < p.until || real > p.blink - .05)); }, get drawings() { return drawings; },
     get lost() { return lost; }, get sharp() { return sharp; }, set sharp(x) { sharp = x; size(); }, info: renderer.info,
   };
 }

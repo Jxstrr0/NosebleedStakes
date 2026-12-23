@@ -33,7 +33,7 @@ const still = async () => { for (let i = 0; i < 40 && room.moving; i++) await wa
 
 // ---------- words over the table ----------
 const tags = [null, 1, 2, 3].map(i => { if (!i) return null; const el = document.createElement('div'); el.className = 'tag'; el.hidden = true; $('tags').append(el); return el; }), did = ['', '', '', ''], backs = ['', '', '', ''];
-const put = (el, [x, y]) => { el.style.left = `${x}px`; el.style.top = `${y}px`; };
+const put = (el, [x, y]) => { if (Math.abs(el.x - x) < .4 && Math.abs(el.y - y) < .4) return; el.x = x; el.y = y; el.style.left = `${x}px`; el.style.top = `${y}px`; }; // a shift too small to see isn't worth laying the page out again
 let potWide = 0; new ResizeObserver(() => { potWide = $('pot').offsetWidth; }).observe($('pot')); // measured only when it changes: asking every picture is slow
 function pin() { // keep the words where the people are
   tags.forEach((el, i) => { if (el && !el.hidden) put(el, room.chest(i)); });
@@ -264,26 +264,28 @@ try { room = openRoom($('room')); } catch (e) { story('This phone couldn’t sta
 let nth = 0; room.onhear = (what, loud) => play({ deal: nth++ % 2 ? 'deal2' : 'deal', turn: 'flip' }[what] || what, 0, loud); // cards and knuckles are heard when they land, even in slow motion
 let drag = null, held = null; const el = $('table');
 const pushed = e => Math.max(0, Math.min(1, (held.y - e.clientY) / 130));
-el.addEventListener('pointerdown', e => { const b = $('room').getBoundingClientRect(); if (night?.g?.turn === 0 && !night.g.over && quick && room.overMine(e.clientX - b.left, e.clientY - b.top)) held = { x: e.clientX, y: e.clientY }; else drag = e.clientX; });
-addEventListener('pointermove', e => { if (held) return room.hold(pushed(e), (e.clientX - held.x) / 200); if (drag !== null) room.lean = Math.max(-1, Math.min(1, (drag - e.clientX) / (innerWidth * .4))); });
+const letGo = () => { if (held) { held = null; room.hold(null); } drag = null; room.lean = 0; }; // a second finger isn't leaning: two would pull the view back and forth
+el.addEventListener('pointerdown', e => { if (!e.isPrimary) return letGo(); const b = $('room').getBoundingClientRect(); if (night?.g?.turn === 0 && !night.g.over && quick && room.overMine(e.clientX - b.left, e.clientY - b.top)) held = { x: e.clientX, y: e.clientY }; else drag = e.clientX; });
+addEventListener('pointermove', e => { if (!e.isPrimary) return; if (held) return room.hold(pushed(e), (e.clientX - held.x) / 200); if (drag !== null) room.lean = Math.max(-1, Math.min(1, (drag - e.clientX) / (innerWidth * .4))); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (held) { const far = n === 'pointerup' && pushed(e) > .5; held = null; if (!far || !quick?.('fold')) room.hold(null); } drag = null; room.lean = 0; });
-// How often to draw: every picture while something moves, half of them while people sit, and a few a second
-// behind a card you're reading. Fewer pictures keep the phone cool.
+// How often to draw: 60 pictures a second while something moves, 30 while a face or hand does something, 15 while people
+// sit and you think, and 10 behind a card you're reading. Newer iPhones offer 120, which is only heat in a card game.
+// The numbers are thousandths of a second between pictures, a little under so a picture is never missed.
 let last = 0;
-const pace = () => room.busy ? 12 : room.acting || !$('card').open ? 30 : 80;
+const pace = () => room.busy ? 15 : room.acting ? 31 : $('card').open ? 98 : 64;
 function frame(now) {
   requestAnimationFrame(frame); const gap = now - last; if (document.hidden || room.lost || gap < pace()) return;
-  last = now; const moving = room.busy; room.step(Math.min(.05, gap / 1000), now / 1000); const t = performance.now(); room.draw(); if (night) pin(); else side.pin(); if (moving) keepUp(gap); if (speed) speed(gap, moving, t);
+  last = now; const moving = room.busy, t = performance.now(); room.step(Math.min(.1, gap / 1000), now / 1000); room.draw(); if (night) pin(); else side.pin(); if (moving) keepUp(gap); if (speed) speed(now, gap, t);
 }
 // Hold the table (or the lamp) with two fingers for a second to see how fast it's running. Again to hide it.
 let speed = null, hold = 0;
 function showSpeed() {
   if (speed) { speed.box.remove(); speed = null; return; }
-  const box = document.createElement('p'), moves = [], work = []; box.id = 'speed'; $('table').append(box); let shown = 0;
-  speed = (gap, moving, began) => {
-    if (moving && gap < 250) { moves.push(gap); if (moves.length > 180) moves.shift(); } work.push(performance.now() - began); if (work.length > 60) work.shift();
-    if (performance.now() - shown < 500) return; shown = performance.now(); const avg = l => l.reduce((a, b) => a + b, 0) / l.length;
-    box.textContent = `${moves.length ? `Moving: ${Math.round(1000 / avg(moves))} pictures a second, longest wait ${Math.round(Math.max(...moves))} ms. ` : 'Nothing has moved yet. '}Drawing: ${avg(work).toFixed(1)} ms. Sharpness ${room.sharp}. Screen ${innerWidth} × ${innerHeight}.`;
+  const box = document.createElement('p'), shown = []; box.id = 'speed'; $('table').append(box); let next = 0;
+  speed = (now, gap, began) => { // looks back over the last two seconds
+    shown.push({ now, gap, work: performance.now() - began, drawings: room.drawings }); while (now - shown[0].now > 2000) shown.shift();
+    if (now < next || shown.length < 3) return; next = now + 500; const time = (now - shown[0].now) / 1000, work = shown.slice(1).reduce((sum, f) => sum + f.work, 0);
+    box.textContent = `${room.busy ? 'Moving' : 'Resting'}: ${Math.round((shown.length - 1) / time)} pictures a second, longest wait ${Math.round(Math.max(...shown.map(f => f.gap)))} ms. Busy ${Math.round(work / time / 10)}% of the time. People redrawn ${Math.round((room.drawings - shown[0].drawings) / time)} times a second. Sharpness ${room.sharp}. Screen ${innerWidth} × ${innerHeight}.`;
   };
   speed.box = box;
 }
