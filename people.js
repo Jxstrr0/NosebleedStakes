@@ -373,6 +373,8 @@ function underLamp(g, len, skin, sh) {
 }
 // ---------- arms and hands, on the table in front ----------
 // Drawn in the same measurements as the body, so the two sheets line up.
+// pose.hands moves them: [[out, down], [out, down]], left hand on the screen first, and the forearm follows.
+// pose.drum lifts the fingertips one after another.
 const SLEEVE = { bigshot: ['#c79a62', '#fff3df'], careful: ['#5d6e67', '#e8dcc8'], drunk: ['#3f5c8a', '#fff3df'], mentor: ['#3a2b55', '#fff3df'] };
 function arms(ctx, who, cx, cy, s, pose, light) {
   const L = Object.assign({}, NIGHT, light), st = L.style || STYLE, k = { ...CAST[who], ...(st.cast && st.cast[who]) }, P = { ...REST, ...pose }, topLit = st.light === 'top';
@@ -381,6 +383,8 @@ function arms(ctx, who, cx, cy, s, pose, light) {
   const [col, cuff] = SLEEVE[who], sleeveSh = clothSh(col, L, st, ctx), skin = mix(mul(k.skin, L.key), k.skin, .55), skSh = mix(mul(k.skin, L.shade), L.dark, st.deep || 0), ink = mix(skSh, L.dark, st.inkMix ?? .72), clothInk = mix(sleeveSh, L.dark, st.inkMix ?? .75);
   c.save(); c.lineJoin = c.lineCap = 'round';
   for (const d of [-1, 1]) {
+    const [hx, hy] = P.hands?.[d < 0 ? 0 : 1] || [0, 0], lift = i => (P.drum?.[d < 0 ? 0 : 1] || 0) && Math.max(0, Math.sin(P.drum[d < 0 ? 0 : 1] + i * .9)) * .09;
+    g.warp = hx || hy ? (x, y) => { const w = clamp((sw + .1 - x * d) / (sw - .9), 0, 1) * clamp((y - 2.4) / .8, 0, 1); return [x + hx * w * d, y + hy * w]; } : null; // the shoulder stays put
     const far = d > 0 && !topLit, m = pts => pts.map(([x, y]) => [x * d, y, .1]);
     const sleeve = m([[sw - .42, 1.98], [sw - .1, 1.99], [sw + .13, 2.28], [sw + .3, 2.9], [sw + .34, 3.45], [sw + .14, 3.82], [sw - .4, 3.97], [1.1, 3.95], [.94, 3.9], [.94, 3.9], [.98, 3.42], [.98, 3.42], [sw - .6, 3.34], [sw - .34, 3.02], [sw - .3, 2.5]]);
     g.fill(sleeve, far ? sleeveSh : col);
@@ -392,8 +396,8 @@ function arms(ctx, who, cx, cy, s, pose, light) {
     g.both(h([[1.0, 3.38], [.84, 3.41], [.81, 3.66], [.83, 3.92], [1.0, 3.96], [1.03, 3.66]]), far ? clothSh(cuff, L, st, ctx) : cuff, clothInk, W);
     // fingers first, the far one to the near one, then the back of the hand over them
     const sk = far ? skSh : skin, dark = mix(skSh, L.dark, .25), finger = (a, b, e, w) => { const up = [], dn = []; for (const [t, q] of [[0, 1], [.45, 1.04], [.8, .92], [1, .55]]) { const u = 1 - t, x = u * u * a[0] + 2 * u * t * b[0] + t * t * e[0], y = u * u * a[1] + 2 * u * t * b[1] + t * t * e[1]; up.push([x, y - w * q / 2]); dn.unshift([x, y + w * q / 2]); } g.both(h([...up, ...dn]), sk, ink, W * .85); };
-    finger([.66, 3.5], [.44, 3.4], [.27, 3.49], .15);
-    finger([.62, 3.56], [.34, 3.46], [.13, 3.64], .15); finger([.6, 3.65], [.3, 3.55], [.05, 3.75], .155); finger([.6, 3.74], [.32, 3.67], [.09, 3.85], .15); finger([.62, 3.82], [.42, 3.8], [.24, 3.92], .13);
+    finger([.66, 3.5], [.44, 3.4], [.27, 3.49 - lift(0)], .15);
+    finger([.62, 3.56], [.34, 3.46], [.13, 3.64 - lift(1)], .15); finger([.6, 3.65], [.3, 3.55], [.05, 3.75 - lift(2)], .155); finger([.6, 3.74], [.32, 3.67], [.09, 3.85 - lift(3)], .15); finger([.62, 3.82], [.42, 3.8], [.24, 3.92 - lift(4)], .13);
     const back = h([[.86, 3.45], [.7, 3.4], [.54, 3.45], [.47, 3.56], [.46, 3.7], [.5, 3.84], [.62, 3.91], [.86, 3.9]]);
     g.fill(back, sk); if (!far) g.clip(back, () => g.shade(h([[1, 3.78], [.7, 3.78], [.4, 3.84], [.4, 4.1], [1, 4.1]]), skin, skSh, 0, -.07));
     if (W) { g.line(h([[.84, 3.44], [.7, 3.4], [.56, 3.44]]), ink, W); g.line(h([[.53, 3.88], [.64, 3.915], [.84, 3.9]]), ink, W * 1.3); }
