@@ -28,8 +28,6 @@ export function play(name, late = 0, volume = 1) {
   if (!on || ctx?.state !== 'running' || !loaded[name]) return;
   const s = source(loaded[name], volume * (.85 + Math.random() * .3)); s.playbackRate.value = .94 + Math.random() * .12; s.start(ctx.currentTime + late);
 }
-// Chips land one after another, the same way room.js throws them.
-export function chips(count, late = .36) { for (let i = 0; i < Math.min(count, 7); i++) play('chip', late + i * .05 + Math.random() * .015, .8 - i * .07); if (count > 4) play('chips', late + .1, .8); }
 
 const settle = () => { if (!ctx) return; if (on && !document.hidden) ctx.resume().then(background, () => {}); else ctx.suspend(); };
 export const sound = {
