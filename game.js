@@ -37,7 +37,7 @@ const put = (el, [x, y]) => { if (Math.abs(el.x - x) < .4 && Math.abs(el.y - y) 
 let potWide = 0; new ResizeObserver(() => { potWide = $('pot').offsetWidth; }).observe($('pot')); // measured only when it changes: asking every picture is slow
 function pin() { // keep the words where the people are
   tags.forEach((el, i) => { if (el && !el.hidden) put(el, room.chest(i)); });
-  const el = $('pot'), [x, y] = room.place(-.85, .36, 1.08); put(el, [Math.max(x, potWide / 2 + 8), y]); put($('mine'), room.place(.52, .1, .78));
+  const el = $('pot'), [x, y] = room.place(-.85, .36, 1.08); put(el, [Math.max(x, potWide / 2 + 8), Math.max(y, room.place(-.88, 0, .3)[1] + 38)]); /* under the board, even when an edge button makes the table shorter */ put($('mine'), room.place(.52, .1, .78));
 }
 function tell(seat, text, bet) { did[seat] = text ? `<em class="${bet ? 'bet' : ''}">${text}</em>` : ''; }
 let settled = true; // false while a finished hand is still being shown, so the money doesn't give it away
