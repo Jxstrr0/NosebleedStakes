@@ -176,7 +176,7 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
     if (topLit) underLamp(g, len, skin, sh); else g.shade([[.3, -1.4, .3], [.42, -.95, .35], [.36, -.6, .42], [.5, -.42, .38], [.66, -.18, .28], [.62, .08, .3], [.5, .28, .38], [.4, .56, .4], [.46, .82, .32], [.26, 1.02, .32], [.12, len + .1, .28], [1.4, len + .1, 0], [1.4, -1.4, 0]], skin, sh);
     // shadow the hair throws on the forehead
     c.save(); c.translate(-.02 * s, (topLit ? .17 : .1) * s); g.fill(k.hairFront, sh); c.restore();
-    if (k.hat || k.capHat) g.fill([[-1, -.9, .3], [1, -.9, .3], [1, -.42, .3], [.5, -.36, .5], [0, -.33, .5], [-.5, -.4, .5], [-1, -.5, .3]], sh);
+    if (k.hat || k.capHat || k.brim) g.fill([[-1, -.9, .3], [1, -.9, .3], [1, -.42, .3], [.5, -.36, .5], [0, -.33, .5], [-.5, -.4, .5], [-1, -.5, .3]], sh);
     // eye sockets
     for (const d of [-1, 1]) g.fill([[.13 * d, -.3, .48], [.36 * d, -.34, .45], [.62 * d, -.26, .36], [.6 * d, -.12, .34], [.36 * d, -.2, .42], [.17 * d, -.02, .46]], sh);
     if (k.gaunt) for (const d of [-1, 1]) g.fill([[.88 * d, .18, .05], [.7 * d, .3, .25], [.46 * d, .5, .38], [.4 * d, .74, .4], [.52 * d, .7, .3], [.9 * d, .8, .1]], sh);
@@ -203,7 +203,8 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
   if (k.twoSided) { const o = flip(k.hairFront); g.fill(o, hair); g.line(o, hairInk, W, true); } // short at the sides, bare on top
   g.fill(k.hairFront, hair);
   g.clip(k.hairFront, () => {
-    if (topLit) g.shade([[-1.4, -.72, 0], [-.8, -.9, .2], [0, -.98, .4], [.8, -.9, .2], [1.4, -.72, 0], [1.4, 1.2, 0], [-1.4, 1.2, 0]], hair, hairSh, 0, -.14);
+    if (k.brim) ; // both sides alike, so grey or fair hair still shows under a hat
+    else if (topLit) g.shade([[-1.4, -.72, 0], [-.8, -.9, .2], [0, -.98, .4], [.8, -.9, .2], [1.4, -.72, 0], [1.4, 1.2, 0], [-1.4, 1.2, 0]], hair, hairSh, 0, -.14);
     else g.shade([[.2, -1.7, .2], [.42, -1.2, .3], [.5, -.8, .4], [.72, -.4, .3], [.7, .3, .1], [.7, 1, 0], [1.5, 1, 0], [1.5, -1.7, 0]], hair, hairSh);
     if (k.streak) g.fill(k.streak, '#c9cfe4');
     c.globalAlpha = .5; g.brush([[-.86, -.75, .15], [-.55, -1.2, .2], [-.1, -1.38, .22]], mix(hair, '#ffe2b0', .55), .07); c.globalAlpha = 1;
@@ -219,7 +220,7 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
     c.globalAlpha = .13 * Math.min(1, rk); c.lineWidth = .3 * s; c.stroke(); c.globalAlpha = .7; c.lineWidth = .07 * s * rk; c.stroke();
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   });
-  const lid = k.hat || k.capHat;
+  const lid = k.hat || k.capHat || k.brim;
   if (topLit && lid) ; // the brim keeps the lamp off
   else if (topLit && k.twoSided) rim(face, [[-.6, -1.06, .2], [0, -1.24, .3], [.6, -1.06, .2]]); // a bare head catches the lamp
   else if (topLit) rim(k.hairFront, k.hairFront.filter(p => p[1] < -1.0 && p[2] < .3));
@@ -430,7 +431,7 @@ function arms(ctx, who, cx, cy, s, pose, light) {
   const L = Object.assign({}, NIGHT, light), st = L.style || STYLE, k = { ...CAST[who], ...(st.cast && st.cast[who]) }, P = { ...REST, ...pose }, topLit = st.light === 'top';
   const g = new Pen(ctx, cx - P.yaw * .1 * s, cy, s, { yaw: P.yaw * .25, st }), W = .024 * st.ink, sw = shoulders(who, k), big = k.hand || 1, c = ctx;
   if (k.tension) g.k6 = k.tension;
-  const [col, cuff] = SLEEVE[who], sleeveSh = clothSh(col, L, st, ctx), skin = mix(mul(k.skin, L.key), k.skin, .55), skSh = mix(mul(k.skin, L.shade), L.dark, st.deep || 0), ink = mix(skSh, L.dark, st.inkMix ?? .72), clothInk = mix(sleeveSh, L.dark, st.inkMix ?? .75);
+  const [col, cuff] = k.sleeve || SLEEVE[who], sleeveSh = clothSh(col, L, st, ctx), skin = mix(mul(k.skin, L.key), k.skin, .55), skSh = mix(mul(k.skin, L.shade), L.dark, st.deep || 0), ink = mix(skSh, L.dark, st.inkMix ?? .72), clothInk = mix(sleeveSh, L.dark, st.inkMix ?? .75);
   c.save(); c.lineJoin = c.lineCap = 'round';
   for (const d of [-1, 1]) {
     const [hx, hy] = P.hands?.[d < 0 ? 0 : 1] || [0, 0], lift = i => (P.drum?.[d < 0 ? 0 : 1] || 0) && Math.max(0, Math.sin(P.drum[d < 0 ? 0 : 1] + i * .9)) * .09;

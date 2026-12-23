@@ -23,6 +23,8 @@ export const TABLES = {
     about: 'Big bets and short tempers, and a lot of it is nothing. Look at the face before you let go.' },
   waiting: { name: 'The waiting room', people: ['renata', 'penny', 'odette'], mood: { trap: .35, respect: .12 },
     about: 'A check here can be a trap. Don’t bet into it for the sake of it. Take the free card and see.' },
+  prairie: { name: 'The Prairie boys', people: ['lorne', 'tanner', 'terry'], mood: { bluffs: 1.4, loose: .04, respect: .2 },
+    about: 'One won’t bet until the last card. The other can’t let a bet go. Bet your good hands and let him raise. With nothing, just check.' },
   ...FINALS,
 };
 export const NIGHT = { stack: 200, theirs: 140, leaves: 24, stakes: { small: 2, big: 4, ante: 1, limit: 80 } }; // you bring 50 big blinds, they bring 35, and at most 20 go in one hand. Anyone down to 6 calls it a night
