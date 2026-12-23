@@ -75,6 +75,12 @@ are for an upright phone; `WIDE` lists what changes in a wide window: a wider ov
 once nothing is sliding. So never write a seat or table position as a fixed number: read it from `SEATS`, `BOARD`, `POT`,
 `HERE` or `WORDS`. In a wide window the buttons sit in the bottom right corner, with what's happening above them.
 
+**A long casino table** (Kelbo, 23 December 2026: "more real casino oval / oblong table"). `table.js` draws it: two straight
+sides and round ends, speed-cloth felt with a double betting line, a wooden track with cup holders, and a padded, stitched rail.
+Five places for the board are printed on the felt, and hidden for the side games. On a wide screen the long side faces you; on
+an upright phone the same table runs away from you. It follows `TABLE` and `BOARD`, so change the shape there. Keep stacks on the
+felt, not on the wood.
+
 - Each person is two flat sheets: the body behind, arms in front. The arms sheet slides along the line of sight, so the two line up. If the camera moves, place it again.
 - Draw back to front: Dominic, then Renata, then Terry.
 
