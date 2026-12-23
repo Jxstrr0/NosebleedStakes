@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { viewFor, chance } from '../rules.js';
 import { TABLES } from '../crowd.js';
 import * as CAREER from '../career.js';
-import { HEROES, PLANS as SIT, learner, measure } from './crowd.js';
+import { HEROES, PLANS as SIT, learner, bettor, measure } from './crowd.js';
 import { TWISTS } from '../twists.js';
 import { choose, afford } from '../rounds.js';
 
@@ -28,7 +28,7 @@ for (const [path, value] of Object.entries(JSON.parse(process.env.TUNE || '{}'))
 }
 
 // plays    how they play a hand (HEROES in crowd.js). `slips` is how often they do something from the second one instead
-// eyes     how often they catch the look on someone's face
+// eyes     how often they catch the small sign on someone's face. A guess: nobody has been timed at it, so 'good no faces' has to do well too
 // takes    which kind of edge they pick
 // cheats   the most crooked moves they'll try in a night
 // rolls    how many buy-ins they want in the bank before sitting in a room (they need one at the last resort)
@@ -36,27 +36,27 @@ for (const [path, value] of Object.entries(JSON.parse(process.env.TUNE || '{}'))
 // scenes   what they do between nights (rounds.js): 'kind', 'mean' or 'walk' past. Left out, it follows `takes`
 const PLAYERS = {
   beginner: { plays: '  loose', eyes: .3, takes: 'clean', rolls: 1 },
-  average: { plays: 'learns faces', slips: [.5, 'good cards'], eyes: .5, takes: 'clean', rolls: 1 },
-  good: { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2 },
-  'good no faces': { plays: 'habits', eyes: 0, takes: 'clean', rolls: 2 },
-  'good in a rush': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 1 },
-  'no edges': { plays: 'learns faces', eyes: .8, takes: null, rolls: 2 },
-  'cheats a bit': { plays: 'learns faces', eyes: .8, takes: 'crooked', cheats: 2, rolls: 2 },
-  'cheats a lot': { plays: 'learns faces', eyes: .8, takes: 'crooked', cheats: 6, rolls: 2 },
-  'average cheat': { plays: 'learns faces', slips: [.5, 'good cards'], eyes: .5, takes: 'crooked', cheats: 2, rolls: 1 },
+  average: { plays: 'learns faces', slips: [.5, 'good cards'], eyes: .2, takes: 'clean', rolls: 1 },
+  good: { plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 2 },
+  'good no faces': { plays: 'learns bets', eyes: 0, takes: 'clean', rolls: 2 },
+  'good in a rush': { plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 1 },
+  'no edges': { plays: 'learns faces', eyes: .5, takes: null, rolls: 2 },
+  'cheats a bit': { plays: 'learns faces', eyes: .5, takes: 'crooked', cheats: 2, rolls: 2 },
+  'cheats a lot': { plays: 'learns faces', eyes: .5, takes: 'crooked', cheats: 6, rolls: 2 },
+  'average cheat': { plays: 'learns faces', slips: [.5, 'good cards'], eyes: .2, takes: 'crooked', cheats: 2, rolls: 1 },
   'waits for cards': { plays: '  patient', eyes: 0, takes: 'clean', rolls: 1 },
   'all in': { plays: 'all in', eyes: 0, takes: 'clean', rolls: 1 },
-  grinder: { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 1, only: 'staff' },
+  grinder: { plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 1, only: 'staff' },
   // The other starting characters (starters.js), played well. `as` is who they are.
-  dealer: { as: 'dealer', plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2 },
-  priest: { as: 'priest', plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2 },
-  legend: { as: 'legend', plays: 'learns faces', eyes: .8, takes: 'crooked', cheats: 2, rolls: 2 },
+  dealer: { as: 'dealer', plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 2 },
+  priest: { as: 'priest', plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 2 },
+  legend: { as: 'legend', plays: 'learns faces', eyes: .5, takes: 'crooked', cheats: 2, rolls: 2 },
   'patient legend': { as: 'legend', plays: '  patient', eyes: 0, takes: 'clean', rolls: 1 },
-  'one lucky hand': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'lucky' },
-  'kind to everyone': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, scenes: 'kind' },
-  'sells everyone out': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, scenes: 'mean' },
-  'walks on by': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, scenes: 'walk' },
-  'goal and go': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'goal' },
+  'one lucky hand': { plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 2, leaves: 'lucky' },
+  'kind to everyone': { plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 2, scenes: 'kind' },
+  'sells everyone out': { plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 2, scenes: 'mean' },
+  'walks on by': { plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 2, scenes: 'walk' },
+  'goal and go': { plays: 'learns faces', eyes: .5, takes: 'clean', rolls: 2, leaves: 'goal' },
 };
 const player = name => { const [who, twist = ''] = name.split('+'); if (!PLAYERS[who] || twist && !TWISTS[twist]) throw new Error(`no player called ${name}`); return { ...PLAYERS[who], twist }; };
 const PLANS = { stay: SIT.stay, lucky: t => t.hand >= 40 || t.stacks[0] >= 240, goal: (t, c) => t.hand >= 40 || c.goal?.done };
@@ -86,6 +86,7 @@ function playNight(c, room, player, rates) {
   const t = c.night, random = t.random, key = [c.table, t.table.night, t.table.rival, c.twist, t.table.grudges, ...[...t.table.people].sort()].filter(x => x?.length).join(' '), r = rates[key] ??= measure(t.table, 40); // who's there changes every night, so each group is worked out once
   const me = { cheats: player.cheats || 0, missed: new Set(), backs: null, read: 0 }, notes = learner(t, t.people.map(w => w && c.tips[w]));
   const knows = (i, m, look, long) => me.missed.has(t.seen[i].at(-1)) ? 1 : notes(i, m, look, long);
+  const says = bettor(t, c.has('trash'));
   while (!t.end) {
     const g = t.startHand(); if (t.light) t.shine(1 + Math.floor(random() * 3)); me.backs = null; me.missed.clear();
     while (!g.over && !t.end) {
@@ -96,7 +97,7 @@ function playNight(c, room, player, rates) {
       if (t.end || g.over) break;
       if (move) { t.yours(move); continue; }
       const brain = player.slips && random() < player.slips[0] ? player.slips[1] : player.plays;
-      t.yours(HEROES[brain]({ view, random, t, rates: r, knows, backs: me.backs }));
+      t.yours(HEROES[brain]({ view, random, t, rates: r, knows, says, backs: me.backs }));
     }
     if (t.end === 'caught') break;
     c.afterHand(); for (const e of c.edges) USES[e]?.after?.({ c, t, me });

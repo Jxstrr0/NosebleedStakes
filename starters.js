@@ -7,7 +7,7 @@
 //   strict   the first time they're caught in a room, they're kept out
 //   ban      how many nights that lasts (the usual is BAN in career.js)
 //   clean    never takes a crooked edge
-//   faces    how often people's true look shows (the usual is CLEAR in players.js), and how big it is
+//   faces    how often people's true sign shows (the usual is CLEAR in players.js), and how big it is
 //   shelf    where they keep what they've won (shelf.js)
 //   bare     what they're like in a career with no edges (twists.js), if that's different
 //   fame     the least anyone thinks you bet, from 0 to 1. High means they won't believe you
@@ -33,8 +33,8 @@ export const STARTERS = {
     ace: 'You kept an ace of spades from your last shift. Once a night, swap it for your lower card. If the real one gets shown beside it, you’re caught.',
   },
   priest: {
-    name: 'The priest', drawn: 'priest', bank: 400, clean: true, faces: { clear: .97, size: 1.3 },
-    does: 'People can’t hide much from you. Their looks are bigger and hardly ever wrong. You never cheat.',
+    name: 'The priest', drawn: 'priest', bank: 400, clean: true, faces: { clear: .8, size: 1.6 },
+    does: 'People can’t hide much from you. The small signs are plainer to you, and more often true. You never cheat.',
     intro: 'You’ve heard what they’ve all done. Now you’d like to see what they’re holding.',
     broke: 'You’ve preached about this.', shift: ['Run the bingo', 'The parish hall pays a little. Enough to buy back in at the staff game.'],
     shelf: { name: 'The vestry cupboard', goes: 'It goes in the vestry cupboard.', empty: 'Candles, and a cleared shelf. Beat a table and you’ll have something to put on it.' },
@@ -43,7 +43,7 @@ export const STARTERS = {
     hello: 'Lost it all? Sit a minute. You’d be surprised what people’s faces tell you, once you stop talking.',
   },
   legend: {
-    name: 'The banned legend', drawn: 'legend', bank: 2000, edges: ['marked'], strict: true, ban: 6, faces: { clear: .6, size: .8 }, fame: .4,
+    name: 'The banned legend', drawn: 'legend', bank: 2000, edges: ['marked'], strict: true, ban: 6, faces: { clear: .3, size: .8 }, fame: .4,
     does: 'Starts rich, with marked cards. But everyone’s on guard: faces give less away and nobody believes your bets. Caught once and you’re out of that room for six nights.',
     bare: 'Starts rich, but they took the marked cards. Everyone’s on guard: faces give less away and nobody believes your bets.',
     intro: 'They took your picture down, but they all remember it. You’re back, with money and a deck you’ve been at.',

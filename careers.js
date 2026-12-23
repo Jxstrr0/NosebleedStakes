@@ -52,7 +52,7 @@ const sure = async (c, whose, go, { dialog, dollars }) => !c.nights || await dia
 
 // Starts over with an ordinary career. Returns the new one, or the same one if you changed your mind.
 async function startOver(c, page) {
-  const who = await whoSits('This starts over. Your money, notes, edges and trophies go, and everyone’s looks are shuffled again.', page);
+  const who = await whoSits('This starts over. Your money, notes, edges and trophies go, and everyone’s habits are shuffled again.', page);
   if (!who || !await sure(c, 'this', the(STARTERS[who].name), page)) return c;
   const next = new Career(seed(), null, who); store(next); return next;
 }

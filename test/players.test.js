@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomFrom, shuffled, deal, play, viewFor, choices } from '../rules.js';
-import { PEOPLE, decide, showFace, newTells, newMemory, noticeMove } from '../players.js';
+import { PEOPLE, decide, showFace, newTells, newMemory, noticeMove, lookOdds, betOdds, leanOf, manner } from '../players.js';
 
 const cast = Object.keys(PEOPLE);
 
@@ -35,7 +35,7 @@ test('looks mean what they should, about as often as they should', () => {
     assert.equal(new Set([tells.bluff, tells.strong, tells.weak, ...tells.fidgets]).size, 5);
     for (const mind of ['bluff', 'strong', 'weak']) {
       let hit = 0; for (let i = 0; i < 4000; i++) { const f = showFace(who, mind, tells, random); if (!f.long && f.look === tells[mind]) hit++; }
-      const want = .855 * (PEOPLE[who].fakes && mind !== 'weak' ? 1 - PEOPLE[who].fakes : 1);
+      const want = .57 * (PEOPLE[who].fakes && mind !== 'weak' ? 1 - PEOPLE[who].fakes : 1);
       assert.ok(Math.abs(hit / 4000 - want) < .03, `${who} ${mind} ${hit / 4000}`);
     }
   }
@@ -47,8 +47,30 @@ test('what a look means changes between runs', () => {
   assert.equal(seen.size, 5);
 });
 
-// Everyone's moves are legal, and bluff sizes look like real ones.
-test('bet sizes give nothing away', () => {
+// The odds the pretend players use have to be the ones the game uses, or their numbers mean nothing.
+test('the pretend players know the real odds of a look and of a bet', () => {
+  const random = randomFrom(12), who = 'dominic', tells = newTells(who, random), n = 20000, view = { put: 0, toCall: 0, can: { raise: { min: 4, max: 400 } } };
+  for (const mind of ['bluff', 'strong', 'weak', 'medium']) { const seen = {}; for (let i = 0; i < n; i++) { const { look } = showFace(who, mind, tells, random); seen[look] = (seen[look] || 0) + 1; } for (const look of ['', ...PEOPLE[who].looks]) assert.ok(Math.abs((seen[look] || 0) / n - lookOdds(mind, look, tells)) < .015, `${mind} ${look}`); }
+  const lean = leanOf(who, tells); for (const mind of ['bluff', 'strong']) { const seen = {}; for (let i = 0; i < n; i++) { const m = manner(who, { type: 'raise', to: 40, mind }, view, tells, random); for (const k of [m.size, m.pace]) seen[k] = (seen[k] || 0) + 1; } for (const kinds of [['big', 'small'], ['slow', 'quick']]) for (const k of kinds) assert.ok(Math.abs((seen[k] || 0) / n - betOdds(mind, k, kinds, lean)) < .015, `${mind} ${k}`); }
+});
+
+// Tells are the smaller half of the game: one alone is never proof, of a bluff or of a hand (docs/tells.md).
+test('no single look or bet gives anyone away', () => {
+  for (const who of cast) { const tells = newTells(who, randomFrom(2)), lean = leanOf(who, tells);
+    for (const look of PEOPLE[who].looks) { const a = lookOdds('bluff', look, tells), b = lookOdds('strong', look, tells); assert.ok(Math.max(a / b, b / a) < 9, `${who} ${look}`); }
+    for (const k of ['big', 'small', 'slow', 'quick']) { const kinds = ['big', 'small'].includes(k) ? ['big', 'small'] : ['slow', 'quick']; assert.ok(betOdds('bluff', k, kinds, lean) / betOdds('strong', k, kinds, lean) < 6); } }
+});
+
+test('how a bluff changes someone’s bets is shuffled between careers, stays put in one, and only ever changes the size and the pace', () => {
+  const random = randomFrom(4), seen = {}; for (let i = 0; i < 400; i++) { const t = newTells('dominic', random), l = leanOf('dominic', t); assert.equal(leanOf('dominic', structuredClone(t)), l); seen[l] = (seen[l] || 0) + 1; }
+  for (const k of ['big', 'small', 'slow', 'quick']) assert.ok(seen[k] > 60, k);
+  const view = { put: 0, toCall: 10, can: { raise: { min: 20, max: 80 } } }, tells = newTells('dominic', random);
+  for (let i = 0; i < 2000; i++) { const a = { type: 'raise', to: 20 + i % 61, mind: 'bluff' }, m = manner('dominic', a, view, tells, random); assert.ok(m.to >= 20 && m.to <= 80 && Number.isInteger(m.to)); if (!m.size) assert.equal(m.to, a.to); }
+  for (const type of ['call', 'check', 'fold']) assert.equal(manner('dominic', { type, mind: 'weak' }, view, tells, random).size, '');
+});
+
+// Everyone's moves are legal, and before manner() has touched them bluffs are sized like real bets.
+test('a bet is decided the same way with or without a hand', () => {
   const size = { strong: [], bluff: [] }, random = randomFrom(21);
   for (let k = 0; k < 6000; k++) {
     const g = deal({ stacks: [120, 120], dealer: 0, deck: shuffled(random) });

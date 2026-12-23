@@ -93,7 +93,7 @@ test('a blackout: only the face your light is on shows anything, and nothing you
   for (let s = 1; s <= 30; s++) {
     const n = new Crowd(s, withNight(TABLES.loud, 'blackout')), theirs = n.theirs.bind(n), random = randomFrom(s);
     n.theirs = () => { const on = n.light, a = theirs(); if (a.seat !== on) assert.equal(a.face.look, ''); else lit += !!a.face.look; return a; };
-    playOut(n, random, () => n.hand >= 30, .1, () => { for (const l of n.outcome.lessons) assert.ok(l.look); assert.ok(n.end || n.light && n.stacks[n.light], 'the light is always on somebody'); n.shine(1 + Math.floor(random() * 3)); });
+    playOut(n, random, () => n.hand >= 30, .1, () => { for (const l of n.outcome.lessons) assert.ok(l.look || l.type === 'raise'); assert.ok(n.end || n.light && n.stacks[n.light], 'the light is always on somebody'); n.shine(1 + Math.floor(random() * 3)); });
   }
   assert.ok(lit > 100);
 });

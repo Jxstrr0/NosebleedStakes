@@ -31,9 +31,9 @@ export const ROOMS = [
 
 // Beat a table for the first time and take one. Every edge is something new you can do. `each` is how many times a night.
 export const EDGES = {
-  watch: { kind: 'clean', name: 'Watch again', does: 'Three times a night, see someone’s last look a second time.', each: 3 },
+  watch: { kind: 'clean', name: 'Watch again', does: 'Three times a night, go back over someone’s last move, up close: what their face did, and whether the bet was normal for them.', each: 3 },
   marked: { kind: 'crooked', name: 'Marked before opening', does: 'You got to the cards while mopping. One look tells you what everyone is holding that hand, but not the suits. Every look is a risk.' },
-  trash: { kind: 'clean', name: 'Years of watching', does: 'You know a second true look for everyone you meet. They go in your notes.' },
+  trash: { kind: 'clean', name: 'Years of watching', does: 'You know what bluffing does to everyone’s bets, and a second small sign for each of them. It’s all in your notes.' },
   blind: { kind: 'crooked', name: 'Blind spot', does: 'You know where the cameras don’t reach. Your first crooked move each night goes unnoticed.' },
   show: { kind: 'clean', name: 'Show them one', does: 'When everyone lets you have it, turn your cards over. Show a good hand and they’ll believe your next bet. Show a bluff and they’ll start calling.' },
   breaker: { kind: 'crooked', name: 'Trip the breaker', does: 'You know which switch is which. Once a night, the lights go out, the hand is off, and everyone takes their chips back.', each: 1 },

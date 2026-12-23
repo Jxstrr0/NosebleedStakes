@@ -11,7 +11,7 @@
 export const TWISTS = {
   empty: {
     name: 'Empty pockets', bare: true, strangers: true, pin: 'A pocket, inside out',
-    does: 'No edges, ever. And you don’t know a single look, so every face starts as a blank page.',
+    does: 'No edges, ever. And nobody’s small signs are in your notes, so everyone starts as a blank page.',
     play: 'Your notes are all you’ve got. Watch the hands you’re not in, too.',
   },
   grudges: {
@@ -22,8 +22,8 @@ export const TWISTS = {
   },
   masks: {
     name: 'They’ve been practising', downstairs: true, pin: 'A very straight face',
-    does: 'Everyone downstairs has learned to fake a look, and half of what you see is a lie.',
-    play: 'A lie is held a little too long. Watch how long a look lasts, not just what it is.',
+    does: 'Everyone downstairs has learned to fake a sign, and half of what you see on a face is a lie.',
+    play: 'A lie is held a little too long. Or forget the faces: nobody has learned to fake a bet.',
     table: (t, c, top) => top ? t : { ...t, mood: { ...t.mood, fakes: .5 } }, // upstairs they already have their own ways of lying
   },
   bus: {
