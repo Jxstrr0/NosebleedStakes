@@ -15,9 +15,9 @@ const TABLE = { rx: 1.95, rz: 2.35, z: -.35 };
 // Seat 0 is you. The others sit left, across and right. x, z: where their hands meet the table.
 const SEATS = [
   { stack: [[-.72, 1.24], [-.98, 1.12], [-1.04, 1.4], [-.76, 1.52]], cards: [[-.17, 1.04, .1], [.2, 1.07, -.08]], show: [0, .5], button: [.58, .5] },
-  { x: -.86, z: -1.42, half: .415, up: 0, yaw: .22, stack: [[-.98, -.52], [-1.2, -.72], [-1.24, -.42], [-1.02, -.78]], cards: [[-.7, -.84, .4], [-.54, -.74, .2]], button: [-.72, -.44], show: [-.86, -.9] },
+  { x: -.86, z: -1.42, half: .415, up: 0, yaw: .22, stack: [[-.98, -.52], [-1.2, -.72], [-1.24, -.42], [-1.02, -.78]], cards: [[-.7, -.84, .4], [-.54, -.74, .2]], button: [-.72, -.44], show: [-.74, -.9] },
   { x: 0, z: -2.5, half: .47, up: .13, yaw: 0, stack: [[.34, -1.1], [.58, -1.08], [.36, -.86], [.32, -1.34]], cards: [[-.32, -1.2, .14], [-.1, -1.18, -.1]], button: [-.24, -.9], show: [-.13, -1.2] },
-  { x: .88, z: -1.42, half: .415, up: 0, yaw: -.24, stack: [[1.0, -.5], [1.22, -.7], [1.26, -.4], [1.04, -.76]], cards: [[.54, -.74, -.2], [.72, -.84, -.4]], button: [.74, -.44], show: [.88, -.9] },
+  { x: .88, z: -1.42, half: .415, up: 0, yaw: -.24, stack: [[1.0, -.5], [1.22, -.7], [1.26, -.4], [1.04, -.76]], cards: [[.54, -.74, -.2], [.72, -.84, -.4]], button: [.74, -.44], show: [.76, -.9] },
 ];
 const POT = [[-.16, -.55], [.1, -.46], [.02, -.69], [.32, -.58], [-.36, -.45], [-.24, -.72]];
 const S = 130; // pixels in half a head, on the people's sheets
@@ -190,10 +190,10 @@ export function openRoom(canvas) {
     if (slow) move(g, { bend: [0, -.5], ease: 'soft' }, .5, 0, 0, over); else over();
   }
   function slideTo(g, x, z, n) { order(g, 3 + n); g.home = [x, .012 + n * .004, z]; move(g, { p: g.home, r: [g.shows == null ? DOWN : UP, 0, 0] }, .3); }
-  function turnUp(seat, cards) { // stands their cards up so you can read them. Yours slide up beside the board
+  function turnUp(seat, cards) { // stands their cards up so you can read them. Yours slide up beside the board. The two at the sides are held higher, over their own chips
     hear('turn', .8); const [x, z] = SEATS[seat].show; if (!seat) {
       low = true; board.forEach(g => move(g, { p: [g.position.x, .012, -.14] }, .4)); return hands[0].forEach((g, k) => move(g, { p: [x + (k ? .2 : -.2), .06, z], r: [UP + .15, 0, 0], s: .38 }, .4)); }
-    sitters[seat].shown = true; hands[seat].forEach((g, k) => { g.visible = true; g.front.material.map = cardFace(cards[k]); g.shows = cards[k]; order(g, 4 + k); move(g, { p: [x + (k ? .185 : -.185), .27, z], r: [UP + 1.02, 0, k ? -.04 : .04], s: .36 }, .45, k * .1, .25); });
+    sitters[seat].shown = true; hands[seat].forEach((g, k) => { g.visible = true; g.front.material.map = cardFace(cards[k]); g.shows = cards[k]; order(g, 4 + k); move(g, { p: [x + (k ? .185 : -.185), seat === 2 ? .27 : .33, z], r: [UP + 1.02, 0, k ? -.04 : .04], s: .36 }, .45, k * .1, .25); });
   }
   function swapMine(k, id) { const g = hands[0][k]; g.front.material.map = cardFace(id); g.shows = id; } // a different card in your own hand
   const spotlight = ids => { for (const g of [...hands.flat(), ...board]) if (g.shows != null) { const on = ids.includes(g.shows), v = moves.find(v => v.m === g), at = v?.p1 || g.position; tint(g, on ? 1 : .42); if (on) move(g, { p: [at.x, at.y + .05, at.z], r: v?.r1, s: v?.s1 }, .25); } };
