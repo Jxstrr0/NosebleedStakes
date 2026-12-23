@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { choices, randomFrom } from '../rules.js';
-import { Career, ROOMS, EDGES, START, BAN, SPARE_ACE } from '../career.js';
+import { Career, ROOMS, EDGES, START, SHIFT, BAN, SPARE_ACE } from '../career.js';
 import { PEOPLE, newMemory, noticeShow } from '../players.js';
 import { TABLES, TEMPER } from '../crowd.js';
 
@@ -54,10 +54,10 @@ test('caught once: you lose the table. Caught twice in a room: you are banned fo
   for (let i = 0; i < BAN; i++) { assert.equal(c.shut(ROOMS[0]), 'banned'); c.nights++; } assert.equal(c.shut(ROOMS[0]), '');
 });
 
-test('the backs only ever say high or low, and only with the edge', () => {
+test('the backs only ever name the ranks, high one first, and only with the edge', () => {
   const c = new Career(2); c.sit('staff'); c.night.startHand(); assert.equal(c.readBacks(), null);
   c.take('marked'); c.take('blind'); const backs = c.readBacks(); assert.equal(backs[0], null);
-  backs.slice(1).forEach((b, i) => { if (b) assert.deepEqual(b, c.night.g.cards[i + 1].map(x => x >> 2 >= 8)); });
+  backs.slice(1).forEach((b, i) => { if (b) assert.deepEqual(b, c.night.g.cards[i + 1].map(x => x >> 2).sort((a, b) => b - a)); });
 });
 
 test('closing the page mid-night keeps your chips', () => {
@@ -80,7 +80,7 @@ test('you can cash out between hands, never during one', () => {
 test('rooms open when you have earned enough, and stay open', () => {
   const c = new Career(8); assert.equal(c.shut(ROOMS[1]), 'closed'); c.bank = 900; c.sit('staff'); c.night.stacks[0] = 620; c.night.end = 'won';
   const out = c.finish(); assert.equal(c.bank, 1320); assert.deepEqual(out.opened.map(x => x.id), ['floor']); assert.ok(out.first); assert.deepEqual(out.offer, ['watch', 'marked']);
-  c.bank = 50; assert.equal(c.shut(ROOMS[1]), 'short'); assert.ok(c.stuck); c.shift(); assert.equal(c.bank, 200);
+  c.bank = 50; assert.equal(c.shut(ROOMS[1]), 'short'); assert.ok(c.stuck); c.shift(); assert.equal(c.bank, SHIFT.bank);
 });
 
 test('reputation: honest nights and passing up a cheat count one way, cheating and getting caught the other', () => {

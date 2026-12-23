@@ -25,7 +25,7 @@ export const STARTERS = {
     know: 'You’ve dealt to them for years.',
     meet: c => c.beaten.length > 0,
     hello: 'You play like you’ve watched a lot of hands. I dealt most of them.',
-    marked: 'You can still feel a high card by its back, one hand at a time. Every look after your free one is a risk.',
+    marked: 'You can still read a card by its back, though never the suit. One hand at a time, and every look after your free one is a risk.',
     ace: 'You kept an ace of spades from your last shift. Once a night, swap it for your lower card. If the real one gets shown beside it, you’re caught.',
   },
   priest: {
@@ -43,9 +43,9 @@ export const STARTERS = {
     intro: 'They took your picture down, but they all remember it. You’re back, with money and a deck you’ve been at.',
     broke: 'You’ve been here before.', shift: ['Sell the watch', 'You have a drawer of them. Enough to buy back in at the staff game.'],
     know: 'You asked around first.',
-    meet: c => c.best >= 4000,
+    meet: c => c.best >= 3000,
     hello: 'High-limit, already? They threw me out of there. Best night of my life.',
-    marked: 'You got to the cards before you got here. The backs tell you high from low, one hand at a time. Every look is a risk.',
+    marked: 'You got to the cards before you got here. One look tells you what everyone is holding that hand, but not the suits. Every look is a risk.',
     ace: 'There’s an ace of spades in your sleeve. There always was. Once a night, swap it for your lower card. If the real one gets shown beside it, you’re caught.',
   },
 };
