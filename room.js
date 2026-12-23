@@ -155,8 +155,8 @@ export function openRoom(canvas) {
     }
     return n * .07 + .5;
   }
-  function peek(seats) { // everyone else looks at theirs, all the same way: it says nothing about the cards
-    seats.filter(i => i).forEach((i, n) => { const wait = n * .09; gesture(i, 'peek', wait); hands[i].forEach(g => { const at = g.position.toArray(); move(g, { bend: [-.3, 0] }, .2, wait + .14, 0, () => move(g, { p: at }, .2, .34)); }); });
+  function peek(seats) { // everyone else looks at theirs, all the same way: it says nothing about the cards. They go back to their own place, even if a slow phone was still dealing them
+    seats.filter(i => i).forEach((i, n) => { const wait = n * .09; gesture(i, 'peek', wait); hands[i].forEach((g, k) => { const [x, z, turn] = SEATS[i].cards[k], at = [x, .012 + k * .006, z]; move(g, { bend: [-.3, 0] }, .2, wait + .14, 0, () => move(g, { p: at, r: [DOWN, 0, turn] }, .2, .34)); }); });
   }
   // Turns over whatever isn't up yet. `slow` is for an all-in: it lands face down, waits, and comes over a corner at a time.
   function showBoard(cards, slow) {
