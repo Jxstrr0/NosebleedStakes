@@ -33,11 +33,9 @@ export function openRoom(canvas) {
   const flat = (color, more = {}) => new THREE.MeshBasicMaterial({ color, ...more });
   // Ink: the same shape again, pushed out a little and seen from behind.
   const inkFor = {};
-  function ink(mesh, width) {
-    const m = inkFor[width] ??= new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { w: { value: width }, c: { value: new THREE.Color(P.ink) } },
-      vertexShader: 'uniform float w; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * w, 1.); }', fragmentShader: 'uniform vec3 c;\nvoid main(){\ngl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}' });
-    mesh.add(new THREE.Mesh(mesh.geometry, m));
-  }
+  const inkPaint = width => inkFor[width] ??= new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { w: { value: width }, c: { value: new THREE.Color(P.ink) } },
+      vertexShader: 'uniform float w; void main(){ vec3 spot = position + normal * w;\n#ifdef USE_INSTANCING\nspot = (instanceMatrix * vec4(spot, 1.)).xyz;\n#endif\ngl_Position = projectionMatrix * modelViewMatrix * vec4(spot, 1.); }', fragmentShader: 'uniform vec3 c;\nvoid main(){\ngl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}' });
+  const ink = (mesh, width) => mesh.add(new THREE.Mesh(mesh.geometry, inkPaint(width)));
   function add(geo, mat, x = 0, y = 0, z = 0, o = {}) {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(o.rx || 0, o.ry || 0, 0);
     m.castShadow = !!o.cast; m.receiveShadow = !!o.catch; if (o.ink) ink(m, o.ink); (o.to || scene).add(m); return m;
@@ -151,16 +149,26 @@ export function openRoom(canvas) {
 
   // ---------- chips ----------
   // A few chips stand for a lot of money: about one for every 18.
+  // Each chip is only a place, a turn and a colour. All the chips of one colour are then drawn in one go, because
+  // asking a phone to draw a hundred chips one by one is what made it work hardest.
   const CHIP = { r: .125, h: .044 }, geo = new THREE.CylinderGeometry(CHIP.r, CHIP.r, CHIP.h, 28);
+  { const [side, top, bottom] = geo.groups; geo.clearGroups(); geo.addGroup(side.start, side.count, 0); geo.addGroup(top.start, top.count + bottom.count, 1); } // top and bottom look the same
   const edge = (a, b) => picture(256, 32, (c, w, h) => { c.fillStyle = a; c.fillRect(0, 0, w, h); c.fillStyle = b; for (let i = 0; i < 6; i++) c.fillRect(i * w / 6, 0, w / 13, h); c.fillStyle = P.ink; c.fillRect(0, h - 5, w, 5); });
   const disc = (a, b) => picture(128, 128, c => { const o = (r, k) => { c.fillStyle = k; c.beginPath(); c.arc(64, 64, r, 0, 7); c.fill(); }; o(64, P.ink); o(59, a); c.fillStyle = b; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(64, 64); c.arc(64, 64, 59, i * 1.0472, i * 1.0472 + .42); c.fill(); } o(40, a); c.strokeStyle = b; c.lineWidth = 4; c.beginPath(); c.arc(64, 64, 32, 0, 7); c.stroke(); });
-  const kinds = P.chips.map(([a, b]) => { const t = toon('#ffffff', { map: disc(a, b) }); return [toon('#ffffff', { map: edge(a, b) }), t, t]; }), jitter = i => Math.sin(i * 12.9898) * .011;
-  const chip = kind => { const m = new THREE.Mesh(geo, kinds[kind]); m.castShadow = m.receiveShadow = true; m.renderOrder = 2; ink(m, .008); scene.add(m); return m; };
+  const kinds = P.chips.map(([a, b]) => { const t = toon('#ffffff', { map: disc(a, b) }); return [toon('#ffffff', { map: edge(a, b) }), t]; }), jitter = i => Math.sin(i * 12.9898) * .011;
+  const MOST = 256, chips = new Set(), batch = (mat, o = {}) => { const m = new THREE.InstancedMesh(geo, mat, MOST); m.count = 0; m.frustumCulled = false; Object.assign(m, o); scene.add(m); return m; };
+  const heaps = kinds.map(mat => batch(mat, { castShadow: true, receiveShadow: true, renderOrder: 2 })), rims = batch(inkPaint(.008));
+  const chip = kind => { const m = new THREE.Object3D(); m.kind = kind; chips.add(m); return m; }, lift = m => { chips.delete(m); shadows(); };
+  function layChips() { // copies every chip's place into what gets drawn
+    for (const h of [...heaps, rims]) h.count = 0;
+    for (const m of chips) if (m.visible && rims.count < MOST) { m.updateMatrix(); for (const h of [heaps[m.kind], rims]) h.setMatrixAt(h.count++, m.matrix); }
+    for (const h of [...heaps, rims]) h.instanceMatrix.needsUpdate = true;
+  }
   const piles = Array.from({ length: 5 }, () => []);        // one for each seat, then the pot
   function spot(pile, i) { const pot = pile === 4, high = pot ? 4 : 7, list = pot ? POT : SEATS[pile].stack, n = Math.floor(i / high), [x, z] = list[n % list.length]; return { x: x + jitter(i + x * 7), y: CHIP.h * (i % high + .5), z: z + jitter(i * 3 + z), kind: (n + pile) % 3 }; }
   const count = (pile, money) => money <= 0 ? 0 : Math.min(pile === 4 ? 24 : 28, Math.max(1, Math.round(money / (pile === 4 ? 12 : 18))));
   function setPile(pile, money) {
-    const list = piles[pile], want = count(pile, money); while (list.length > want) { const m = list.pop(); scene.remove(m); }
+    const list = piles[pile], want = count(pile, money); while (list.length > want) { lift(list.pop()); }
     while (list.length < want) { const s = spot(pile, list.length), m = chip(s.kind); m.position.set(s.x, s.y, s.z); m.rotation.y = list.length * 1.7; list.push(m); }
     shadows();
   }
@@ -169,7 +177,7 @@ export function openRoom(canvas) {
     n = Math.max(1, Math.min(n, 10));
     for (let i = 0; i < n; i++) {
       const a = spot(from, Math.max(0, piles[from].length - 1 - i)), b = spot(to, piles[to].length + i), m = chip(a.kind); m.position.set(a.x, a.y, a.z); m.visible = false;
-      after(delay + i * .05, () => { m.visible = true; }); move(m, { p: [b.x, b.y, b.z], r: [0, 5 + i, 0] }, .36, delay + i * .05, .35, () => { scene.remove(m); if (i === n - 1) done?.(); });
+      after(delay + i * .05, () => { m.visible = true; }); move(m, { p: [b.x, b.y, b.z], r: [0, 5 + i, 0] }, .36, delay + i * .05, .35, () => { lift(m); if (i === n - 1) done?.(); });
     }
     return delay + n * .05 + .36;
   }
@@ -187,7 +195,7 @@ export function openRoom(canvas) {
     const s = SEATS[seat], body = sheet(), arms = sheet(); body.renderOrder = -10 + n * 3; arms.renderOrder = body.renderOrder + 1;
     const under = seat === 2 ? [] : [-1, 1].map(d => { const m = add(new THREE.CircleGeometry(.5, 40), flat(P.under), s.x + .56 * d, .008, s.z + .16, { rx: -Math.PI / 2 }); m.scale.set(1.15, .34, 1); m.renderOrder = body.renderOrder - 1; return m; });
     body.scale.set(6.6 * s.half, 6.2 * s.half, 1); body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z);
-    sitters[seat] = { seat: s, body, arms, under, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, dim: 0, shade: 0, react: null };
+    sitters[seat] = { seat: s, body, arms, under, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, react: null };
     for (const m of [body, arms, ...under]) m.visible = false;
   });
   function seat(i, who) { // who: a name from players.js, or null for an empty chair
@@ -206,26 +214,34 @@ export function openRoom(canvas) {
       if (real > p.blink) { target.lid = 1; if (real > p.blink + .14) p.blink = real + 2 + Math.random() * 3; }
     }
     const q = 1 - Math.exp(-dt * 13); for (const k in target) p.pose[k] += (target[k] - p.pose[k]) * q;
-    // Whoever is showing something is redrawn often. The others take turns, to go easy on the phone.
-    if (real - p.drawn > (on || real > p.blink - .05 ? .033 : .12)) {
-      p.drawn = real; const c = p.body.pen; c.clearRect(0, 0, W, H); People.person(c, p.who, W / 2, CY, S, p.pose, LAMP, frozen ? 0 : real); p.body.material.map.needsUpdate = true;
-    }
+    p.due = real - p.drawn - (on || real > p.blink - .05 ? .033 : .12); p.frozen = frozen; // over 0: time for a new drawing
     p.shade += (p.dim - p.shade) * (1 - Math.exp(-dt * 6)); const k = 1 - p.shade * .55; p.body.material.color.setScalar(k); p.arms.material.color.setScalar(k);
     // The arms sheet slides along the line of sight, so it still lines up with the body.
     const at = p.body.position, near = 1 - .62 / eye.distanceTo(at); v.subVectors(at, camera.position).multiplyScalar(near).add(camera.position); v.x -= (p.pose.yaw * .1) * p.seat.half * near;
     p.arms.position.copy(v); p.arms.scale.copy(p.body.scale).multiplyScalar(near);
   }
 
+  // Whoever is showing something is redrawn often, the others less. Only the person who has waited longest is redrawn
+  // in one picture (two when pictures come slowly), because three at once makes the phone stumble.
+  function repaint(dt) {
+    const waiting = sitters.filter(p => p?.who && p.due > 0).sort((a, b) => b.due - a.due).slice(0, dt > .025 ? 2 : 1);
+    for (const p of waiting) {
+      const still = p.drawn >= 0 && calm && Object.keys(p.pose).every(k => Math.abs(p.pose[k] - p.last[k]) < .002); p.drawn = real; if (still) continue; // with reduced motion a resting person doesn't change
+      const c = p.body.pen; c.clearRect(0, 0, W, H); People.person(c, p.who, W / 2, CY, S, p.pose, LAMP, p.frozen || calm ? 0 : real); p.body.material.map.needsUpdate = true; p.last = { ...p.pose };
+    }
+  }
+
   // ---------- seeing ----------
+  let sharp = 2; // dots drawn for each point on the screen. More than 2 is work nobody can see
   let wide = 1, high = 1, lobby = true, lean = 0, leanTo = 0, push = 0, pushTo = 0;
   function size() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; wide = w; high = h;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); renderer.setSize(w, h, false);
     aim(1);
   }
-  let slide = 0;                                          // how far down the picture we're looking: up at the lamp between nights, lower once the cards are shown
+  let slide = 0, aiming = false;                                          // how far down the picture we're looking: up at the lamp between nights, lower once the cards are shown
   function aim(k) {
-    const t = Math.max(VIEW.tall, VIEW.wide * high / wide), to = lobby ? -.16 : (VIEW.middle + (low ? .075 : 0)) * Math.min(1, VIEW.tall / t); if (Math.abs(to - slide) < .0005 && k < 1) return; slide += (to - slide) * k;
+    const t = Math.max(VIEW.tall, VIEW.wide * high / wide), to = lobby ? -.16 : (VIEW.middle + (low ? .075 : 0)) * Math.min(1, VIEW.tall / t); aiming = k < 1 && Math.abs(to - slide) >= .0005; if (!aiming && k < 1) return; slide += (to - slide) * k;
     camera.aspect = wide / high; camera.fov = Math.atan(t) * 360 / Math.PI; camera.setViewOffset(wide, high, 0, high * slide, wide, high); // updates the camera too
   }
   
@@ -248,15 +264,22 @@ export function openRoom(canvas) {
     }
     push += (pushTo - push) * (1 - Math.exp(-dt * 3)); lean += (leanTo - lean) * (1 - Math.exp(-dt * 6)); aim(1 - Math.exp(-dt * 7));
     camera.position.set(eye.x + lean * .5 + (calm ? 0 : Math.sin(real * .3) * .03), eye.y - push * .15, eye.z - push * .35); camera.lookAt(...VIEW.look); camera.updateMatrixWorld();
-    sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); });
+    sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt);
   }
-  const draw = () => renderer.render(scene, camera);
+  // The phone can take the 3D away while the page is in the background. Ask for it back, and catch up when it comes.
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; size(); shadows(); });
+  const draw = () => { if (lost) return; if (renderer.shadowMap.needsUpdate) layChips(); renderer.render(scene, camera); };
   shadows();
   return {
     deal, showBoard, fold, turnUp, spotlight, clear, setPile, throwChips, dealer, seat, look, place, chest, step, draw,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
     set lean(x) { leanTo = x; }, set push(x) { pushTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
-    get busy() { return moves.length > 0; }, info: renderer.info,
+    // Is anything sliding, or are you leaning or looking up? Then every picture counts.
+    get busy() { return moves.length > 0 || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming; },
+    get acting() { return sitters.some(p => p?.who && (real < p.until || real > p.blink - .05)); },
+    get lost() { return lost; }, get sharp() { return sharp; }, set sharp(x) { sharp = x; size(); }, info: renderer.info,
   };
 }
 
