@@ -54,11 +54,11 @@ test('no goal on the first night or at a final table, and looking again never ch
 test('the money comes on top at the end of the night, once, even if the game was closed. Missing it costs nothing', () => {
   const sit = () => { const c = new Career(5); c.taught = true; c.sit('staff'); return c; }, tip = 20;
   const a = sit(); a.goal.done = true; a.night.end = 'left'; const out = a.finish(); assert.equal(out.tip, tip); assert.equal(out.won, 0); assert.equal(a.bank, 400 + tip);
-  const b = sit(); b.goal.done = true; const again = new Career(0, b.save()); assert.equal(again.bank, 400 + tip); assert.equal(new Career(0, again.save()).bank, 400 + tip);
+  const b = sit(); b.goal.done = true; const back = new Career(0, b.save()); assert.ok(back.goal.done); back.night.end = 'left'; assert.equal(back.finish().tip, tip); assert.equal(back.bank, 400 + tip); const lost = b.save(); delete lost.sitting.night; const again = new Career(0, lost); assert.equal(again.bank, 400 + tip); assert.equal(new Career(0, again.save()).bank, 400 + tip);
   const m = sit(); m.night.end = 'left'; assert.equal(m.finish().tip, 0); assert.equal(m.bank, 400);
 });
 
 test('a career saved before goals still loads, even one closed in the middle of a night', () => {
-  const c = new Career(4); c.taught = true; c.sit('staff'); const old = c.save(); delete old.goals; delete old.sitting.goal;
+  const c = new Career(4); c.taught = true; c.sit('staff'); const old = c.save(); delete old.goals; delete old.sitting.goal; delete old.sitting.night;
   const n = new Career(0, old); assert.equal(n.bank, 400); assert.deepEqual(n.goals, { done: {}, last: '' }); assert.ok(n.goalFor(ROOMS[0]));
 });

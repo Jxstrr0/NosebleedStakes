@@ -60,9 +60,9 @@ test('the backs only ever name the ranks, high one first, and only with the edge
   backs.slice(1).forEach((b, i) => { if (b) assert.deepEqual(b, c.night.g.cards[i + 1].map(x => x >> 2).sort((a, b) => b - a)); });
 });
 
-test('closing the page mid-night keeps your chips', () => {
-  const c = new Career(3); c.sit('staff'); c.night.startHand(); c.sitting.chips = 260;
-  assert.equal(new Career(0, c.save()).bank, START.bank - 200 + 260);
+test('a night from before seats were kept still pays your chips', () => { // closing the game now keeps your seat: resume.test.js
+  const c = new Career(3); c.sit('staff'); c.night.startHand(); const old = c.save(); delete old.sitting.night; old.sitting.chips = 260;
+  assert.equal(new Career(0, old).bank, START.bank - 200 + 260);
   assert.ok(Object.values(EDGES).every(e => e.name && e.does && ['clean', 'crooked'].includes(e.kind)));
 });
 

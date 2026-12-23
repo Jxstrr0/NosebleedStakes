@@ -78,7 +78,7 @@ export class Crowd {
   startHand() {
     this.hand++;
     do this.dealer = (this.dealer + 1) % this.stacks.length; while (!this.stacks[this.dealer]);
-    this.before = [...this.stacks]; this.story = this.people.map(() => ({})); this.seen = this.people.map(() => []); this.betOn = this.people.map(() => -1); this.faces = this.people.map(() => null); this.outcome = null; this.sleeve = null;
+    this.before = [...this.stacks]; this.story = this.people.map(() => ({})); this.seen = this.people.map(() => []); this.betOn = this.people.map(() => -1); this.faces = this.people.map(() => null); this.outcome = null; this.sleeve = null; this.looked = 0; this.backs = null; // looked: who gave you the last look. backs: what you read off the backs this hand
     this.g = deal({ stacks: this.stacks, dealer: this.dealer, deck: this.shuffle(), house: this.stakes });
     this.sync(); return this.g;
   }
@@ -102,7 +102,7 @@ export class Crowd {
     const mood = this.moodOf(seat), you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, mood), { dark } = this.table, clear = mood.grudge?.clear ?? this.clear, shown = showFace(who, a.mind, this.tells[seat], this.random, dark ? Math.max(clear, LIT) : clear, mood.fakes);
     const face = dark && seat !== this.light ? { look: '', long: false } : shown; // too dark to see
     this.seen[seat].push({ mind: a.mind, look: face.look, long: face.long, type: a.type, street: g.street });
-    this.faces[seat] = face; this.watch(seat, a.type, view); play(g, a); this.sync();
+    this.faces[seat] = face; if (face.look) this.looked = seat; this.watch(seat, a.type, view); play(g, a); this.sync();
     return { seat, type: a.type, to: a.to, mind: a.mind, face };
   }
   // The lights go out in the middle of a hand: it never happened, and everyone takes their chips back.

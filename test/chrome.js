@@ -19,7 +19,8 @@ export async function openChrome(t) {
   const home = mkdtempSync(join(tmpdir(), 'nbs-')), browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=390,844', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   t.after(async () => { server.close(); const gone = new Promise(ok => browser.once('exit', ok)); browser.kill(); await gone;
     // Chrome's helpers can still be writing for a moment after it stops. rmSync's own retries don't clear out new files, so start over instead.
-    for (let i = 0; ; i++) try { rmSync(home, { recursive: true, force: true }); break; } catch (e) { if (i === 20) throw e; await new Promise(ok => setTimeout(ok, 250)); } });
+    // Leftover files say nothing about the game, so after five seconds leave them behind rather than fail the test.
+    for (let i = 0; ; i++) try { rmSync(home, { recursive: true, force: true }); break; } catch { if (i === 20) break; await new Promise(ok => setTimeout(ok, 250)); } });
   const address = await new Promise((ok, no) => { let said = ''; browser.on('error', no).on('exit', () => no(new Error(`Chrome stopped: ${said}`))); browser.stderr.on('data', d => { said += d; const m = said.match(/listening on (ws:\S+)/); if (m) ok(m[1]); }); });
   const socket = new WebSocket(address); await new Promise((ok, no) => { socket.onopen = ok; socket.onerror = no; }); let id = 0; const waiting = {}, slips = {};
   socket.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.id) { waiting[m.id](m); delete waiting[m.id]; } else if (m.method === 'Runtime.exceptionThrown') (slips[m.sessionId] ??= []).push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };

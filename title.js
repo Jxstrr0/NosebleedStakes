@@ -6,8 +6,9 @@ import { STARTERS } from './starters.js';
 // ending, gets both buttons even on a first night, because they have a choice of who to be.
 export const begun = (c, known) => !!(c.nights || c.sitting || c.twist || c.who !== 'cleaner' || known);
 
-// One line under Continue, so you know which career it is.
-export const whichCareer = (c, dollars) => [c.who === 'cleaner' ? '' : STARTERS[c.who].name, c.twist ? c.hard.name : '', `Night ${c.nights + 1} with ${dollars(c.bank)}`].filter(Boolean).join('. ');
+// One line under Continue, so you know which career it is, and which table if you closed the game during a night (resume.js).
+const seat = (c, dollars) => c.night && `Night ${c.nights}. ${c.room.name}${c.night.hand ? `, hand&nbsp;${c.night.hand}` : ''}${c.night.end ? '' : `, with ${dollars(c.dollars(c.night.worth))} in front of you`}`;
+export const whichCareer = (c, dollars) => [c.who === 'cleaner' ? '' : STARTERS[c.who].name, c.twist ? c.hard.name : '', seat(c, dollars) || `Night ${c.nights + 1} with ${dollars(c.bank)}`].filter(Boolean).join('. ');
 
 // Returns 'go', 'new' or 'daily'. Settings opens over the top by itself (settings.js). `known`: you've met someone or reached an ending. `careers`: you've reached one, so there can be two.
 export function openTitle(c, { dialog, dollars, daily, known, careers }) {
