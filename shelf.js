@@ -58,7 +58,7 @@ const picture = (art, name = '') => `<svg viewBox="-4 -4 108 104" ${name ? `role
 // The first time you beat a table, on the card that says so.
 export const prize = (career, table) => `<div class="prize">${picture(TROPHIES[table].art)}<p><b>${TROPHIES[table].what}</b><br>${TROPHIES[table].line} <span class="soft">${career.self.shelf.goes}</span></p></div>`;
 // The button in the lobby.
-export const shelfButton = career => { const all = Object.keys(TROPHIES); return `<button class="room shelf-door" value="shelf">${career.self.shelf.name}<span>${all.filter(t => career.beaten.includes(t)).length} of ${all.length}</span><small>What you’ve won, and your best hands</small></button>`; };
+export const shelfButton = career => { const all = Object.keys(TROPHIES); return `<button class="chip" value="shelf">${career.self.shelf.name} <small>${all.filter(t => career.beaten.includes(t)).length} of ${all.length}</small></button>`; };
 
 const cards = five => { // pairs and better first, then high to low, the way you'd lay them out. A 5-high straight keeps its ace last
   const many = r => five.filter(c => c >> 2 === r).length, low = [12, 3, 2, 1, 0].every(r => many(r));

@@ -2,9 +2,13 @@
 @font-face { font-family: 'Barlow Semi Condensed'; font-weight: 500; font-display: swap; src: url(vendor/fonts/barlow-semi-condensed-500.woff2) format('woff2'); }
 @font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; font-display: swap; src: url(vendor/fonts/barlow-semi-condensed-700.woff2) format('woff2'); }
 @font-face { font-family: Limelight; font-weight: 400; font-display: swap; src: url(vendor/fonts/limelight-400.woff2) format('woff2'); }
+@font-face { font-family: 'Covered By Your Grace'; font-weight: 400; font-display: swap; src: url(vendor/fonts/covered-by-your-grace-400.woff2) format('woff2'); }
 :root {
   --night: #0c0a10; --panel: #1f1520; --line: #4b3340; --ink: #fff0d8; --soft: #cbb5ac; --felt: #124a38;
   --gold: #ffc857; --brass: #e0a53c; --fold: #6b2430; --plain: #3b2a3a; --paper: #fffaf0; --black: #1b1524;
+  /* what's in the cleaner's pockets: tape, order slips, a notebook, a clipboard. `--hand` is the handwriting: short things only, anything long stays in Barlow */
+  --sheet: #eadfbf; --tape: #dcc78f; --slip: #f0cf5a; --mint: #cfe0c0; --grey: #b8b0a4; --pen: #a01c30; --rule: #9db0bf; --hand: 400 24px/1 'Covered By Your Grace', 'Barlow Semi Condensed', cursive;
+  --torn: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 7px repeat-x, linear-gradient(#000 0 0) 0 6.5px / 100% 100% no-repeat; --ends: polygon(0 0, 5px 25%, 0 50%, 5px 75%, 0 100%, 100% 100%, calc(100% - 5px) 75%, 100% 50%, calc(100% - 5px) 25%, 100% 0);
   color-scheme: dark;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -31,60 +35,94 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #flash.go { animation: burst .42s ease-out; } @keyframes burst { 0% { opacity: 1; transform: scale(.8); } 60% { opacity: .8; } 100% { opacity: 0; transform: scale(1.25) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { #flash { display: none; } }
 
-header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: env(safe-area-inset-top) 10px 0; background: linear-gradient(rgb(12 10 16 / .9), rgb(12 10 16 / 0)); }
-header button { background: none; border: 0; min-height: 48px; padding: 0 6px; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000; }
-header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26px; margin: auto; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: calc(8px + env(safe-area-inset-top)) 10px 0; background: linear-gradient(rgb(12 10 16 / .8), rgb(12 10 16 / 0)); }
+header button, .chip { background: var(--panel); border: 2px solid var(--tape); border-radius: 4px; min-height: 44px; padding: 0 10px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+header .icon, .chip.icon { width: 46px; padding: 0; flex: none; } .icon svg { display: block; width: 26px; margin: auto; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icon .waves, .icon .cross { fill: none; } [aria-pressed=true] .cross, [aria-pressed=false] .waves { display: none; }
-#where { flex: 1; text-align: center; font-size: 15px; color: var(--soft); }
+#where { flex: 1; text-align: center; font-size: 15px; line-height: 1.1; color: var(--soft); }
 
-/* names, across each person's chest */
-.tag { position: absolute; transform: translate(-50%, -50%); min-width: 78px; padding: 2px 8px 3px; border-radius: 6px; background: rgb(12 10 16 / .86); text-align: center; line-height: 1.15; font-size: 15px; pointer-events: none; }
-.tag b { display: block; font-size: 16px; } .tag i { font-style: normal; color: var(--gold); }
-.tag em { display: block; font-style: normal; font-weight: 700; font-size: 17px; margin: 2px -8px -3px; padding: 1px 6px 2px; background: var(--soft); color: var(--black); border-radius: 0 0 6px 6px; }
-.tag em.bet { background: var(--gold); } .tag em:empty { display: none; }
-.tag.turn { outline: 2px solid var(--gold); } .tag.out { opacity: .6; } .tag small { display: block; color: #ff9d8a; font-size: 14px; } .tag .backs { color: var(--ink); font-size: 18px; font-weight: 700; }
+/* strips of tape: a name and money across each person's chest, and your own money by your chips. Tap a person's for your notes */
+.tape { position: relative; display: inline-block; z-index: 0; padding: 5px 13px 4px; font: var(--hand); color: var(--black); white-space: nowrap; }
+.tape::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tape); clip-path: var(--ends); }
+.tag, #have, #pot { width: max-content; }
+.tag { position: absolute; transform: translate(-50%, -50%) rotate(-2deg); display: grid; justify-items: center; padding: 6px 0; border: 0; background: none; } #tags .tag:nth-child(2) { rotate: 3deg; }
+.tag em { position: relative; margin-top: -3px; padding: 4px 12px 3px; font: var(--hand); font-size: 23px; background: var(--sheet); color: var(--black); white-space: nowrap; rotate: 1.5deg; }
+.tag em.bet { background: var(--slip); } .tag em:empty { display: none; }
+.tag.turn .tape::before { background: var(--gold); } .tag.out .tape::before { background: #9c8f70; }
+.tag small { padding: 1px 8px 2px; background: var(--pen); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.15; } .tag .backs { background: var(--night); font-size: 18px; }
+#have { position: absolute; transform: translate(-50%, -50%) rotate(2deg); pointer-events: none; } #have:empty { display: none; }
 
-#pot, #mine { position: absolute; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #06180f; pointer-events: none; }
-#pot { font-size: 21px; color: var(--gold); transform: translate(-50%, -100%); white-space: nowrap; text-align: center; } #mine { font-size: 18px; } #mine small, #pot small { display: block; font-size: 15px; font-weight: 500; color: var(--ink); }
-#says { position: absolute; max-width: 190px; transform: translate(-50%, -100%); background: var(--paper); color: var(--black); padding: 6px 11px; border-radius: 12px; font-size: 16px; line-height: 1.2; pointer-events: none; }
-#story { position: absolute; left: 50%; bottom: calc(var(--moves, 84px) + 6px); transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 16px), 480px); padding: 6px 14px; border-radius: 8px; background: rgb(12 10 16 / .92); text-align: center; text-wrap: balance; pointer-events: none; }
+/* chalk on the felt */
+#pot, #mine { position: absolute; font: var(--hand); color: #fbf7e6; text-shadow: 0 1px 2px #06180f, 0 0 6px #06180f; pointer-events: none; }
+#pot { font-size: 33px; transform: translate(-50%, -100%) rotate(-2deg); white-space: nowrap; } #mine { font-size: 25px; } #mine small { display: block; margin-top: 4px; font: 500 15px/1.15 'Barlow Semi Condensed', sans-serif; }
+#says { position: absolute; max-width: 190px; transform: translate(-50%, -100%); background: var(--paper); color: var(--black); padding: 6px 11px; border: 2px solid var(--night); border-radius: 12px; font-size: 16px; line-height: 1.2; pointer-events: none; }
+#story { position: absolute; left: 50%; bottom: calc(var(--moves, 84px) + 6px); transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 16px), 480px); padding: 7px 14px 8px; border: 2px solid var(--tape); border-radius: 4px; background: rgb(24 16 26 / .95); text-align: center; text-wrap: balance; pointer-events: none; }
 #story:empty { display: none; } #story b { color: var(--gold); }
 
 #speed { position: absolute; left: 8px; right: 8px; top: calc(52px + env(safe-area-inset-top)); padding: 6px 10px; border-radius: 8px; background: rgb(12 10 16 / .92); font-size: 15px; pointer-events: none; }
 
-/* your move */
-#moves { grid-area: 2 / 1; position: relative; width: 100%; max-width: 520px; margin: auto; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 76px; }
-#moves button, dialog .go { min-height: 58px; border: 0; border-radius: 8px; font-weight: 700; font-size: 19px; line-height: 1.1; background: var(--plain); padding: 4px 6px; }
-#moves small { display: block; font-size: 15px; font-weight: 500; }
-#moves .bet, #moves .next, dialog .go { background: var(--gold); color: var(--black); }
-#moves .fold { background: var(--fold); } #moves .quiet { background: var(--panel); box-shadow: inset 0 0 0 2px var(--line); }
-#moves .edge { grid-row: 1; grid-column: 1 / span 3; min-height: 44px; font-size: 16px; background: rgb(12 10 16 / .86); box-shadow: inset 0 0 0 2px var(--brass); color: var(--gold); }
-#moves:has(.edge) button:not(.edge) { grid-row: 2; }
-#moves.list { grid-auto-flow: row; } #moves.list .edge { grid-row: auto; }
-#moves button:active { transform: translateY(2px); } #moves button:disabled { filter: brightness(.45) saturate(.6); }
+/* your move: order slips torn off a pad, sticking up from the bottom of the screen. Edges are tape, above them */
+#moves { --bleed: calc(10px + env(safe-area-inset-bottom)); grid-area: 2 / 1; position: relative; width: 100%; max-width: 520px; margin: auto; padding: 8px 6px var(--bleed); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; min-height: 76px; }
+#moves button { min-height: 58px; border: 0; color: var(--black); font: var(--hand); font-size: 32px; padding: 6px 4px 0; background: var(--mint); }
+#moves button:not(.edge) { margin-bottom: calc(-6px - var(--bleed)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); -webkit-mask: var(--torn); mask: var(--torn); }
+#moves > button:not(.edge):first-of-type:not(:last-of-type) { rotate: -1.5deg; } #moves > button:not(.edge):last-of-type:not(:first-of-type) { rotate: 1.5deg; }
+#moves small { display: block; font-size: 24px; line-height: .95; }
+#moves:has(> :nth-child(4)):not(:has(.edge)) button { font-size: 28px; } #moves:has(> :nth-child(4)):not(:has(.edge)) button small { font: 500 15px/1.05 'Barlow Semi Condensed', sans-serif; } /* four across: the side games */
+#moves .bet, #moves .next { background: var(--slip); } #moves .fold { background: var(--grey); } #moves .quiet { background: var(--sheet); }
+#moves button:active { translate: 0 4px; } #moves button:disabled { filter: brightness(.5); }
+#moves button:focus-visible { outline: 3px solid var(--pen); outline-offset: -9px; }
+#moves .edge { position: absolute; right: 8px; bottom: calc(100% - 4px); max-width: calc(100% - 152px); min-height: 46px; padding: 6px 16px 5px; font-size: 25px; background: var(--tape); clip-path: var(--ends); rotate: -1.5deg; } #moves .edge small { font: 500 15px/1.1 'Barlow Semi Condensed', sans-serif; }
+#moves.list { grid-auto-flow: row; gap: 7px; } #moves.list .edge { position: static; max-width: none; rotate: none; } #moves.list .edge:last-child { background: var(--grey); }
 
-/* cards you read */
-dialog { border: 0; padding: 0; margin: auto; width: min(100vw - 20px, 460px); max-width: none; max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; background: var(--panel); color: var(--ink); border-radius: 12px; }
+/* how much: one slip with the sizes side by side, so your cards still show above it */
+#moves.raise { display: block; }
+.order { margin: 0 2px calc(-6px - var(--bleed)); padding: 14px 12px calc(16px + env(safe-area-inset-bottom)); background: var(--slip); color: var(--black); -webkit-mask: var(--torn); mask: var(--torn); }
+.order div { display: grid; grid-auto-flow: column; gap: 8px; } .order div + div { grid-template-columns: 84px 1fr; margin-top: 8px; }
+#moves .order button { margin: 0; padding: 5px 2px 3px; min-height: 60px; font-size: 24px; background: none; -webkit-mask: none; mask: none; rotate: none; position: relative; } #moves .order b { display: block; font-weight: 400; font-size: 29px; }
+.order [aria-pressed=true]::after { content: ''; position: absolute; inset: -2px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none' fill='none' stroke='%23b01f35' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' d='M22 7C50-1 95 3 97 28S66 58 38 57 2 47 3 27 28 4 62 6'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+#moves .order div + div button { min-height: 52px; font: 700 19px/1.1 'Barlow Semi Condensed', sans-serif; border: 2px solid var(--black); } #moves .order .do { background: var(--black); color: var(--slip); font-size: 22px; } #moves .order .do:focus-visible { outline-color: var(--slip); outline-offset: -7px; }
+
+@media (max-aspect-ratio: 11/10) { #table:has(~ #moves.raise, ~ #moves.list) #have { visibility: hidden; } } /* the slip lies there now */
+
+/* pages you read: paper held up with a bit of tape. The colours change here, so anything put on a page suits it */
+dialog { border: 0; padding: 12px 0 0; margin: auto; width: min(100vw - 20px, 460px); max-width: none; max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; background: none; color: var(--ink); }
+dialog:focus { outline: none; }
 dialog::backdrop { background: rgb(8 6 12 / .6); }
 dialog.high { margin-top: calc(54px + env(safe-area-inset-top)); } dialog.high::backdrop { background: linear-gradient(rgb(8 6 12 / .7) 30%, rgb(8 6 12 / 0) 60%); }
 dialog.low { margin-bottom: calc(10px + env(safe-area-inset-bottom)); } dialog.low::backdrop { background: linear-gradient(rgb(8 6 12 / .1), rgb(8 6 12 / .75)); }
-.in { padding: 16px 18px 18px; display: grid; gap: 12px; }
-h1, h2 { font-family: Limelight, Georgia, serif; font-weight: 400; margin: 0; line-height: 1.05; }
-h1 { font-size: 44px; color: var(--gold); } h2 { font-size: 29px; }
-dialog .plain { min-height: 48px; border: 2px solid var(--line); background: none; border-radius: 8px; font-weight: 700; }
+.in { --ink: var(--black); --soft: #5a4f43; --gold: var(--pen); --line: var(--rule); --felt: #f6eed6; --plain: var(--tape); --panel: var(--sheet); position: relative; padding: 24px 18px 18px; display: grid; gap: 12px; background: var(--sheet); color: var(--ink); }
+.in::before { content: ''; position: absolute; left: 50%; top: -12px; width: 104px; height: 27px; margin-left: -52px; background: var(--tape); clip-path: var(--ends); rotate: -2deg; }
+h1, h2 { font: var(--hand); margin: 0; } h1 { font-size: 46px; color: var(--pen); } h2 { font-size: 36px; }
+dialog .go { min-height: 58px; border: 0; background: var(--black); color: var(--slip); font-weight: 700; font-size: 20px; line-height: 1.1; padding: 4px 6px; position: sticky; bottom: 8px; z-index: 1; } /* it stays in view when a page is taller than the phone */
+dialog .plain { min-height: 48px; border: 2px solid var(--ink); background: none; font-weight: 700; } dialog button:active { translate: 0 2px; } .in :focus-visible { outline-color: var(--pen); }
 .soft { color: var(--soft); } .in b { color: var(--gold); }
-.note { display: flex; gap: 12px; align-items: center; } .note canvas { flex: none; width: 84px; height: 84px; border-radius: 8px; background: #38202c; }
-.who { display: grid; grid-template-columns: 76px 1fr; gap: 0 12px; align-items: center; text-align: left; width: 100%; padding: 8px 12px 8px 8px; border: 0; border-radius: 8px; background: var(--felt); font-weight: 700; font-size: 19px; line-height: 1.2; }
-.who canvas { width: 76px; height: 84px; border-radius: 6px; background: #38202c; } .who small { display: block; font-size: 15px; font-weight: 500; margin-top: 3px; } .who:disabled { background: #2b1d2a; color: var(--soft); cursor: default; min-height: 60px; grid-template-columns: 1fr; padding-left: 14px; }
-.room { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; text-align: left; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--felt); font-weight: 700; font-size: 19px; line-height: 1.2; }
-.room span { font-size: 16px; color: var(--gold); text-align: right; } .room small { grid-column: 1 / -1; font-size: 15px; font-weight: 500; } .room:disabled { background: #2b1d2a; color: var(--soft); cursor: default; } .room:disabled span { color: inherit; }
-.bank { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .bank strong { font-size: 26px; color: var(--gold); }
-table { border-collapse: collapse; width: 100%; } td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; } td + td { text-align: right; white-space: nowrap; font-weight: 700; } td small { display: block; color: var(--soft); font-size: 15px; }
+.note { display: flex; gap: 14px; align-items: center; } .note canvas { flex: none; width: 92px; height: 92px; background: #38202c; border: solid #fffaf0; border-width: 5px 5px 14px; outline: 2px solid var(--black); rotate: -2deg; margin: 3px; } .note:nth-of-type(even) canvas { rotate: 2deg; }
+.room, .who { display: grid; gap: 0 12px; align-items: center; text-align: left; width: 100%; border: 2px solid var(--ink); background: var(--felt); font-size: 19px; line-height: 1.2; }
+.room { grid-template-columns: 1fr auto; min-height: 60px; padding: 9px 12px 8px; font: var(--hand); font-size: 28px; } .room span { font-size: 26px; text-align: right; } .room small { grid-column: 1 / -1; font: 500 16px/1.2 'Barlow Semi Condensed', sans-serif; margin-top: 3px; } .room:disabled, .who:disabled { color: var(--soft); background: none; cursor: default; }
+.who { grid-template-columns: 76px 1fr; padding: 6px; font-weight: 700; } .who canvas { width: 76px; height: 84px; background: #38202c; } .who small { display: block; font-size: 15px; font-weight: 500; margin-top: 3px; } .who:disabled { min-height: 60px; grid-template-columns: 1fr; padding-left: 14px; }
+table { border-collapse: collapse; width: 100%; } td { padding: 5px 0; border-top: 2px solid var(--line); vertical-align: top; } td + td { text-align: right; white-space: nowrap; font-weight: 700; } td small { display: block; color: var(--soft); font-size: 15px; }
 
-dialog .go { position: sticky; bottom: 10px; } /* the main button stays in view when a card is taller than the phone */
+/* the notebook: a page for each person at the table */
+dialog.notes { margin-bottom: 0; padding-top: 14px; max-height: 60dvh; } dialog.notes::backdrop { background: linear-gradient(rgb(8 6 12 / 0) 40%, rgb(8 6 12 / .5)); }
+.notes .in { padding: 26px 18px calc(12px + env(safe-area-inset-bottom)); align-content: start; min-height: 330px; }
+.notes .in::before { left: 14px; right: 14px; width: auto; margin: 0; height: 26px; background: repeating-linear-gradient(90deg, var(--night) 0 5px, #0000 5px 22px); clip-path: none; rotate: none; }
+.notes h2 { font-size: 40px; } .notes .note p { font: var(--hand); font-size: 26px; line-height: 1.08; } .notes .note b { font-weight: 400; } .notes .note small { display: block; margin-top: 4px; font: 500 16px/1.25 'Barlow Semi Condensed', sans-serif; color: var(--soft); }
+.pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; position: sticky; bottom: 0; padding: 6px 0; margin-top: auto; background: var(--sheet); } .pages button { min-height: 48px; padding: 0; font-size: 16px; border: 2px solid var(--ink); background: none; font-weight: 700; } .pages [aria-pressed=true] { background: var(--slip); } .pages [data-close] { background: var(--ink); color: var(--slip); }
 
-/* narrow phones: the table's name goes, so the buttons keep their room */
-@media (max-width: 380px) { #where { visibility: hidden; height: 0; } }
+/* between nights: a clipboard under the lamp */
+dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; padding: 0; } dialog.lobby::backdrop { background: linear-gradient(rgb(8 6 12 / .1), rgb(8 6 12 / .45)); }
+.desk { min-height: 100%; width: min(100%, 480px); margin: auto; padding: calc(20px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); display: grid; grid-template-rows: 1fr auto auto; gap: 14px; }
+.desk h1 { font: 400 min(37px, 9.6vw)/1 Limelight, Georgia, serif; color: var(--gold); text-align: center; text-shadow: 0 3px 0 var(--night); padding: 6px 0 24px; }
+.clip { position: relative; padding: 13px; background: #6b4428; border: 3px solid var(--night); border-radius: 10px; box-shadow: inset 0 3px 0 #8f5e39, inset 0 -5px 0 #4a2c1c; }
+.clip::before { content: ''; position: absolute; z-index: 1; left: 50%; top: -15px; width: 132px; height: 34px; margin-left: -66px; background: #a3a2ad; border: 3px solid var(--night); border-radius: 8px 8px 4px 4px; box-shadow: inset 0 5px 0 #dcdce6; }
+.clip .in { padding: 26px 14px 14px; gap: 10px; border: 2px solid var(--night); } .clip .in::before { display: none; }
+.bank { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: var(--hand); font-size: 32px; } .bank strong { font-weight: 400; font-size: 36px; color: var(--pen); }
+.rooms { display: grid; } .rooms .room { min-height: 56px; border: 0; border-bottom: 2px solid var(--line); background: none; padding: 8px 6px 7px; } .rooms .room[aria-pressed=true] { background: var(--slip); }
+.chips { display: flex; gap: 8px; } .chips .chip { flex: 1; } .chips .icon { flex: none; } .chip small { font-size: 15px; font-weight: 500; color: var(--soft); }
+
+/* phones: the table's name goes, so the buttons keep their room */
+@media (max-width: 480px) { #where { visibility: hidden; height: 0; } }
+@media (max-width: 380px) { header button { padding: 0 7px; } header { gap: 4px; padding-left: 6px; padding-right: 6px; } }
 /* a phone on its side is too short for the table */
 #upright { display: none; }
 @media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
@@ -92,11 +130,11 @@ dialog .go { position: sticky; bottom: 10px; } /* the main button stays in view 
   #game, dialog { visibility: hidden; }
 }
 /* the side games: a total beside each hand */
-.sum { position: absolute; transform: translate(-50%, -50%); padding: 1px 10px 2px; border-radius: 6px; background: rgb(12 10 16 / .86); font-weight: 700; font-size: 18px; line-height: 1.25; white-space: nowrap; pointer-events: none; }
-.sum.on { outline: 2px solid var(--gold); } .sum.won { background: var(--gold); color: var(--black); }
+.sum { position: absolute; transform: translate(-50%, -50%); padding: 5px 14px 4px; background: var(--sheet); color: var(--black); clip-path: var(--ends); font: var(--hand); font-size: 26px; white-space: nowrap; pointer-events: none; }
+.sum.on { background: var(--tape); } .sum.won { background: var(--slip); }
 
 /* the trophy shelf (shelf.js): three planks under a lamp */
-.shelf { border-radius: 8px; padding: 6px 8px 10px; background: radial-gradient(ellipse 75% 95% at 50% 0, rgb(255 203 128 / .3), rgb(255 203 128 / 0)), #2c1622; }
+.shelf { border: 3px solid var(--night); padding: 6px 8px 10px; background: radial-gradient(ellipse 75% 95% at 50% 0, rgb(255 203 128 / .3), rgb(255 203 128 / 0)), #2c1622; }
 .shelf div { display: flex; gap: 4px; border-bottom: 9px solid #7a3324; box-shadow: 0 5px #4a231c, 0 9px rgb(8 5 12 / .5); margin-bottom: 14px; } .shelf div:last-child { margin-bottom: 4px; }
 .shelf button { flex: 1; height: 88px; padding: 8px 0 0; border: 0; border-radius: 6px 6px 0 0; background: none; display: grid; place-items: end center; }
 .shelf button:empty::after { content: ''; width: 46%; height: 5px; border-radius: 50%; background: rgb(203 181 172 / .28); } /* a clean spot in the dust */
@@ -104,17 +142,19 @@ dialog .go { position: sticky; bottom: 10px; } /* the main button stays in view 
 .shelf svg { width: 100%; max-height: 80px; }
 .shelf svg, .prize svg { display: block; overflow: visible; stroke: #0c0a10; stroke-width: 3; stroke-linejoin: round; } svg .flat:not([stroke]) { stroke: none; } svg .rim { fill: none; stroke-width: 2.5; stroke-linecap: round; }
 #about { min-height: 4.05em; }
-.prize { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 8px; background: #2c1622; } .prize svg { flex: none; width: 84px; }
+.prize { display: flex; gap: 14px; align-items: center; padding: 10px 12px; background: var(--tape); } .prize svg { flex: none; width: 84px; }
 .hand { display: flex; gap: 12px; align-items: center; font-weight: 700; } .hand small { display: block; font-size: 15px; font-weight: 500; color: var(--soft); }
-.cards { display: flex; gap: 3px; flex: none; } .cards i { width: 27px; padding: 3px 0 4px; border-radius: 4px; background: var(--paper); color: var(--black); font-style: normal; font-size: 17px; line-height: 1; text-align: center; } .cards .red { color: #c5283d; }
-.shelf-door { background: var(--plain); }
+.cards { display: flex; gap: 3px; flex: none; } .cards i { width: 27px; padding: 3px 0 4px; border-radius: 4px; border: 1px solid var(--black); background: var(--paper); color: var(--black); font-style: normal; font-size: 17px; line-height: 1; text-align: center; } .cards .red { color: #c5283d; }
 
 /* short phones */
-@media (max-height: 640px) { .note canvas { width: 66px; height: 66px; } .in { padding: 12px 16px 14px; gap: 9px; } h1 { font-size: 38px; } #story { font-size: 16px; line-height: 1.25; } }
+@media (max-height: 640px) { .note canvas { width: 72px; height: 74px; } .in { padding: 20px 14px 14px; gap: 9px; } h1 { font-size: 40px; } #story { font-size: 16px; line-height: 1.25; } .desk h1 { padding-bottom: 14px; } .rooms .room { min-height: 50px; padding: 6px 6px 5px; } }
 
 /* a wide window: the buttons go to the bottom right corner, beside your cards, with what's happening above them */
 @media (min-aspect-ratio: 11/10) {
-  #moves { justify-self: end; margin: 0; width: min(38vw, 480px); padding-right: 18px; padding-bottom: 18px; }
-  #story { left: auto; right: 18px; transform: none; width: calc(min(38vw, 480px) - 28px); max-width: none; }
-  .tag, .tag small, #pot small, #mine small { font-size: max(15px, 1.9vh); } .tag b { font-size: max(16px, 2.1vh); } .tag em, #mine, .sum, #says { font-size: max(17px, 2.2vh); } #pot { font-size: max(21px, 2.8vh); }
+  #moves { --bleed: 8px; justify-self: end; margin: 0 12px 0 0; width: min(38vw, 500px); }
+  #story { left: auto; right: 18px; transform: none; width: calc(min(38vw, 500px) - 12px); max-width: none; }
+  .tape, .tag em, #mine, .sum { font-size: max(24px, 3vh); } #pot { font-size: max(33px, 4vh); } #says { font-size: max(17px, 2.2vh); }
+  dialog.notes { margin: auto auto 0 24px; width: 420px; max-height: 70dvh; }
+  .desk { width: min(100%, 1240px); grid-template: 1fr auto / minmax(0, 1fr) min(440px, 46vw); column-gap: 40px; padding: 24px 40px; }
+  .desk h1 { font-size: min(92px, 8.4vw); text-align: left; align-self: end; padding: 0; width: min-content; } .clip { grid-area: 1 / 2 / 3 / 3; align-self: center; } .chips { align-self: start; margin-bottom: 26vh; } .chips .chip { flex: none; padding: 0 16px; }
 }
