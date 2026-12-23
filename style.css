@@ -32,20 +32,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gold #dark { opacity: 1; background: radial-gradient(ellipse 90% 60% at 50% 72%, rgb(255 190 80 / .3), rgb(60 20 10 / .1) 60%, rgb(8 5 12 / .55)); }
 /* police outside: red and blue on the edges of the room, in turn. Slow, so it never flickers, and still if you've asked for less motion */
 .police #dark { opacity: 1; background: linear-gradient(90deg, rgb(40 90 220 / .5), rgb(40 90 220 / 0) 32%, rgb(200 40 60 / 0) 68%, rgb(200 40 60 / .5)); animation: police 2.4s ease-in-out infinite alternate; } @keyframes police { from { opacity: 1; } to { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .police #dark { animation: none; opacity: .7; } }
+.calm .police #dark { animation: none; opacity: .7; } /* .calm: less motion, from your phone or the settings page */
 .broke #dark { opacity: 1; transition-duration: 1.4s; background: radial-gradient(ellipse 60% 26% at 50% 66%, rgb(8 5 12 / .1) 20%, rgb(8 5 12 / .93)); }
 #flash { width: 240vmax; height: 240vmax; margin: -120vmax; opacity: 0; background: repeating-conic-gradient(rgb(255 200 87 / .85) 0 1.2deg, rgb(0 0 0 / 0) 1.2deg 5deg, rgb(12 10 16 / .9) 5deg 7.4deg, rgb(0 0 0 / 0) 7.4deg 11deg); mask: radial-gradient(circle, rgb(0 0 0 / 0) 118px, #000 230px); -webkit-mask: radial-gradient(circle, rgb(0 0 0 / 0) 118px, #000 230px); }
 #flash.go { animation: burst .42s ease-out; } @keyframes burst { 0% { opacity: 1; transform: scale(.8); } 60% { opacity: .8; } 100% { opacity: 0; transform: scale(1.25) rotate(2deg); } }
 /* the name of a rare hand, or the money counting up */
 #shout { position: absolute; inset: 73% 0 auto; z-index: 1; text-align: center; font: 400 clamp(38px, 12vw, 60px)/1 Limelight, Georgia, serif; color: var(--gold); pointer-events: none; text-shadow: 3px 0 0 var(--night), -3px 0 0 var(--night), 0 -3px 0 var(--night), 0 3px 0 var(--night), 0 7px 0 #7a3324; animation: shout .28s cubic-bezier(.2, 1.6, .4, 1); }
 #shout:empty { display: none; } @keyframes shout { from { transform: scale(1.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #shout { animation: none; } }
-@media (prefers-reduced-motion: reduce) { #flash { display: none; } }
+.calm #shout { animation: none; } .calm #flash { display: none; }
 
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: calc(8px + env(safe-area-inset-top)) 10px 0; background: linear-gradient(rgb(12 10 16 / .8), rgb(12 10 16 / 0)); }
 header button, .chip { background: var(--panel); border: 2px solid var(--tape); border-radius: 4px; min-height: 44px; padding: 0 10px; font-size: 16px; font-weight: 700; white-space: nowrap; }
 header .icon, .chip.icon { width: 46px; padding: 0; flex: none; } .icon svg { display: block; width: 26px; margin: auto; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.icon .waves, .icon .cross { fill: none; } [aria-pressed=true] .cross, [aria-pressed=false] .waves { display: none; }
 #where { flex: 1; text-align: center; font-size: 15px; line-height: 1.1; color: var(--soft); }
 
 /* tonight's goal: a chalked line under the top buttons, and a handwritten one under each room on the clipboard */
@@ -89,10 +87,11 @@ header .icon, .chip.icon { width: 46px; padding: 0; flex: none; } .icon svg { di
 /* how much: one slip with the sizes side by side, so your cards still show above it */
 #moves.raise { display: block; }
 .order { margin: 0 2px calc(-6px - var(--bleed)); padding: 14px 12px calc(16px + env(safe-area-inset-bottom)); background: var(--slip); color: var(--black); -webkit-mask: var(--torn); mask: var(--torn); }
-.order div { display: grid; grid-auto-flow: column; gap: 8px; } .order div + div { grid-template-columns: 84px 1fr; margin-top: 8px; }
+.order div { display: grid; grid-auto-flow: column; gap: 8px; } .order div:last-child { grid-template-columns: 84px 1fr; margin-top: 8px; }
+.order .exact { grid-template-columns: 56px 1fr 56px; align-items: center; height: 60px; } #moves .order .exact button { min-height: 52px; border: 2px solid var(--black); font: 700 30px/1 'Barlow Semi Condensed', sans-serif; padding: 0 0 4px; }
 #moves .order button { margin: 0; padding: 5px 2px 3px; min-height: 60px; font-size: 24px; background: none; -webkit-mask: none; mask: none; rotate: none; position: relative; } #moves .order b { display: block; font-weight: 400; font-size: 29px; }
 .order [aria-pressed=true]::after { content: ''; position: absolute; inset: -2px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none' fill='none' stroke='%23b01f35' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' d='M22 7C50-1 95 3 97 28S66 58 38 57 2 47 3 27 28 4 62 6'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
-#moves .order div + div button { min-height: 52px; font: 700 19px/1.1 'Barlow Semi Condensed', sans-serif; border: 2px solid var(--black); } #moves .order .do { background: var(--black); color: var(--slip); font-size: 22px; } #moves .order .do:focus-visible { outline-color: var(--slip); outline-offset: -7px; }
+#moves .order div:last-child button { min-height: 52px; font: 700 19px/1.1 'Barlow Semi Condensed', sans-serif; border: 2px solid var(--black); } #moves .order .do { background: var(--black); color: var(--slip); font-size: 22px; } #moves .order .do:focus-visible { outline-color: var(--slip); outline-offset: -7px; }
 
 @media (max-width: 560px) and (max-aspect-ratio: 11/10) { .tag .tape, #have, .tag em { font-size: 18px; padding: 3px 9px 2px; } .tag .backs { font-size: 15px; } #pot { font-size: 25px; } } /* four people side by side on a phone */
 @media (max-aspect-ratio: 11/10) { #table:has(~ #moves.raise, ~ #moves.list) #have { visibility: hidden; } } /* the slip lies there now */
@@ -122,7 +121,16 @@ dialog.notes { margin-bottom: 0; padding-top: 14px; max-height: 60dvh; } dialog.
 .notes .in { padding: 26px 18px calc(12px + env(safe-area-inset-bottom)); align-content: start; min-height: 330px; }
 .notes .in::before { left: 14px; right: 14px; width: auto; margin: 0; height: 26px; background: repeating-linear-gradient(90deg, var(--night) 0 5px, #0000 5px 22px); clip-path: none; rotate: none; }
 .notes h2 { font-size: 40px; } .notes .note p { font: var(--hand); font-size: 26px; line-height: 1.08; } .notes .note b { font-weight: 400; } .notes .note small { display: block; margin-top: 4px; font: 500 16px/1.25 'Barlow Semi Condensed', sans-serif; color: var(--soft); }
-.pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 6px; position: sticky; bottom: 0; padding: 6px 0; margin-top: auto; background: var(--sheet); } .pages button { min-height: 48px; padding: 0 3px; font-size: 16px; border: 2px solid var(--ink); background: none; font-weight: 700; } .pages [aria-pressed=true] { background: var(--slip); } .pages .icon, .pages .icon[aria-pressed=true] { width: auto; background: none; border-color: transparent; } .pages [data-close] { background: var(--ink); color: var(--slip); }
+.pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 6px; position: sticky; bottom: 0; padding: 6px 0; margin-top: auto; background: var(--sheet); } .pages button { min-height: 48px; padding: 0 3px; font-size: 16px; border: 2px solid var(--ink); background: none; font-weight: 700; } .pages [aria-pressed=true] { background: var(--slip); } .pages [data-close] { background: var(--ink); color: var(--slip); }
+
+/* the settings page, and the slider for an exact bet. Thumbs are big enough for a thumb */
+#settings .in { gap: 14px; } #settings .go { margin-top: 2px; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; font-weight: 700; font-size: 19px; line-height: 1.2; cursor: pointer; } .switch small { display: block; margin-top: 2px; font-weight: 500; font-size: 16px; color: var(--soft); }
+.switch input { appearance: none; -webkit-appearance: none; flex: none; width: 58px; height: 34px; margin: 0; border: 2px solid var(--black); border-radius: 4px; background: linear-gradient(var(--black) 0 0) 3px 50% / 24px 24px no-repeat; cursor: pointer; } .switch input:checked { background-color: var(--slip); background-position: calc(100% - 3px) 50%; }
+.volumes { display: grid; gap: 4px; padding: 0 0 10px; border-bottom: 2px solid var(--line); } .volumes label { display: grid; grid-template-columns: 116px 1fr; align-items: center; font-size: 17px; }
+input[type=range] { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--black) 0 0) center / 100% 4px no-repeat; cursor: pointer; touch-action: none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 36px; border: 2px solid var(--black); border-radius: 4px; background: var(--tape); } input[type=range]::-moz-range-thumb { width: 26px; height: 32px; border: 2px solid var(--black); border-radius: 4px; background: var(--tape); }
+.exact input::-webkit-slider-thumb { background: var(--paper); } .exact input::-moz-range-thumb { background: var(--paper); }
 
 /* between nights: a clipboard under the lamp */
 dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; padding: 0; } dialog.lobby::backdrop { background: linear-gradient(rgb(8 6 12 / .1), rgb(8 6 12 / .45)); }

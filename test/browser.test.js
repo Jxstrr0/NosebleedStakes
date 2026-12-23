@@ -11,6 +11,7 @@ import { openChrome, skip } from './chrome.js';
 const ENDS = [...['left', 'broke', 'won', 'caught'].map(end => ['', end]), ...['won', 'second', 'broke', 'left'].map(end => ['tournament', end]), ['raid', 'raid'], ...Object.keys(NIGHTS).map(kind => [kind, 'left'])];
 
 // Runs inside the page. Gets from the title screen to a night, ends it the way it's told to, and taps through to the lobby again.
+// After folding it watches to the end. Skipping there is in settings.test.js.
 async function playNight(end) {
   const $ = s => document.querySelector(s), nap = ms => new Promise(ok => setTimeout(ok, ms)), until = async (what, fn) => { for (let i = 0; i < 1200; i++) { const got = fn(); if (got) return got; await nap(25); } throw new Error(`waited 30 seconds for ${what}. On screen: ${$('#card').open ? $('#card').innerText : $('#story').innerText}`); };
   await until('the game to load', () => window.nosebleeds); const { room } = nosebleeds, seen = [];
@@ -22,7 +23,7 @@ async function playNight(end) {
   await until('the lobby again', () => {
     if (!nosebleeds.night && lobby()) return true;
     if ($('#card').open) { const words = $('#card').innerText.trim(); if (words !== seen.at(-1)) seen.push(words); ($('#card .go') || $('#card button:not([type=button])'))?.click(); return false; }
-    const all = [...document.querySelectorAll('#moves button:not(:disabled)')], say = t => all.find(b => b.innerText.startsWith(t)); (say('Fold') || say('Check') || say('Go on') || say('Go home') || all.at(-1))?.click();
+    const all = [...document.querySelectorAll('#moves button:not(:disabled)')].filter(b => !b.innerText.startsWith('Skip to')), say = t => all.find(b => b.innerText.startsWith(t)); (say('Fold') || say('Check') || say('Go on') || say('Go home') || all.at(-1))?.click();
   });
   return seen;
 }

@@ -35,11 +35,11 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
     const at = low() ? [0, .34, SEATS[0].show[1] + .75] : [.22, .34, HERE.pour * .6]; // once your own cards are up beside the board, there's room in front of you
     move(g, { p: at, r: [DOWN - .35, 0, 0], s: 1.05, ease: 'soft' }, .5, 0, .1);
     const stops = [[0, 0], [.2, .3], [.36, .32], [.6, .46], [.84, .48], [1, .56]];
-    for (const t of calm ? [.55] : [.55, 1.27, 2.23]) after(t, () => hear('peel')); // each time the edge moves
-    if (!calm) after(.35, () => hear('tension'));
-    run(calm ? .5 : 2, t => { const n = Math.max(1, stops.findIndex(s => s[0] >= t)), [a, x] = stops[n - 1], [b, y] = stops[n]; curl(g, x + (y - x) * ease((t - a) / (b - a)), .3, .12, -1); }, .55, () => {
+    for (const t of calm() ? [.55] : [.55, 1.27, 2.23]) after(t, () => hear('peel')); // each time the edge moves
+    if (!calm()) after(.35, () => hear('tension'));
+    run(calm() ? .5 : 2, t => { const n = Math.max(1, stops.findIndex(s => s[0] >= t)), [a, x] = stops[n - 1], [b, y] = stops[n]; curl(g, x + (y - x) * ease((t - a) / (b - a)), .3, .12, -1); }, .55, () => {
       hear('turn'); run(.16, t => curl(g, .56 * (1 - t), .3, .12, -1)); move(g, { p: [at[0], .55, at[2]], r: [UP + .35, 0, 0], ease: 'soft' }, .26, 0, .2, () => move(g, { p: home, r: [UP, 0, turn], s: BOARD.size, ease: 'soft' }, .36, .45, .05, () => { order(g, 1); hear('deal'); })); });
-    return calm ? 1.2 : 4;
+    return calm() ? 1.2 : 4;
   }
 
   // ---------- folded cards ----------
@@ -131,7 +131,7 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
   }
   // The deck goes up like a fountain and comes down all over the table.
   function spring() {
-    if (calm) return; hear('fan', 1.3); for (let i = 0; i < 18; i++) { const g = card(null), a = i * 2.4, far = .5 + (i % 6) * .17; g.scale.setScalar(.3); g.visible = false; order(g, 1); g.position.set(0, .1, -.3);
+    if (calm()) return; hear('fan', 1.3); for (let i = 0; i < 18; i++) { const g = card(null), a = i * 2.4, far = .5 + (i % 6) * .17; g.scale.setScalar(.3); g.visible = false; order(g, 1); g.position.set(0, .1, -.3);
       after(i * .035, () => { g.visible = true; }); move(g, { p: [Math.cos(a) * far * 1.1, .015 + i * .003, -.5 + Math.sin(a) * far * 1.2], r: [DOWN + Math.PI * 2 * (i % 2 ? 1 : -1), a, i], ease: 'out' }, 1.5 + (i % 4) * .1, i * .035, 1.7 + (i % 5) * .15, () => after(.7, () => move(g, { s: .001 }, .2, 0, 0, () => fresh(g)))); }
   }
   // The table is yours.
