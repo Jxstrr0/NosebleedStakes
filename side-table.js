@@ -11,7 +11,7 @@ const FAR = -1.05, NEAR = .3, SIZE = { far: .37, near: .43 }; // where the deale
 const BET = 3;                                             // your bet sits where the person on the right keeps their chips
 const WORDS = { player: 'Player', banker: 'Banker', tie: 'Tie' }, cap = s => s[0].toUpperCase() + s.slice(1);
 
-export function sideTable({ room, buttons, dialog, story, wait, save, dollars, play, clink }) {
+export function sideTable({ room, buttons, dialog, story, wait, save, dollars, play }) {
   let sums = {};                                           // the totals beside the hands: { el, x, z }
   const pin = () => { for (const s of Object.values(sums)) { const [x, y] = room.place(s.x, .02, s.z); s.el.style.left = `${x}px`; s.el.style.top = `${y}px`; } };
   function sum(i, x, z, text, kind = '') {
@@ -19,8 +19,8 @@ export function sideTable({ room, buttons, dialog, story, wait, save, dollars, p
     Object.assign(sums[i], { x, z }); sums[i].el.className = `sum ${kind}`; sums[i].el.textContent = text; sums[i].el.hidden = !text; pin();
   }
   function wipe() { room.clear(); room.setPile(BET, 0); Object.values(sums).forEach(s => s.el.remove()); sums = {}; }
-  function stake() { clink(4); room.throwChips(0, BET, 4, () => room.setPile(BET, chips += 72)); }
-  function settle(won, back) { if (back) { play('rake'); room.setPile(BET, 0); room.throwChips(BET, 0, won > 0 ? 8 : 4); } else { room.setPile(BET, 0); room.throwChips(BET, 2, 4, () => room.setPile(2, 0)); } chips = 0; }
+  function stake() { chips += 72; room.throwChips(0, BET, 4, () => chips); }
+  function settle(won, back) { if (back) { play('rake'); room.setPile(BET, 0); room.throwChips(BET, 0, won > 0 ? 8 : 4); } else { room.setPile(BET, 0); room.throwChips(BET, 2, 4); } chips = 0; }
   const result = won => won > 0 ? `<b>You win ${dollars(won)}.</b>` : won ? `You lose ${dollars(-won)}.` : 'You get your bet back.';
 
   // How much, or 0 to change your mind.

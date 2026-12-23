@@ -104,11 +104,12 @@ export function openRoom(canvas) {
   // always takes the same time.
   let clock = 0, real = 0, moves = [], later = [], pace = 1, rate = 1, slowUntil = 0;
   const EASE = { out: t => 1 - (1 - t) ** 3, soft: t => t * t * (3 - 2 * t), in: t => t * t, slide: t => 1 - (1 - t) ** 5 };
-  // Slides something to a new place, with a little hop. `to`: { p: [x, y, z], r: [x, y, z], s: size, bend: [far edge, near edge], ease }.
+  // Slides something to a new place, with a little hop. `to`: { p: [x, y, z], r: [x, y, z], s: size, bend: [far edge, near edge], ease, land }.
+  // land: 'toss' for a chip that arcs over and bounces once, 'drop' for one that falls from above.
   function move(m, to, time = .35, wait = 0, hop = 0, then) {
     if (calm) time *= .4;
     moves = moves.filter(v => v.m !== m); const now = [m.rotation.x, m.rotation.y, m.rotation.z], b0 = m.bend && [...m.bend];
-    moves.push({ m, p0: m.position.clone(), p1: new THREE.Vector3(...(to.p || m.position.toArray())), r0: now, r1: to.r || now, s0: m.scale.x, s1: to.s ?? m.scale.x, b0, b1: b0 && (to.bend || [0, 0]), start: clock + wait, time, ease: EASE[to.ease || 'out'], hop: calm ? 0 : hop, then });
+    moves.push({ m, p0: m.position.clone(), p1: new THREE.Vector3(...(to.p || m.position.toArray())), r0: now, r1: to.r || now, s0: m.scale.x, s1: to.s ?? m.scale.x, b0, b1: b0 && (to.bend || [0, 0]), start: clock + wait, time, ease: EASE[to.ease || 'out'], hop: calm ? 0 : hop, land: calm ? '' : to.land, then });
   }
   const after = (s, fn) => later.push([clock + s, fn]);
   let ears = () => {}; const hear = (what, loud = 1) => ears(what, loud); // each thing that would make a sound says so as it happens
@@ -139,7 +140,7 @@ export function openRoom(canvas) {
   function clear() { [...hands.flat(), ...board].forEach(drop); hands = [[], [], [], []]; board = []; low = false; }
   // Dealt low and flat, spinning as they slide. Yours stop face down, a corner comes up, and then you turn them over.
   function deal(seats, mine) {
-    clear(); let n = 0;
+    clear(); sweep(); let n = 0;
     for (let k = 0; k < 2; k++) for (const i of seats) {
       const [x, z, turn] = SEATS[i].cards[k], g = card(i ? null : mine[k]); hands[i][k] = g; g.scale.setScalar(i ? .3 : .42); if (!i) order(g, 3 + k); g.rotation.z = turn + (i === 1 ? -4 : 4); g.visible = false;
       const wait = n++ * .07; after(wait, () => { g.visible = true; hear('deal'); });
@@ -217,15 +218,46 @@ export function openRoom(canvas) {
     while (list.length < want) { const s = spot(pile, list.length), m = chip(s.kind); m.position.set(s.x, s.y, s.z); m.rotation.y = list.length * 1.7; list.push(m); }
     shadows();
   }
-  // Chips thrown from one pile to another. The piles are set to the right size as they land.
-  function throwChips(from, to, n, done, delay = 0) {
-    n = Math.max(1, Math.min(n, 10));
-    for (let i = 0; i < n; i++) {
-      const a = spot(from, Math.max(0, piles[from].length - 1 - i)), b = spot(to, piles[to].length + i), m = chip(a.kind); m.position.set(a.x, a.y, a.z); m.visible = false;
-      after(delay + i * .05, () => { m.visible = true; }); move(m, { p: [b.x, b.y, b.z], r: [0, 5 + i, 0] }, .36, delay + i * .05, .35, () => { lift(m); if (i === n - 1) done?.(); });
-    }
-    return delay + n * .05 + .36;
+  // Chips on their way to a pile keep a place in it, so two bets at once don't land in the same spot. When they've all
+  // landed they join it. `worth` says what the pile should then be worth, or null if the hand has moved on.
+  const coming = [0, 0, 0, 0, 0], slot = (to, i) => spot(to, Math.min(i, to === 4 ? 23 : 27));
+  function join(to, list, worth) {
+    coming[to] = Math.max(0, coming[to] - list.length); if (list.some(m => m.swept)) return; const money = worth?.(), want = money == null ? 0 : count(to, money);
+    for (const m of list) if (piles[to].length < want) piles[to].push(m); else lift(m);
+    if (money != null) setPile(to, money); piles[to].forEach((m, i) => { const s = spot(to, i); if (Math.abs(m.position.x - s.x) + Math.abs(m.position.y - s.y) + Math.abs(m.position.z - s.z) > .02) move(m, { p: [s.x, s.y, s.z] }, .16); }); shadows();
   }
+  const clink = (m, i, n, loud) => { m.landed = i > 6 ? null : () => { hear('chip', loud * (.8 - i * .07)); if (i === 2 && n > 4) hear('chips', loud * .8); }; };
+  // A bet: a few chips tossed in, each one tumbling, bouncing and lying down.
+  function throwChips(from, to, n, worth, loud = 1) {
+    n = Math.max(1, Math.min(n, 10)); const list = [], base = piles[to].length + coming[to]; coming[to] += n; let left = n;
+    for (let i = 0; i < n; i++) {
+      const a = spot(from, Math.max(0, piles[from].length - 1 - i)), b = slot(to, base + i), m = chip(a.kind), wait = i * .05; m.position.set(a.x, a.y, a.z); m.visible = false; list.push(m); clink(m, i, n, loud);
+      after(wait, () => { m.visible = true; }); move(m, { p: [b.x, b.y, b.z], r: [(i % 2 ? -1 : 1) * Math.PI * 2, 5 + i, 0], land: 'toss' }, .5, wait, .3 + (i % 3) * .06, () => { m.rotation.x = 0; if (!--left) join(to, list, worth); });
+    }
+    return n * .05 + .5;
+  }
+  // A whole pile pushed across the felt, still standing in its stacks, then set down on the other one. All in, or a pot won.
+  function pushChips(from, to, worth, share = 1, part = 0) {
+    const list = piles[from].filter((_, i) => Math.floor(i / 4) % share === part), base = piles[to].length + coming[to]; if (!list.length) return join(to, [], worth); coming[to] += list.length; let left = list.length;
+    const mid = list.reduce((a, m) => a.add(m.position), new THREE.Vector3()).divideScalar(list.length), goal = slot(to, base), dx = goal.x - mid.x, dz = goal.z - mid.z, stop = Math.max(0, 1 - .22 / (Math.hypot(dx, dz) || 1)); after(.05, () => hear('slide'));
+    list.forEach((m, i) => { const b = slot(to, base + i), p = m.position; clink(m, i, list.length, 1);
+      move(m, { p: [p.x + dx * stop, p.y, p.z + dz * stop], ease: 'soft' }, .46, Math.abs(p.z - mid.z) * .12, 0, () => move(m, { p: [b.x, b.y, b.z], land: 'toss' }, .3, i * .012, .1, () => { if (!--left) join(to, list, worth); })); });
+    return list;
+  }
+  const takeChips = (from, list) => { piles[from] = piles[from].filter(m => !list.includes(m)); };
+  function sweep() { // a new hand is starting: anything still in the air is put away
+    const down = new Set([...piles.flat(), ...poured]); for (const m of [...chips]) if (!down.has(m)) { m.swept = true; moves = moves.filter(v => v.m !== m); lift(m); } coming.fill(0);
+  }
+  function shove(seat, worth) { const list = pushChips(seat, 4, worth); if (list) takeChips(seat, list); }                 // all in
+  function pushPot(to) { const all = to.map(([seat, worth], k) => pushChips(4, seat, worth, to.length, k) || []); all.forEach(list => takeChips(4, list)); setPile(4, 0); } // the pot to whoever won it: [[seat, worth], ...]
+  // The table is yours: chips pour down around you and stay in a heap.
+  let poured = [];
+  function pour(n = 70) {
+    if (calm) return; const heaps = Array.from({ length: 15 }, (_, i) => { const a = i * 2.4, r = .1 + .15 * Math.sqrt(i); return [Math.cos(a) * r * 1.35 + .05, .72 + Math.sin(a) * r * .8, 0]; });
+    for (let i = 0; i < n; i++) { const at = heaps[Math.floor(Math.random() ** 1.5 * heaps.length)], m = chip(i % 3), y = CHIP.h * (at[2]++ + .5), x = at[0] + (Math.random() - .5) * .05, z = at[1] + (Math.random() - .5) * .05, wait = .1 + i * .017; poured.push(m);
+      m.position.set(x + (Math.random() - .5) * .5, 2.6 + Math.random(), z - .2); m.visible = false; after(wait, () => { m.visible = true; }); clink(m, i % 7, 0, i % 2 ? 0 : .8); move(m, { p: [x, y, z], r: [Math.PI * 2 * (i % 2 ? 1 : -1), i, 0], land: 'drop' }, .75, wait, 0, () => { m.rotation.x = 0; }); }
+  }
+  function unpour() { poured.forEach(lift); poured = []; }
   const button = add(new THREE.CylinderGeometry(.1, .1, .03, 28), [toon('#e8dcc8'), toon('#ffffff', { map: picture(128, 128, c => { c.fillStyle = P.ink; c.fillRect(0, 0, 128, 128); c.fillStyle = P.card; c.beginPath(); c.arc(64, 64, 57, 0, 7); c.fill(); c.fillStyle = P.black; c.font = '700 84px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(64, 68); c.rotate(-Math.PI / 2); c.fillText('D', 0, 0); }) }), toon('#e8dcc8')], 0, .016, 0, { cast: true });
   button.rotation.y = Math.PI / 2; button.visible = false;
   const dealer = seat => { button.visible = true; const [x, z] = SEATS[seat].button; move(button, { p: [x, .016, z] }, .4, 0, .1); };
@@ -249,9 +281,12 @@ export function openRoom(canvas) {
     for (const m of [body, arms, ...under]) m.visible = false;
   });
   function seat(i, who) { // who: a name from players.js, or null for an empty chair
-    const p = sitters[i]; p.who = who && VOICES[who].drawn; p.look = ''; p.until = 0; p.dim = 0; p.drawn = -1; p.act = null; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
+    const p = sitters[i]; p.who = who && VOICES[who].drawn; p.look = ''; p.until = 0; p.dim = 0; p.drawn = -1; p.act = null; p.left = 0; p.body.position.z = p.seat.z; p.body.material.opacity = p.arms.material.opacity = 1; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
     drawArms(p);
   }
+  // Out of money: they push back from the light and are gone. Nobody waits for them.
+  function leave(i) { const p = sitters[i]; if (!p.who) return; if (calm) return seat(i, null); p.left = clock; }
+  function going(p, i) { const t = Math.min(1, (clock - p.left) / .9), s = p.seat; for (const m of [p.body, p.arms]) m.material.opacity = 1 - t * t; for (const m of p.under) m.visible = false; p.body.position.z = s.z - t * .5; p.dim = 1; if (t === 1) seat(i, null); }
   function drawArms(p, hands, drum) { p.arms.pen.clearRect(0, 0, W, H * 2); People.arms(p.arms.pen, p.who, W / 2, -ARMTOP * S, S, { ...People.REST, hands, drum }, LAMP); p.arms.material.map.needsUpdate = true; drawings++; }
 
   // ---------- hands ----------
@@ -286,6 +321,7 @@ export function openRoom(canvas) {
   // The look comes big, then goes. A fake is held longer than a real one.
   function look(i, name, long) { const p = sitters[i]; p.look = name; p.until = real + (long ? 5.2 : 2.6); p.drawn = -1; }
   function act(p, i, dt) {
+    if (p.left) { going(p, i); if (!p.who) return; }
     const on = real < p.until, L = LOOKS[p.look], frozen = on && L?.frozen, base = { ...People.REST, yaw: p.seat.yaw, ex: p.seat.yaw * 1.4 }, target = on ? { ...base, ...(L?.pose || REACT[p.look]) } : base;
     if (on && p.look === 'away' && p.seat.x < -.1) { target.yaw *= -1; target.ex *= -1; }  // away from the table, whichever side it's on
     if (!on) { // between looks: a glance at their own cards, at the board, at whoever's turn it is
@@ -322,7 +358,7 @@ export function openRoom(canvas) {
 
   // ---------- seeing ----------
   let sharp = 2; // dots drawn for each point on the screen. More than 2 is work nobody can see
-  let wide = 1, high = 1, lobby = true, lean = 0, leanTo = 0, push = 0, pushTo = 0;
+  let wide = 1, high = 1, lobby = true, lean = 0, leanTo = 0, push = 0, pushTo = 0, lampTo = 1;
   function size() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; wide = w; high = h;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); renderer.setSize(w, h, false);
@@ -346,11 +382,13 @@ export function openRoom(canvas) {
     if (moves.length) {
       const done = [];
       for (const a of moves) {
-        const k = (clock - a.start) / a.time; if (k < 0) continue; const e = Math.min(1, k), s = a.ease(e);
-        a.m.position.lerpVectors(a.p0, a.p1, s); a.m.position.y += Math.sin(e * Math.PI) * a.hop; a.m.rotation.set(...a.r0.map((r, i) => r + (a.r1[i] - r) * s)); a.m.scale.setScalar(a.s0 + (a.s1 - a.s0) * s); if (a.b0) for (const i of [0, 1]) a.m.bend[i] = a.b0[i] + (a.b1[i] - a.b0[i]) * s; if (k >= 1) done.push(a);
+        const k = (clock - a.start) / a.time; if (k < 0) continue; const e = Math.min(1, k), fly = Math.min(1, e / .74), after = Math.max(0, (e - .74) / .26), s = !a.land ? a.ease(e) : fly;
+        a.m.position.lerpVectors(a.p0, a.p1, s); a.m.position.y = !a.land ? a.m.position.y + Math.sin(e * Math.PI) * a.hop : (a.land === 'drop' ? a.p0.y + (a.p1.y - a.p0.y) * fly * fly : a.m.position.y + Math.sin(fly * Math.PI) * a.hop) + Math.sin(after * Math.PI) * .05 * (1 - after * .5);
+        if (a.land && fly === 1 && !a.hit) { a.hit = true; a.m.landed?.(); } a.m.rotation.set(...a.r0.map((r, i) => r + (a.r1[i] - r) * s)); a.m.scale.setScalar(a.s0 + (a.s1 - a.s0) * s); if (a.b0) for (const i of [0, 1]) a.m.bend[i] = a.b0[i] + (a.b1[i] - a.b0[i]) * s; if (k >= 1) done.push(a);
       }
       moves = moves.filter(a => !done.includes(a)); done.forEach(a => a.then?.()); shadows();
     }
+    lamp.intensity += (P.lamp[1] * lampTo - lamp.intensity) * (1 - Math.exp(-dt * 3));
     push += (pushTo - push) * (1 - Math.exp(-dt * 3)); lean += (leanTo - lean) * (1 - Math.exp(-dt * 6)); aim(1 - Math.exp(-dt * 7));
     camera.position.set(eye.x + lean * .5 + (calm ? 0 : Math.sin(real * .3) * .03), eye.y - push * .15, eye.z - push * .35); camera.lookAt(...VIEW.look); camera.updateMatrixWorld();
     sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt); moveHands();
@@ -363,12 +401,12 @@ export function openRoom(canvas) {
   shadows();
   return {
     knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
-    turnUp, spotlight, clear, setPile, throwChips, dealer, seat, look, place, chest, step, draw,
+    turnUp, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, step, draw,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
-    set lean(x) { leanTo = x; }, set push(x) { pushTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
+    set lean(x) { leanTo = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
     get moving() { return moves.length > 0 || later.length > 0; },
     // Is anything sliding, or are you leaning or looking up? Then every picture counts.
-    get busy() { return moves.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming; },
+    get busy() { return moves.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming || sitters.some(p => p?.left); },
     get acting() { return sitters.some(p => p?.who && (p.act && !IDLE[p.act.name] || real < p.until || real > p.blink - .05)); }, get drawings() { return drawings; },
     get lost() { return lost; }, get sharp() { return sharp; }, set sharp(x) { sharp = x; size(); }, info: renderer.info,
   };
