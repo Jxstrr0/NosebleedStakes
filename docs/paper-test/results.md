@@ -216,8 +216,9 @@ The blackout numbers are rougher: 200 nights each at four tables and 100 at the 
 picks well should do better. The high roller is only at the four tables upstairs of the staff game. With the usual ante doubled, waiting for cards beat outplaying people
 at the loud table, so the ante is four times the usual and Cal folds a little more. It's the wildest of the four: most people go broke or clean the table out within 20 hands.
 
-Whole careers with the raid and the tournament in (`node sim/career.js 60 60 good,average`) move at about the same speed as before: a good player reaches the
-nosebleeds around night 24 (it was 23) and an average one around night 33 (it was 38, and the spread is wide with 60 careers).
+Whole careers are somewhat slower with all four nights in. `node sim/career.js 40 60 good`, with special nights off and then on: the nosebleeds at night 23,
+then 30, and an ending at night 34, then 43. With 40 careers the spread is wide, so take the direction from this and not the exact size. The pretend player sits
+down to every special night it comes across, and there's no goal money on those. To speed careers up, lower `chance` in `RARE` (`nights.js`).
 
 ## Mixed tables, 23 December 2026
 
