@@ -282,7 +282,7 @@ export function openRoom(canvas) {
   // A whole pile pushed across the felt, still standing in its stacks, then set down on the other one. All in, or a pot won.
   function pushChips(from, to, worth, share = 1, part = 0) {
     const list = piles[from].filter((_, i) => Math.floor(i / 4) % share === part), base = piles[to].length + coming[to]; if (!list.length) return join(to, [], worth); coming[to] += list.length; let left = list.length;
-    const mid = list.reduce((a, m) => a.add(m.position), new THREE.Vector3()).divideScalar(list.length), goal = slot(to, base), dx = goal.x - mid.x, dz = goal.z - mid.z, stop = Math.max(0, 1 - .22 / (Math.hypot(dx, dz) || 1)); after(.05, () => hear('slide'));
+    const mid = list.reduce((a, m) => a.add(m.position), new THREE.Vector3()).divideScalar(list.length), goal = slot(to, base), dx = goal.x - mid.x, dz = goal.z - mid.z, stop = Math.max(0, 1 - .22 / (Math.hypot(dx, dz) || 1));
     list.forEach((m, i) => { const b = slot(to, base + i), p = m.position; clink(m, i, list.length, 1);
       move(m, { p: [p.x + dx * stop, p.y, p.z + dz * stop], ease: 'soft' }, .46, Math.abs(p.z - mid.z) * .12, 0, () => move(m, { p: [b.x, b.y, b.z], land: 'toss' }, .3, i * .012, .1, () => { if (!--left) join(to, list, worth); })); });
     return list;

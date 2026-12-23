@@ -38,10 +38,10 @@ export function speak(who, text) {
   if (!dealer) said.add(file); next[dealer ? 'dealer' : 'people'] = { file, at: Date.now() }; clearTimeout(timer); timer = setTimeout(talk, 60);
 }
 // A new night: everyone may say everything again, and their recordings are fetched so nobody speaks late.
-export function newNight(people) { hush(); said = new Set(); if (!quiet()) for (const who of [...people, 'dealer']) LINES[who]?.forEach((_, i) => fetchVoice(`voices/${who}-${i + 1}.mp3`)); }
-export function hush() { next = {}; clearTimeout(timer); talking = null; playVoice(''); }
+export function newNight(people) { silence(); said = new Set(); if (!quiet()) for (const who of [...people, 'dealer']) LINES[who]?.forEach((_, i) => fetchVoice(`voices/${who}-${i + 1}.mp3`)); }
+export function silence() { next = {}; clearTimeout(timer); talking = null; playVoice(''); }
 
 export const voices = {
   get on() { return on; },
-  set on(yes) { on = yes; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* not remembered */ } if (!on) hush(); },
+  set on(yes) { on = yes; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* not remembered */ } if (!on) silence(); },
 };
