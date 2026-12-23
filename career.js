@@ -22,9 +22,9 @@ export const START = STARTERS.cleaner; // who you are if you don't say. Everyone
 // `opens` is how much you must have had at once, ever. Once a room is open it stays open.
 // `tip` is what the night's small goal pays (goals.js). It matters most lower down, where a career can drag.
 export const ROOMS = [
-  { id: 'staff', name: 'The staff game', tables: ['regulars', 'prairie', 'late'], people: ['renata', 'dominic', 'terry', 'dot', 'marcel', 'lorne', 'tanner'], buyIn: 200, opens: 0, tip: 20 },
-  { id: 'floor', name: 'The main floor', tables: ['loud', 'fuses'], people: ['ambrose', 'dominic', 'terry', 'odette', 'marcel'], buyIn: 600, opens: 1000, tip: 60 },
-  { id: 'limit', name: 'The high-limit room', tables: ['quiet', 'waiting'], people: ['renata', 'ambrose', 'terry', 'penny', 'odette', 'lorne'], buyIn: 1600, opens: 3000, tip: 80 },
+  { id: 'staff', name: 'The staff game', tables: ['regulars', 'prairie', 'late'], people: ['renata', 'dominic', 'terry', 'dot', 'marcel', 'lorne', 'tanner', 'marivic', 'elaine', 'harpreet'], buyIn: 200, opens: 0, tip: 20 },
+  { id: 'floor', name: 'The main floor', tables: ['loud', 'fuses'], people: ['ambrose', 'dominic', 'terry', 'odette', 'marcel', 'harpreet', 'ioana', 'marek'], buyIn: 600, opens: 1000, tip: 60 },
+  { id: 'limit', name: 'The high-limit room', tables: ['quiet', 'waiting'], people: ['renata', 'ambrose', 'terry', 'penny', 'odette', 'lorne', 'konstantin', 'marek', 'ioana'], buyIn: 1600, opens: 3000, tip: 80 },
   { id: 'nosebleeds', name: 'The nosebleeds', tables: Object.keys(FINALS), buyIn: 5000, opens: 8000 }, // no turns here: your reputation picks which one
 ];
 

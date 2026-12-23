@@ -7,7 +7,7 @@ import * as THREE from './vendor/three-0.180.0/three.module.min.js';
 const ease = t => t * t * (3 - 2 * t), clamp = t => Math.max(0, Math.min(1, t)), UPWARD = new THREE.Vector3(0, 1, 0);
 
 // Who bets how. Anyone not named here cuts a neat stack.
-const HOW = { renata: 'neat', penny: 'neat', lorne: 'neat', ambrose: 'neat', dominic: 'splash', odette: 'splash', marcel: 'splash', tanner: 'splash', terry: 'roll', dot: 'roll' };
+const HOW = { renata: 'neat', penny: 'neat', lorne: 'neat', ambrose: 'neat', dominic: 'splash', odette: 'splash', marcel: 'splash', tanner: 'splash', terry: 'roll', dot: 'roll', konstantin: 'roll', marek: 'neat', ioana: 'splash', marivic: 'splash', harpreet: 'neat', elaine: 'neat' };
 // The winning five in the order they should land, and which entrance they get: three of a kind before the pair, a
 // straight from the bottom up. ids is any five cards; kind is what rules.js calls it.
 export const ENTRANCE = { 'a straight': 'straight', 'a flush': 'flush', 'a full house': 'house', 'four of a kind': 'quads', 'a straight flush': 'royal' };
