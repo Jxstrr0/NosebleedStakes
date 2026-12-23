@@ -10,12 +10,6 @@ on:
 permissions:
   contents: read
 
-# Merges to main are checked and published one after another. Side by side, an older
-# one that takes longer to test could publish last and put the old game back.
-concurrency:
-  group: ${{ github.event_name == 'push' && 'main' || github.run_id }}
-  cancel-in-progress: false
-
 jobs:
   check:
     name: Check
