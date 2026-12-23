@@ -238,3 +238,20 @@ Seven groups were close, so they were played again for 1,500 nights (give or tak
 Tanner made waiting pay too well with Dot (+14 to +20) and on the main floor (+7 to +10), so he doesn't sit there. Whole careers (60 of 40 nights)
 seem to go at about the same speed: a good player opened the nosebleeds around night 26 (22 to 24 before), an average one around night 37 (33 to 38
 before), and with 60 careers the middle can move that much by luck.
+
+## Six new people, 23 December 2026
+
+All 108 groups with at least one of the six in them, 300 nights each (give or take 5.7): outplaying people beat waiting for cards in every one.
+The closest and one odd one again, for 1,500 nights (give or take 2.5). Big blinds a night:
+
+| Group | Waiting | Outplaying | Reading faces |
+| --- | --- | --- | --- |
+| late: marivic, elaine | +1.1 | +16.8 | +11.8 |
+| loud: marcel, harpreet | -2.0 | +7.8 | +16.1 |
+| loud: marcel, marek | -2.2 | +6.0 | +12.2 |
+| loud: odette, marek | -0.6 | +8.6 | +16.9 |
+
+The pretend players don't know that Harpreet's bet size means something, or that Elaine goes by the price. A person who works that out does better than this.
+
+As rivals, at all seven tables (300 nights each), outplaying them beats waiting everywhere. The closest is Ioana at the loud table: +8.1 against +2.8
+over 1,500 nights, about where Odette is. Careers (60 of 40 nights) move at the same speed as before for an average player: the nosebleeds around night 32.

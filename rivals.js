@@ -5,6 +5,8 @@
 // They see no more than before: their own cards and what's in the open. They only watch you more closely, so what
 // you do in the open sinks in twice as fast. And you're always told, before the first card, how they've changed.
 
+import { cheap } from './players.js';
+
 export const REVENGE = { brings: 200, rest: 3 }; // what they sit down with, and how many nights before anyone else takes it personally
 
 // changes  what's different about how they play, over what's in PEOPLE (players.js)
@@ -21,6 +23,12 @@ export const GRUDGES = {
   penny: { changes: { trap: 0, bluffs: () => .06, size: .9 }, want: 'I’ve checked the figures. I know what I did wrong.', plays: 'He’s playing it straight. Tonight his bets are real, and a check means he has nothing much.', settled: 'I’ll have to start a new page for you.', even: 'The books balance.' },
   lorne: { changes: { waits: 0, bluffs: () => .15 }, want: 'Figured I’d come back and see about that.', plays: 'He isn’t waiting for the last card tonight. He’ll bet a good hand as soon as he has it.', settled: 'Well. You got her done, fair and square.', even: 'No hard feelings. Good game.' },
   tanner: { changes: { back: .95, size: 1.2 }, want: 'Oh, it’s on, bud. It is so on.', plays: 'He’ll raise nearly every bet you make, and bigger. Bet a good hand and let him.', settled: 'Okay, okay. You’re just better, bud.', even: 'Let’s go! Next round’s on me.' },
+  konstantin: { changes: { floats: .9, size: 1.2 }, want: 'I don’t mind losing. I do like to know why.', plays: 'He’ll call almost any bet you make after the flop, then bet big the moment you check.', settled: 'Now I know why. Thank you.', even: 'There. We never need to mention it.' },
+  marek: { changes: { bluffs: () => .45 }, want: 'I’ve moved my flight. My daughter’s delighted.', plays: 'He isn’t waiting for everyone to check tonight. He’ll bet first, and some of it is nothing.', settled: 'All right. You win, and I catch my plane.', even: 'Now I can go home.' },
+  ioana: { changes: { bluffs: (m, v) => v.street ? .45 : .03, nerve: () => -.02 }, want: 'My sister says I give up too easily. Let’s see.', plays: 'She isn’t letting go tonight. She’ll keep betting after the flop, with a hand or without one.', settled: 'I’ll tell my sister you were better.', even: 'That one’s for my sister.' },
+  marivic: { changes: { bluffs: (m, v, again) => v.street ? again ? .9 : .5 : 0 }, want: 'I traded a shift for this. Sit down.', plays: 'One try isn’t enough tonight. When she bets with nothing, she’ll usually bet again on the next card.', settled: 'Okay. Okay! I’m going home to bed.', even: 'There. Now I’ll sleep.' },
+  harpreet: { changes: { size: .9 }, want: 'I went over that hand on paper. Twice.', plays: 'Every bet is about the same size tonight, so the size won’t tell you anything.', settled: 'Back to the drawing board.', even: 'That’s the correction made.' },
+  elaine: { changes: { nerve: (m, v) => v.street ? cheap(v) ? -.2 : .2 : -.04 }, want: 'We’re going to go over that hand together.', plays: 'She’s turned it around. After the flop she’ll call a big bet and let go of a small one.', settled: 'No more questions. Well done.', even: 'And that’s the lesson.' },
 };
 
 // The words after a night. `v` is their entry in VOICES (looks.js), `looks` says what each kind of look means.
@@ -32,11 +40,12 @@ export function rivalNews({ who, how, learned }, name, v, looks) {
   return [`Settled with ${name}`, `${say(GRUDGES[who].settled)}${learned ? ` Nobody hides much from someone who beat them twice. <b>${name} does this ${looks[learned]}.</b> It’s in your notes for good.` : ` You already know every true look ${v.they} has.`}`];
 }
 
-// A table with someone at it who wants you: they get the last chair that isn't taken by someone who's always there.
-export function withRival(table, who) {
-  const people = [...table.people]; if (!people.includes(who)) people[people.findLastIndex(w => !table.stays?.includes(w))] = who;
-  return { ...table, rival: who, people };
+// Someone turns up: they get the last chair that isn't taken by a person who's always at that table.
+export function takeChair(table, who) {
+  const people = [...table.people]; if (!people.includes(who)) people[people.findLastIndex(w => !table.stays?.includes(w))] = who; return people;
 }
+// A table with someone at it who wants you. Everything else about the table stays the same.
+export const withRival = (table, who) => ({ ...table, rival: who, people: takeChair(table, who) });
 
 // Nobody holds back from someone who beat them twice: you know one more true look for good. Returns which, or ''.
 function settle(c, who) {

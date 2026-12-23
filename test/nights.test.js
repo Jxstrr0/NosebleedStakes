@@ -113,8 +113,8 @@ test('in a blackout the first three crooked moves go unseen, and the breaker is 
 });
 
 test('the high roller: more chips, bigger stakes, and he never comes back for revenge', () => {
-  const c = booked('roller'); c.sit(c.event.room); const n = c.night, seat = n.people.indexOf('cal'); assert.equal(seat, 3);
-  assert.deepEqual(n.stacks, [NIGHT.stack, NIGHT.theirs, NIGHT.theirs, 300]); assert.deepEqual([n.stakes.big, n.stakes.limit], [8, 160]); assert.ok(Object.values(TABLES).every(t => !t.people.includes('cal')));
+  const c = booked('roller'); c.sit(c.event.room); const n = c.night, seat = n.people.indexOf('cal'); assert.ok(seat > 0); for (const w of TABLES[c.table].stays) assert.ok(n.people.includes(w), w); // whose table it is stays
+  assert.deepEqual(n.stacks, [NIGHT.stack, ...[1, 2, 3].map(i => i === seat ? 300 : NIGHT.theirs)]); assert.deepEqual([n.stakes.big, n.stakes.limit], [8, 160]); assert.ok(Object.values(TABLES).every(t => !t.people.includes('cal')));
   n.cleaned = [seat]; n.end = 'left'; assert.equal(c.finish().rival, null);
-  const d = booked('roller', 8); d.sit(d.event.room); const other = d.night.people[1]; d.night.cleaned = [1, 3]; d.night.end = 'won'; assert.equal(d.finish().rival.who, other);
+  const d = booked('roller', 8); d.sit(d.event.room); const cal = d.night.people.indexOf('cal'), first = [1, 2, 3].find(i => i !== cal), other = d.night.people[first]; d.night.cleaned = [first, cal]; d.night.end = 'won'; assert.equal(d.finish().rival.who, other);
 });

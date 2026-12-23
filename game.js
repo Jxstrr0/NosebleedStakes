@@ -413,6 +413,12 @@ const ABOUT = {
   lorne: 'Checks and calls until the last card, even with a great hand. If he bets that one, he has it.',
   tanner: 'Check and he leaves you alone. Bet, and he’ll often raise with nothing.',
   cal: 'Plays nearly every hand, bets big and hates to fold. Don’t bluff him. Make him pay for your good hands.',
+  konstantin: 'From Omsk. He made a fortune in grain in the nineties and changes the subject when you ask how. Calls you with nothing, then takes the pot when you check. Bet again, or check a good hand and let him.',
+  marek: 'From Nowy Sącz, in Poland, where he makes windows. In town to see his daughter at university. When everyone checks, he bets with anything. Check a good hand and wait for him.',
+  ioana: 'From Cluj, in Romania. Sold her software company and came to see her sister. Plays nearly every hand and raises first. If she misses the flop, one bet and she’s gone.',
+  marivic: 'From Iloilo City, in the Philippines. A nurse here for ten years, always on nights. She’ll bet the flop with nothing, once. If she bets the next card too, believe it.',
+  harpreet: 'From Ludhiana. Came here to study and stayed to design bridges. The better his hand, the bigger his bet, so call the little ones.',
+  elaine: 'Cree, from Prince Albert. Thirty years of teaching high school math. She calls small bets and folds to big ones. Bet small with a good hand and big with nothing.',
 };
 
 // ---------- a night ----------

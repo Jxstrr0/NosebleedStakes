@@ -11,6 +11,7 @@
 //   dark     you only see the face your flashlight is on      unseen         crooked moves the cameras miss
 //   purse    what one person brings, by name                  people, about  who's here, and the table's own words
 import { randomFrom } from './rules.js';
+import { takeChair } from './rivals.js';
 
 export const RARE = { from: 4, rest: 4, chance: .3 }; // none in your first few nights, a few quiet nights after each one, and then how likely one is
 
@@ -27,7 +28,7 @@ export const NIGHTS = {
     rules: t => ({ mood: { ...t.mood, bluffs: (t.mood.bluffs ?? 1) * 1.5 }, dark: true, unseen: 3 }) },
   roller: { rooms: ['floor', 'limit'], lobby: 'A high roller’s in town', title: 'A high roller’s in town',
     about: 'Cal is in from Calgary with more than twice the usual chips, and wants to see every one of them move. <b>For him, the blinds and the most you can bet are doubled, and the ante is four times the usual.</b> You’ve got what you always bring, so it goes half as far.',
-    rules: t => ({ people: [...t.people.slice(0, -1), 'cal'], purse: { cal: 300 }, stakes: { small: 4, big: 8, ante: 4, limit: 160 }, about: 'Everyone’s here for his money, and so are you. It costs too much to sit and wait, so get into hands with him, and bet big when you’ve got something.' }) },
+    rules: t => ({ people: takeChair(t, 'cal'), purse: { cal: 300 }, stakes: { small: 4, big: 8, ante: 4, limit: 160 }, about: 'Everyone’s here for his money, and so are you. It costs too much to sit and wait, so get into hands with him, and bet big when you’ve got something.' }) },
 };
 // Blinds that go up. The most anyone can put in one hand is still 20 big blinds.
 export const LEVELS = { every: 6, bigs: [4, 6, 8, 12, 16, 24, 32, 48] };

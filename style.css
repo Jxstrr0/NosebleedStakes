@@ -121,7 +121,7 @@ dialog.notes { margin-bottom: 0; padding-top: 14px; max-height: 60dvh; } dialog.
 .notes .in { padding: 26px 18px calc(12px + env(safe-area-inset-bottom)); align-content: start; min-height: 330px; }
 .notes .in::before { left: 14px; right: 14px; width: auto; margin: 0; height: 26px; background: repeating-linear-gradient(90deg, var(--night) 0 5px, #0000 5px 22px); clip-path: none; rotate: none; }
 .notes h2 { font-size: 40px; } .notes .note p { font: var(--hand); font-size: 26px; line-height: 1.08; } .notes .note b { font-weight: 400; } .notes .note small { display: block; margin-top: 4px; font: 500 16px/1.25 'Barlow Semi Condensed', sans-serif; color: var(--soft); }
-.pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; position: sticky; bottom: 0; padding: 6px 0; margin-top: auto; background: var(--sheet); } .pages button { min-height: 48px; padding: 0; font-size: 16px; border: 2px solid var(--ink); background: none; font-weight: 700; } .pages [aria-pressed=true] { background: var(--slip); } .pages [data-close] { background: var(--ink); color: var(--slip); }
+.pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 6px; position: sticky; bottom: 0; padding: 6px 0; margin-top: auto; background: var(--sheet); } .pages button { min-height: 48px; padding: 0 3px; font-size: 16px; border: 2px solid var(--ink); background: none; font-weight: 700; } .pages [aria-pressed=true] { background: var(--slip); } .pages [data-close] { background: var(--ink); color: var(--slip); }
 
 /* the settings page, and the slider for an exact bet. Thumbs are big enough for a thumb */
 #settings .in { gap: 14px; } #settings .go { margin-top: 2px; }

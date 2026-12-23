@@ -92,3 +92,25 @@ test('the newer people each play their own way', () => {
   assert.ok(back('tanner', { type: 'raise', to: 6 }) > .15 && back('tanner', { type: 'check' }) < .08, 'Tanner bluffs when you bet, not when you check');
   assert.equal(back('dominic', { type: 'raise', to: 6 }), 0, 'and nobody else does that');
 });
+
+// The six who joined on 23 December 2026, one thing each, and nobody else does it.
+test('the newest six each play their own way too', () => {
+  const deals = (n, start) => { const random = randomFrom(37), out = []; for (let k = 0; k < n; k++) { const g = deal({ stacks: [140, 140], dealer: 1, deck: shuffled(random) }); play(g, { type: 'call' }); if (g.turn === 0 && !g.street) play(g, { type: 'check' }); if (g.turn === 0 && g.street === 1) { start(g); if (!g.over && g.turn === 1) out.push(g); } } return out; };
+  const ask = (who, g, story, random, m = newMemory()) => decide(who, viewFor(g, 1), m, story, random, 50), rate = (l, f) => l.filter(f).length / l.length, others = me => cast.filter(w => w !== me);
+  // Bet the flop, then check the next card: who called with nothing, and now bets?
+  const float = who => { const random = randomFrom(3), all = deals(900, g => play(g, { type: 'raise', to: 8 })); return all.filter(g => { const story = {}, a = ask(who, g, story, random); if (a.type !== 'call' || a.mind !== 'weak') return false; play(g, a); if (g.over || g.turn !== 0) return false; play(g, { type: 'check' }); return g.turn === 1 && ask(who, g, story, random).mind === 'bluff'; }).length / all.length; };
+  const floats = float('konstantin'); for (const w of others('konstantin')) assert.ok(floats > float(w) * 2 && floats > .05, `Konstantin ${floats}, ${w} ${float(w)}`);
+  const flop = act => deals(900, g => play(g, act)), first = (who, act) => { const random = randomFrom(5); return rate(flop(act).map(g => ask(who, g, {}, random)), a => a.mind === 'bluff'); };
+  assert.ok(first('marek', { type: 'check' }) > .25, 'Marek takes what nobody wants'); assert.ok(first('marek', { type: 'raise', to: 8 }) < .03);
+  // Before the flop, nobody has raised yet: how often do they raise with nothing much?
+  const opens = who => { const random = randomFrom(7), l = []; for (let k = 0; k < 900; k++) { const g = deal({ stacks: [140, 140], dealer: 1, deck: shuffled(random) }); if (g.turn === 1) l.push(ask(who, g, {}, random)); } return rate(l, a => a.mind === 'bluff'); };
+  for (const w of others('ioana')) assert.ok(opens('ioana') > opens(w) + .08, `Ioana ${opens('ioana')}, ${w} ${opens(w)}`);
+  // One try: she bets the flop with nothing, never the turn.
+  const next = who => { const random = randomFrom(9), l = deals(1500, g => play(g, { type: 'check' })).filter(g => { const story = {}, a = ask(who, g, story, random); if (a.mind !== 'bluff') return false; play(g, a); play(g, { type: 'call' }); if (g.over || g.turn !== 0) return false; play(g, { type: 'check' }); g.again = !g.over && g.turn === 1 && ask(who, g, story, random).mind === 'bluff'; return true; }); return [l.length, rate(l, g => g.again)]; };
+  assert.ok(next('marivic')[0] > 150 && next('marivic')[1] === 0, 'Marivic tries once'); assert.ok(next('dominic')[1] > .2);
+  const sizes = who => { const random = randomFrom(11), l = deals(2500, g => play(g, { type: 'check' })).map(g => [ask(who, g, {}, random), viewFor(g, 1).pot]), mean = m => { const x = l.filter(([a]) => a.type === 'raise' && a.mind === m).map(([a, pot]) => a.to / pot); return x.reduce((a, b) => a + b, 0) / x.length; }; return mean('strong') / mean('bluff'); };
+  assert.ok(sizes('harpreet') > 1.7, 'Harpreet’s size tells you'); assert.ok(sizes('marcel') < 1.2);
+  // A bigger pot, so there's room for a small bet: ten each before the flop, then a third of the pot or all of it.
+  const calls = (who, bet) => { const random = randomFrom(13), l = []; for (let k = 0; k < 900; k++) { const g = deal({ stacks: [140, 140], dealer: 1, deck: shuffled(random) }); play(g, { type: 'raise', to: 10 }); play(g, { type: 'call' }); if (g.turn !== 0) continue; play(g, { type: 'raise', to: 10 + bet }); l.push(ask(who, g, {}, random)); } return rate(l, a => a.type !== 'fold'); }, gap = who => calls(who, 7) - calls(who, 22);
+  for (const w of others('elaine')) assert.ok(gap('elaine') > gap(w) + .1, `Elaine ${gap('elaine')}, ${w} ${gap(w)}`);
+});
