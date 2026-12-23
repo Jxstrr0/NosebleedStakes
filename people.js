@@ -332,16 +332,22 @@ function sweat(g, a, t) {
 }
 
 // ---------- shoulders and clothes (these don't turn with the head) ----------
+// Someone at the end of the table sits turned toward the middle of it: pose.turn, over 0 for toward the right of the screen.
+// The chest is round, so its middle slides across and the near shoulder comes forward. The neck stays under the head.
+function turned(turn, sw) {
+  const c = Math.cos(turn), s = Math.sin(turn);
+  return (x, y) => { const k = clamp((y - 1.3) / .9, 0, 1), z = .75 * (1 - (x / (sw + .3)) ** 2), near = (z * c - x * s) * k; return [(x * lerp(1, c, k) + z * s * k) * (1 + near * .04), y + (near - .75 * k) * .13]; };
+}
 function body(head, who, k, L, o, P, t) {
   const g = new Pen(head.c, head.cx - P.yaw * .1 * head.s, head.cy, head.s, { yaw: P.yaw * .25, st: P.st }), c = g.c, st = g.st, topLit = st.light === 'top', W = o.W, n = k.neck, len = k.len;
   const br = Math.sin(t * 1.6) * .015;
   const two = (pts, col, terminator) => { const sh = clothSh(col, L, st, c); g.fill(pts, col); g.clip(pts, () => { if (topLit) { g.shade([[-6, 2.95, 0], [-1.6, 2.7, 0], [-.6, 3.0, 0], [0, 2.85, 0], [.6, 3.0, 0], [1.6, 2.7, 0], [6, 2.95, 0], [6, 5, 0], [-6, 5, 0]], col, sh, 0, -.22); g.fill([[-.74, 1.2, 0], [.74, 1.2, 0], [.78, 1.8, 0], [.3, 2.2, 0], [0, 2.28, 0], [-.3, 2.2, 0], [-.78, 1.8, 0]], sh); } else g.shade(terminator, col, sh); }); g.line(pts, mix(sh, L.dark, st.inkMix ?? .75), W, true); };
   const R = [[.35, .9, 0], [.3, 1.7, 0], [.55, 2.2, 0], [.5, 4.4, 0], [4, 4.4, 0], [4, .9, 0]];
-  if (k.neckLen) g.warp = (x, y) => [x, y + k.neckLen];
+  const sw = shoulders(who, k), sit = P.turn ? turned(P.turn, sw) : null, long = k.neckLen || 0;
+  if (sit || long) g.warp = (x, y) => sit ? sit(x, y + long) : [x, y + long];
   const neck = [[-n, .7, -.1], [-n, 1.45, -.1], [-n - .25, 1.75, -.1], [0, 2.4, 0], [n + .25, 1.75, -.1], [n, 1.45, -.1], [n, .7, -.1]];
   g.fill(neck, o.skin); g.clip(neck, () => { g.fill([[-1, .6, 0], [-n, 1.32, 0], [-.1, len + .28, 0], [.1, 1.95, 0], [.25, 2.5, 0], [1.4, 2.4, 0], [1.2, .6, 0]], o.sh); if (topLit) g.fill([[-1.4, .6, 0], [1.4, .6, 0], [1.4, 2.4, 0], [-1.4, 2.4, 0]], o.sh); }); g.line(neck, o.ink, W, true);
   g.brush([[-.16, len + .3, .1], [-.12, 1.75, .1], [-.05, 1.9, .1]], o.ink, .025);
-  const sw = shoulders(who, k);
   const torso = (y0, drop) => [[-n - .06, y0, 0], [-n - .5, y0 + .22 + br, 0], [-sw + .2, y0 + drop + br, 0], [-sw - .08, y0 + drop + .55, 0], [-sw - .25, 4.6, 0], [-sw - .25, 4.6, 0], [sw + .25, 4.6, 0], [sw + .25, 4.6, 0], [sw + .08, y0 + drop + .55, 0], [sw - .2, y0 + drop + br, 0], [n + .5, y0 + .22 + br, 0], [n + .06, y0, 0], [0, y0 + .5, 0]];
   const lapel = (d, col) => { const s = topLit ? col : clothSh(col, L, st, c), f = [[(n + .02) * d, 1.42, .1], [(n + .02) * d, 1.42, .1], [(n + .42) * d, 1.72, .1], [(n + .42) * d, 1.72, .1], [(n + .5) * d, 2.35, .1], [(n + .5) * d, 2.35, .1], [(n + .24) * d, 2.4, .1], [.1 * d, 3.5, .1], [.1 * d, 3.5, .1], [.2 * d, 2.5, .1]]; g.both(f, d > 0 ? s : col, mix(s, L.dark, st.inkMix ?? .7), W); };
   if (who === 'drunk') {
@@ -430,10 +436,13 @@ function arms(ctx, who, cx, cy, s, pose, light) {
   const g = new Pen(ctx, cx - P.yaw * .1 * s, cy, s, { yaw: P.yaw * .25, st }), W = .024 * st.ink, sw = shoulders(who, k), big = k.hand || 1, c = ctx;
   if (k.tension) g.k6 = k.tension;
   const [col, cuff] = k.sleeve || SLEEVE[who], sleeveSh = clothSh(col, L, st, ctx), skin = mix(mul(k.skin, L.key), k.skin, .55), F = st.face, skSh = mix(mul(k.skin, F.shade), L.dark, F.deep), ink = mix(skSh, L.dark, st.inkMix ?? .72), clothInk = mix(sleeveSh, L.dark, st.inkMix ?? .75);
+  const turn = P.turn || 0, sit = turn ? turned(turn, sw) : null;
   c.save(); c.lineJoin = c.lineCap = 'round';
-  for (const d of [-1, 1]) {
+  for (const d of turn > 0 ? [1, -1] : [-1, 1]) { // the near arm last, over the other
     const [hx, hy] = P.hands?.[d < 0 ? 0 : 1] || [0, 0], lift = i => (P.drum?.[d < 0 ? 0 : 1] || 0) && Math.max(0, Math.sin(P.drum[d < 0 ? 0 : 1] + i * .9)) * .09;
-    g.warp = hx || hy ? (x, y) => { const w = clamp((sw + .1 - x * d) / (sw - .9), 0, 1) * clamp((y - 2.4) / .8, 0, 1); return [x + hx * w * d, y + hy * w]; } : null; // the shoulder stays put
+    // The shoulder stays put and the hand moves. At the end of the table, forward is mostly across the screen, not down it.
+    const across = Math.sign(turn), near = across * d < 0, side = Math.min(1, Math.abs(turn) / .58), mx = lerp(hx * d, across * ((near ? 1.05 : .5) + hy * .75) + hx * d * .4, side), my = lerp(hy, (near ? .1 : -.12) + hy * .3, side);
+    g.warp = sit || mx || my ? (x, y) => { const w = clamp((sw + .1 - x * d) / (sw - .9), 0, 1) * clamp((y - 2.4) / .8, 0, 1), [a, b] = sit ? sit(x, y) : [x, y]; return [a + mx * w, b + my * w]; } : null;
     const far = d > 0 && !topLit, m = pts => pts.map(([x, y]) => [x * d, y, .1]);
     const sleeve = m([[sw - .42, 1.98], [sw - .1, 1.99], [sw + .13, 2.28], [sw + .3, 2.9], [sw + .34, 3.45], [sw + .14, 3.82], [sw - .4, 3.97], [1.1, 3.95], [.94, 3.9], [.94, 3.9], [.98, 3.42], [.98, 3.42], [sw - .6, 3.34], [sw - .34, 3.02], [sw - .3, 2.5]]);
     g.fill(sleeve, far ? sleeveSh : col);
