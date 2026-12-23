@@ -1,11 +1,15 @@
 /* One night-time palette on purpose: it's a casino after dark. The room's own paint is in paint.js. */
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 500; font-display: swap; src: url(vendor/fonts/barlow-semi-condensed-500.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; font-display: swap; src: url(vendor/fonts/barlow-semi-condensed-700.woff2) format('woff2'); }
+@font-face { font-family: Limelight; font-weight: 400; font-display: swap; src: url(vendor/fonts/limelight-400.woff2) format('woff2'); }
 :root {
   --night: #0c0a10; --panel: #1f1520; --line: #4b3340; --ink: #fff0d8; --soft: #cbb5ac; --felt: #124a38;
   --gold: #ffc857; --brass: #e0a53c; --fold: #6b2430; --plain: #3b2a3a; --paper: #fffaf0; --black: #1b1524;
   color-scheme: dark;
 }
 * { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* iPhones otherwise enlarge some words and not others */
 body { margin: 0; background: var(--night); color: var(--ink); font: 500 17px/1.35 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -35,6 +39,8 @@ header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26p
 #story { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 16px), 480px); padding: 6px 14px; border-radius: 8px; background: rgb(12 10 16 / .92); text-align: center; text-wrap: balance; pointer-events: none; }
 #story:empty { display: none; } #story b { color: var(--gold); }
 
+#speed { position: absolute; left: 8px; right: 8px; top: calc(52px + env(safe-area-inset-top)); padding: 6px 10px; border-radius: 8px; background: rgb(12 10 16 / .92); font-size: 15px; pointer-events: none; }
+
 /* your move */
 #moves { width: 100%; max-width: 520px; margin: auto; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 76px; }
 #moves button, dialog .go { min-height: 58px; border: 0; border-radius: 8px; font-weight: 700; font-size: 19px; line-height: 1.1; background: var(--plain); padding: 4px 6px; }
@@ -46,7 +52,7 @@ header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26p
 #moves button:active { transform: translateY(2px); } #moves button:disabled { opacity: .35; }
 
 /* cards you read */
-dialog { border: 0; padding: 0; margin: auto; width: min(100vw - 20px, 460px); max-width: none; max-height: calc(100dvh - 20px); overflow: auto; background: var(--panel); color: var(--ink); border-radius: 12px; }
+dialog { border: 0; padding: 0; margin: auto; width: min(100vw - 20px, 460px); max-width: none; max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; background: var(--panel); color: var(--ink); border-radius: 12px; }
 dialog::backdrop { background: rgb(8 6 12 / .6); }
 dialog.low { margin-bottom: calc(10px + env(safe-area-inset-bottom)); } dialog.low::backdrop { background: linear-gradient(rgb(8 6 12 / .1), rgb(8 6 12 / .75)); }
 .in { padding: 16px 18px 18px; display: grid; gap: 12px; }
@@ -60,5 +66,15 @@ dialog .plain { min-height: 48px; border: 2px solid var(--line); background: non
 .bank { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .bank strong { font-size: 26px; color: var(--gold); }
 table { border-collapse: collapse; width: 100%; } td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; } td + td { text-align: right; white-space: nowrap; font-weight: 700; } td small { display: block; color: var(--soft); font-size: 15px; }
 
+dialog .go { position: sticky; bottom: 10px; } /* the main button stays in view when a card is taller than the phone */
+
+/* narrow phones: the table's name goes, so the buttons keep their room */
+@media (max-width: 380px) { #where { visibility: hidden; height: 0; } }
+/* a phone on its side is too short for the table */
+#upright { display: none; }
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+  #upright { position: fixed; inset: 0; display: grid; place-items: center; font-size: 21px; background: var(--night); }
+  #game, dialog { visibility: hidden; }
+}
 /* short phones */
 @media (max-height: 640px) { .note canvas { width: 66px; height: 66px; } .in { padding: 12px 16px 14px; gap: 9px; } h1 { font-size: 38px; } #story { font-size: 16px; line-height: 1.25; } }
