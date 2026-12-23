@@ -280,6 +280,8 @@ const ABOUT = {
   marcel: 'Careful, until he loses a big pot. Then he plays anything for a few hands.',
   odette: 'After the flop she bets everything or nothing. Don’t call without a hand, or a good read.',
   penny: 'Backwards. He checks his great hands and makes small bets with nothing.',
+  lorne: 'Checks and calls until the last card, even with a great hand. If he bets that one, he has it.',
+  tanner: 'Check and he leaves you alone. Bet, and he’ll often raise with nothing.',
 };
 
 // ---------- a night ----------

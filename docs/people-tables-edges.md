@@ -10,18 +10,23 @@ What's in the game past the first four people. Details are Claude's suggestions,
 | **Marcel**, the cook | Careful, until he loses a pot of five big blinds or more. Then he plays anything for three hands | Win one from him, then wait for a hand |
 | **Odette**, all or nothing | After the flop she bets everything or doesn't bet | Fold the small stuff, and call when her face says she has nothing |
 | **Mr. Penny**, the patient one | Backwards: checks his great hands, makes small bets with nothing | Don't bet just because he checked. Call his little bets |
+| **Lorne**, the grain farmer | Never bets before the last card, even with a great hand. When he bets that one, he has it | Do the betting yourself, and let go when he finally bets |
+| **Tanner**, off the rigs | Quiet if you check. Bet, and he'd sooner raise with nothing than fold | Check your weak hands. Bet your good ones and let him raise |
 
 A new person needs a new way of playing, tested in `test/players.test.js`. A new look on its own isn't enough.
 
 ## Tables
 
-Each room has two tables that take turns. The lobby says who's sitting tonight.
+The staff game has three tables and the next two rooms have two. They take turns. The lobby says who's sitting tonight.
 
 | Room | First | Second |
 | --- | --- | --- |
 | The staff game | The regulars | **The late shift:** they pay to see your cards, so don't bluff |
 | The main floor | The loud table | **The short fuses:** big bets, short tempers, a lot of it empty |
 | The high-limit room | The quiet room | **The waiting room:** a check can be a trap |
+
+Kelbo asked for a couple of white guys and people who feel local, so the staff game also has **The Prairie boys**: Lorne, Tanner
+and Terry. It comes up second. They're drawn in `locals-drawn.js`: no real teams, brands or people.
 
 ## Edges
 

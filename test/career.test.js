@@ -94,8 +94,8 @@ function yourTurn(seed, ...edges) {
 
 test('tables take turns in a room, and each one is beaten by itself', () => {
   const c = new Career(8), seen = [];
-  for (let i = 0; i < 4; i++) { c.bank = 900; seen.push(c.tableFor(ROOMS[0])); c.sit('staff'); assert.deepEqual(c.night.people.slice(1), TABLES[seen[i]].people); c.night.stacks[0] = 620; c.night.end = 'won'; const out = c.finish(); assert.equal(out.first, i < 2); if (out.offer) c.take(out.offer[0]); }
-  assert.deepEqual(seen, ['regulars', 'late', 'regulars', 'late']); assert.deepEqual(c.beaten, ['regulars', 'late']);
+  for (let i = 0; i < 4; i++) { c.bank = 900; seen.push(c.tableFor(ROOMS[0])); c.sit('staff'); assert.deepEqual(c.night.people.slice(1), TABLES[seen[i]].people); c.night.stacks[0] = 620; c.night.end = 'won'; const out = c.finish(); assert.equal(out.first, i < 3); if (out.offer) c.take(out.offer[0]); }
+  assert.deepEqual(seen, ['regulars', 'prairie', 'late', 'regulars']); assert.deepEqual(c.beaten, ['regulars', 'prairie', 'late']);
   for (const r of ROOMS) for (const t of r.tables) for (const w of TABLES[t].people) assert.ok(PEOPLE[w], w);
 });
 
@@ -106,7 +106,7 @@ test('a new pair of edges for each table, then a second chance at the ones you p
 });
 
 test('a career saved before the new tables and people still loads', () => {
-  const old = new Career(4).save(); delete old.visits; old.beaten = ['staff']; for (const w of ['dot', 'marcel', 'odette', 'penny']) { delete old.tells[w]; delete old.notes[w]; delete old.you[w]; }
+  const old = new Career(4).save(); delete old.visits; old.beaten = ['staff']; for (const w of ['dot', 'marcel', 'odette', 'penny', 'lorne', 'tanner']) { delete old.tells[w]; delete old.notes[w]; delete old.you[w]; }
   const c = new Career(0, old); assert.deepEqual(c.beaten, ['regulars']); assert.ok(c.tells.dot.bluff && c.you.penny);
   assert.deepEqual(new Career(0, old).tells, c.tells); c.sit('staff');
 });
@@ -144,6 +144,6 @@ test('showing a good hand makes them believe you, and showing a bluff makes them
 
 test('a hothead who loses a real pot is angry for a few hands, then cools off', () => {
   let c, n, seat = 0, tries = 0;
-  do { c = new Career(100 + tries++); c.visits.staff = 1; c.sit('staff'); n = c.night; for (let h = 0; h < 25 && !n.end && !seat; h++) { const g = n.startHand(); while (!g.over) g.turn ? n.theirs() : n.yours({ type: choices(g).check ? 'check' : 'call' }); seat = n.outcome.angry[0] || 0; } } while (!seat);
+  do { c = new Career(100 + tries++); c.visits.staff = 2; c.sit('staff'); n = c.night; for (let h = 0; h < 25 && !n.end && !seat; h++) { const g = n.startHand(); while (!g.over) g.turn ? n.theirs() : n.yours({ type: choices(g).check ? 'check' : 'call' }); seat = n.outcome.angry[0] || 0; } } while (!seat);
   assert.equal(n.people[seat], 'marcel'); assert.ok(n.before[seat] - n.stacks[seat] >= TEMPER.pot); assert.equal(n.angry[seat], TEMPER.hands);
 });

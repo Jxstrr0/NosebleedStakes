@@ -15,7 +15,7 @@ export const START = STARTERS.cleaner; // who you are if you don't say. Everyone
 // `tables` take turns: sit down, and next time you'll find the other one there.
 // `opens` is how much you must have had at once, ever. Once a room is open it stays open.
 export const ROOMS = [
-  { id: 'staff', name: 'The staff game', tables: ['regulars', 'late'], buyIn: 200, opens: 0 },
+  { id: 'staff', name: 'The staff game', tables: ['regulars', 'prairie', 'late'], buyIn: 200, opens: 0 },
   { id: 'floor', name: 'The main floor', tables: ['loud', 'fuses'], buyIn: 600, opens: 1000 },
   { id: 'limit', name: 'The high-limit room', tables: ['quiet', 'waiting'], buyIn: 1600, opens: 3000 },
   { id: 'nosebleeds', name: 'The nosebleeds', tables: Object.keys(FINALS), buyIn: 5000, opens: 8000 }, // no turns here: your reputation picks which one

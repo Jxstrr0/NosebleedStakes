@@ -157,3 +157,10 @@ One look at the ranks is worth about two big blinds, measured by playing the sam
 
 **Not solved:** someone who shoves every hand opens the main floor as fast as a beginner who plays properly. It stops working
 higher up, and an average player leaves both behind.
+
+## The Prairie boys (Lorne, Tanner, Terry)
+
+1,500 nights each, big blinds a night, give or take 2.5: waiting for cards -0.5, outplaying them +20.4, reading faces too +31.5.
+
+Whole careers with this table added to the staff game (60 careers, 40 nights): a good player opens the main floor on night 6 instead of 7
+and the nosebleeds on night 22 instead of 28, most of which is within the noise. Someone who only waits for cards gets there later than before.

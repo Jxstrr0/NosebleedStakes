@@ -78,6 +78,7 @@ tests and the pretend players after any change to `players.js`.
 | `penthouse.js` | The nosebleeds scenery, the camera and the guard, for `room.js` |
 | `looks.js` | How each look moves the face, and everything people say |
 | `people.js` | Draws the people, lit by the lamp |
+| `locals-drawn.js` | Draws Lorne and Tanner, the Prairie regulars |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
 | `sound.js`, `sounds/` | Cards, chips, the room and the lounge band, with an on/off switch. Credits in `CREDITS.md` |
 | `room.js`, `paint.js` | The 3D table, and the colours and light of the look Kelbo picked |
