@@ -58,7 +58,15 @@ A look has to survive this light. If an expression is hard to see on a phone, li
 
 ## Seats that fit an upright phone
 
-`VIEW`, `TABLE` and `SEATS` in `art-styles/scene.js`, checked at 393 by 852.
+The game's own numbers are `VIEW`, `TABLE`, `SEATS`, `MINE` and `BOARD` at the top of `room.js`. (`art-styles/scene.js` keeps the first, closer version.)
+
+Kelbo, 23 December 2026, after playing on a phone: people sat "too close together" and "too compact"; it should look "like a
+true poker table", and a look can be read "from a bit of a distance too". So:
+
+- You see the whole oval from your own seat: one person down each side, one at the far end, and open felt in the middle for the board and the pot.
+- No head covers another, and none is cut off by the edge of the screen, down to 360 wide.
+- Everybody's cards and chips lie in front of them. Your own cards and the board are drawn bigger to make up for the distance.
+- Heads are about four fifths of their old size. All eight looks were checked in all three seats. If one ever gets hard to see, make the movement bigger for everyone; don't move the camera back in.
 
 - Each person is two flat sheets: the body behind, arms in front. The arms sheet slides along the line of sight, so the two line up. If the camera moves, place it again.
 - Draw back to front: Dominic, then Renata, then Terry.
