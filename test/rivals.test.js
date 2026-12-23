@@ -58,6 +58,8 @@ test('what you are told about them is true', () => {
   assert.ok(bluffs('tanner', true, true) > bluffs('tanner', false, true) + .05); assert.ok(bluffs('penny', true) < bluffs('penny', false) / 3);
   assert.ok(share(run('lorne', false, true), ([a]) => a.type === 'raise') > .2); assert.equal(share(run('lorne', false, false), ([a]) => a.type === 'raise'), 0);
   assert.ok(share(run('penny', false, true).filter(([a]) => a.mind === 'strong'), ([a]) => a.type === 'raise') > .95);
+  assert.ok(bluffs('marek', true) > .15 && bluffs('ioana', true) > bluffs('ioana', false) + .1);
+  assert.ok(share(run('elaine', true, true), ([a]) => a.type !== 'fold') < share(run('elaine', true, false), ([a]) => a.type !== 'fold') - .1);
   assert.ok(run('odette', false, true).filter(([a]) => a.type === 'raise').every(([a, can]) => a.to < can.raise.max));
 });
 

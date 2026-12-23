@@ -46,6 +46,9 @@ const between = (v, a, b) => Math.max(a, Math.min(b, v));
 // tip      the one true look you know from years of watching them: 'bluff' unless it says otherwise
 // waits    never bets or raises before this street (3 is the last card)
 // back     how often they raise someone's bet with nothing, instead of folding
+// opens    how often they raise before the flop with nothing much, when nobody else has
+// floats   how often they call a bet after the flop with nothing, to take the pot on a later card if you check
+// size     can also be worked out from how good their hand is. Only Harpreet: everyone else's size gives nothing away
 // hot      what changes while they're angry
 export const PEOPLE = {
   dominic: {
@@ -127,7 +130,54 @@ export const PEOPLE = {
     bluffs: () => .3,
     nerve: () => .06,
   },
+  konstantin: {
+    name: 'Konstantin', title: 'the grain man', joins: .5, floats: .6,
+    strong: [.62, .73], size: .9, trap: .1, looks: ['still', 'up', 'charm', 'closed', 'away'], showsOff: 0,
+    // No pot bothers him. He calls you with nothing, and the first time you check, it's his.
+    bluffs: () => .04,
+    nerve: m => .02 - trust(m) * .3,
+  },
+  marek: {
+    name: 'Marek', title: 'the window maker', joins: .52,
+    strong: [.60, .72], size: .7, trap: 0, looks: ['charm', 'chips', 'up', 'worry', 'still'], showsOff: 0,
+    // Leaves a pot alone until everyone has checked. Then he takes it, whatever he's holding.
+    bluffs: (m, v) => unwanted(v) ? .95 : .02,
+    nerve: m => -.05 - trust(m) * .5,
+  },
+  ioana: {
+    name: 'Ioana', title: 'sold her company', joins: .38, opens: .55, tip: 'weak',
+    strong: [.58, .73], size: [1.1, .7], trap: 0, looks: ['charm', 'away', 'closed', 'chips', 'up'], showsOff: .4,
+    // Plays nearly every hand and raises first. Miss the flop, and she shrugs and lets go.
+    bluffs: () => .03,
+    nerve: m => -.13 - trust(m) * .4,
+  },
+  marivic: {
+    name: 'Marivic', title: 'the night nurse', joins: .5,
+    strong: [.60, .72], size: .75, trap: 0, looks: ['closed', 'worry', 'stare', 'charm', 'away'], showsOff: .4,
+    // One try. She'll bet the flop with nothing, but never the next card.
+    bluffs: (m, v) => v.street === 1 ? .8 : 0,
+    nerve: m => -.04 - trust(m) * .5,
+  },
+  harpreet: {
+    name: 'Harpreet', title: 'the bridge engineer', joins: .53,
+    strong: [.60, .70], size: good => between(.35 + (good - .5) * 2.4, .35, 1.4), trap: 0, looks: ['chips', 'up', 'still', 'stare', 'worry'], showsOff: 0,
+    // Builds every bet to suit the hand: a small one for nothing, a big one for the real thing.
+    bluffs: () => .4,
+    nerve: m => -.03 - trust(m) * .5,
+  },
+  elaine: {
+    name: 'Elaine', title: 'the math teacher', joins: .52,
+    strong: [.61, .72], size: .75, trap: .1, looks: ['stare', 'closed', 'chips', 'still', 'charm'], showsOff: 0,
+    // It's all about the price, whoever's asking. She calls a small bet and folds to a big one.
+    bluffs: () => .08,
+    nerve: (m, v) => v.street ? cheap(v) ? .22 : -.2 : -.04,
+  },
 };
+
+// Everyone still in has checked, and it's down to them.
+const unwanted = v => v.street > 0 && !v.facingBet && v.log.filter(m => m.street === v.street).length >= v.foes;
+// A bet of two thirds of the pot or less.
+export const cheap = v => v.toCall <= (v.pot - v.toCall) * .67;
 
 // Bet rarely and they believe you. Bet all the time and they stop.
 const trust = m => between(.24 - .6 * m.heat, 0, .24);
@@ -139,9 +189,10 @@ const trust = m => between(.24 - .6 * m.heat, 0, .24);
 // `mood.grudge` is what's different when they're here for you (rivals.js).
 export function decide(who, view, memory, story, random, tries = 70, mood = {}) {
   const can = view.can, late = view.street > 0;
-  const p = { ...PEOPLE[who], ...mood.grudge, ...mood.hot && PEOPLE[who].hot }, share = Array.isArray(p.size) ? p.size[late ? 1 : 0] : p.size;
+  const p = { ...PEOPLE[who], ...mood.grudge, ...mood.hot && PEOPLE[who].hot };
   const extra = view.foes - 1, full = view.seated > 2; // more than one person to beat
   const good = chance(view.cards, view.board, random, tries);
+  const share = Array.isArray(p.size) ? p.size[late ? 1 : 0] : typeof p.size === 'function' ? p.size(good) : p.size;
   const odds = view.toCall / (view.pot + view.toCall);
   const has = good > p.strong[late ? 1 : 0] + Math.min(extra, 2) * .03;
   const calm = view.raises < 2; // nobody re-raises forever
@@ -156,7 +207,8 @@ export function decide(who, view, memory, story, random, tries = 70, mood = {}) 
   // Betting with nothing. Someone who fired once with nothing will often fire again.
   const nothing = good < (late ? .46 : .5), back = p.back && view.facingBet, quiet = view.street < p.waits;
   // With several people in, bluffs get called more, so everyone tries fewer of them.
-  const dare = (back ? p.back : p.bluffs(memory, view, story.bluffing) * (can.check ? 1 : .35)) * (mood.bluffs ?? 1) * .72 ** extra;
+  const taking = story.floated < view.street && can.check, opens = p.opens && !late && !view.raises; // what a float was for, and raising first
+  const dare = (back ? p.back : taking ? .95 : opens ? p.opens : p.bluffs(memory, view, story.bluffing) * (can.check ? 1 : .35)) * (mood.bluffs ?? 1) * .72 ** extra;
   if (nothing && !quiet && can.raise && view.raises < (view.street && !back ? 1 : 2) && random() < dare) {
     story.bluffing = true;
     return { ...bet(view, share, random), mind: 'bluff' };
@@ -166,15 +218,16 @@ export function decide(who, view, memory, story, random, tries = 70, mood = {}) 
   // At a full table, most hands aren't worth playing. That's what gets it down to two or three people.
   if (full && !late && good < p.joins - (mood.loose ?? 0) - (view.toCall < view.big ? .06 : 0) + (view.raises ? .06 : 0)) return { type: 'fold', mind: 'weak' };
   const real = extra ? chance(view.cards, view.board, random, tries, view.foes) : good;
+  if (nothing && p.floats && late && view.street < 3 && view.foes === 1 && random() < p.floats) { story.floated = view.street; return { type: 'call', mind: 'weak' }; }
   // A bet from you is worth more than a random hand, so they mark their own chances down.
   // `respect` is how seriously a table takes a bet after the flop.
   // Once you bet nearly every hand, they stop doing that and start calling you.
   const fedUp = Math.max(0, memory.heat - .5) * .45;
-  if (real - (.06 + (late ? mood.respect ?? 0 : 0)) / view.foes + (p.nerve(memory) + fedUp + (mood.nerve ?? 0)) / view.foes > odds) return { type: 'call', mind: nothing ? 'weak' : 'medium' };
+  if (real - (.06 + (late ? mood.respect ?? 0 : 0)) / view.foes + (p.nerve(memory, view) + fedUp + (mood.nerve ?? 0)) / view.foes > odds) return { type: 'call', mind: nothing ? 'weak' : 'medium' };
   return { type: 'fold', mind: 'weak' };
 }
 
-// The size is picked the same way for real bets and bluffs, so it never gives anything away.
+// The size is picked the same way for real bets and bluffs, so it never gives anything away. (Harpreet is the one exception, and his notes say so.)
 export function bet(view, share, random) {
   const { raise } = view.can, level = view.put + view.toCall;
   const size = (view.pot + view.toCall) * share * (.85 + random() * .3);
