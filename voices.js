@@ -1,0 +1,47 @@
+// The spoken lines: what the regulars say out loud, and the dealer's calls. Rare on purpose, with their own switch.
+// A voice can't be a tell. The regulars only speak before the first card or once a hand is over, in words the game
+// shows anyway, and the dealer only says what everyone can already see.
+import { fetchVoice, playVoice, sound } from './sound.js';
+
+const KEY = 'nosebleeds-voices';
+let on = true; try { on = localStorage.getItem(KEY) !== 'off'; } catch { /* private window: starts on */ }
+
+// Each person's recordings, in order: the first is voices/dominic-1.mp3. The words have to match what the game shows.
+// Change a line in looks.js or rivals.js and it goes quiet until it's recorded again, rather than saying the old words.
+export const LINES = {
+  dominic: ['Pay the man. Oh wait, that’s me.', 'The cleaner? Sit, sit. This will be fun.', 'You’ll get used to it.', 'Fine. Enjoy it.', 'Beginner’s luck.', 'Look at that. Nothing!', 'You. Me. The whole night.', 'Twice. Twice! Who are you?', 'Now we can be friends.'],
+  renata: ['I don’t gamble. I wait.', 'As expected.', 'Patience.', 'Noted.', 'That one was yours.', 'I’ve thought about that hand. A lot.', 'I should have waited.', 'There. That’s better.'],
+  terry: ['Ha! Did I do it right?', 'I’ll have whatever you’re having.', 'Learned that from you.', 'Good one. I’m stealing that.', 'Again, again.', 'Had nothing. Like you, right?', 'I’ve been practising. Being you, I mean.', 'You’re a much better you than I am.', 'I did you! I did you to you!'],
+  ambrose: ['I wondered when you’d put the mop down.', 'I’ve been watching you all night.', 'You told me what to do.', 'Better.', 'Now you’re playing.', 'You only bet when you have it.', 'You let go too easily.', 'Nobody has it every time.', 'So quiet. When you bet, I’ll believe you.', 'Sit. I have some new faces to show you.', 'You saw through all of them. Good.', 'You believed me. People do.'],
+  dot: ['Oh! Did I get you? I got you!', 'Oh good, somebody new to look at.', 'Well, I had to see it!', 'Would you look at that.', 'Worth it to see them.', 'Oh, those are lovely.', 'I’ve decided to be sneaky tonight, dear.', 'Well, that was more fun than winning.'],
+  marcel: ['Again. Deal. Now.', 'Kitchen’s closed. Deal.', 'Order up.', 'That’s how it’s done.', 'Unbelievable.', 'With THAT?', 'I had garbage! Garbage!', 'You. I’ve been chopping onions about you.', 'Fine. FINE. I’ll make you a sandwich.', 'Now I can sleep.'],
+  odette: ['Nothing at all. Wasn’t it fun?', 'I don’t do small.', 'All of it, please.', 'You could have said no.', 'Easy come.', 'Good. I was getting bored.', 'I’ve learned to do small. Just for you.', 'Never again. All or nothing, from now on.', 'So that’s what patience is for.'],
+  penny: ['Thank you. That’s the exact amount.', 'Take your time. I do.', 'I was hoping you’d bet.', 'I’ll make a note of it.', 'It comes around.', 'I’ve checked the figures. I know what I did wrong.', 'I’ll have to start a new page for you.', 'The books balance.'],
+  lorne: ['There’s always next year.', 'Evening. No rush, crop’s in.', 'Well, how about that.', 'Turned out all right.', 'Yep. Fair enough.', 'Figured I’d come back and see about that.', 'Well. You got her done, fair and square.', 'No hard feelings. Good game.'],
+  tanner: ['Ah, whatever. Payday’s Friday.', 'Two weeks on, one week off. Let’s go, bud.', 'Oh, that’s beauty.', 'Next round’s on me.', 'Good on ya, bud.', 'Had nothing, bud. Not a thing.', 'Oh, it’s on, bud. It is so on.', 'Okay, okay. You’re just better, bud.', 'Let’s go! Next round’s on me.'],
+  dealer: ['The flop.', 'The turn.', 'The river.', 'All in.', 'Cards up, please.', 'Split pot.', 'Your pot.', 'Dominic takes it.', 'Renata takes it.', 'Terry takes it.', 'Ambrose takes it.', 'Dot takes it.', 'Marcel takes it.', 'Odette takes it.', 'Mr. Penny takes it.', 'Lorne takes it.', 'Tanner takes it.'],
+};
+export const fileFor = (who, text) => { const n = LINES[who]?.indexOf(text) ?? -1; return n < 0 ? '' : `voices/${who}-${n + 1}.mp3`; };
+
+// What waits to be said: one line each from the dealer and from the people. Whoever is told to speak last is the one
+// who does, the same as the bubble on screen, and the dealer goes first. Nobody talks over anybody.
+let said = new Set(), next = {}, timer = 0, talking = null;
+const quiet = () => !on || !sound.on;
+async function talk() {
+  if (talking || quiet()) return; const line = next.dealer || next.people; if (!line) return;
+  delete next[line === next.dealer ? 'dealer' : 'people'];
+  if (Date.now() - line.at < 3500) { talking = line; await playVoice(line.file, () => talking === line); if (talking !== line) return; talking = null; } // too late, and the moment has passed
+  talk();
+}
+export function speak(who, text) {
+  const file = fileFor(who, text), dealer = who === 'dealer'; if (!file || quiet() || !dealer && said.has(file)) return; // nobody repeats themselves in a night
+  if (!dealer) said.add(file); next[dealer ? 'dealer' : 'people'] = { file, at: Date.now() }; clearTimeout(timer); timer = setTimeout(talk, 60);
+}
+// A new night: everyone may say everything again, and their recordings are fetched so nobody speaks late.
+export function newNight(people) { silence(); said = new Set(); if (!quiet()) for (const who of [...people, 'dealer']) LINES[who]?.forEach((_, i) => fetchVoice(`voices/${who}-${i + 1}.mp3`)); }
+export function silence() { next = {}; clearTimeout(timer); talking = null; playVoice(''); }
+
+export const voices = {
+  get on() { return on; },
+  set on(yes) { on = yes; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* not remembered */ } if (!on) silence(); },
+};
