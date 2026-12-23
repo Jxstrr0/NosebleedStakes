@@ -35,6 +35,7 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, MINE, LIFT, low
     const at = low() ? [0, .34, SEATS[0].show[1] + .75] : [.22, .34, HERE.pour * .6]; // once your own cards are up beside the board, there's room in front of you
     move(g, { p: at, r: [DOWN - .35, 0, 0], s: 1.05, ease: 'soft' }, .5, 0, .1);
     const stops = [[0, 0], [.2, .3], [.36, .32], [.6, .46], [.84, .48], [1, .56]];
+    for (const t of calm ? [.55] : [.55, 1.27, 2.23]) after(t, () => hear('peel')); // each time the edge moves
     run(calm ? .5 : 2, t => { const n = Math.max(1, stops.findIndex(s => s[0] >= t)), [a, x] = stops[n - 1], [b, y] = stops[n]; curl(g, x + (y - x) * ease((t - a) / (b - a)), .3, .12, -1); }, .55, () => {
       hear('turn'); run(.16, t => curl(g, .56 * (1 - t), .3, .12, -1)); move(g, { p: [at[0], .55, at[2]], r: [UP + .35, 0, 0], ease: 'soft' }, .26, 0, .2, () => move(g, { p: home, r: [UP, 0, turn], s: BOARD.size, ease: 'soft' }, .36, .45, .05, () => { order(g, 1); hear('deal'); })); });
     return calm ? 1.2 : 4;
@@ -82,7 +83,7 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, MINE, LIFT, low
   // ---------- winning ----------
   // The pot slumps in front of whoever won it, then climbs into their stacks one chip at a time.
   function restack(to, worth) {
-    const list = piles[4], base = piles[to].length + coming[to]; piles[4] = []; coming[to] += list.length; let left = list.length; if (!left) return 0; const [x, z] = front(to); hear('slide');
+    const list = piles[4], base = piles[to].length + coming[to]; piles[4] = []; coming[to] += list.length; let left = list.length; if (!left) return 0; const [x, z] = front(to);
     list.forEach((m, i) => { const a = i * 2.4, far = .33 * Math.sqrt((i + .5) / list.length), b = slot(to, base + i), low = CHIP.h * (.5 + (i % 4 === 3 ? 1 : 0));
       move(m, { p: [x + Math.cos(a) * far, low, z + Math.sin(a) * far * .8], ease: 'soft' }, .6, (i % 5) * .02, 0, () => { m.landed = () => hear('chip', .45 + .4 * i / list.length); move(m, { p: [b.x, b.y, b.z], land: 'toss' }, .3, .15 + i * .055, .2, () => { if (!--left) { hear('chips', .7); join(to, list, worth); } }); }); });
     return 1.3 + list.length * .055;
@@ -97,7 +98,8 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, MINE, LIFT, low
     const slam = (i, wait, hard) => { const g = five[i], [x, y, z] = at(i); order(g, 12 + i); move(g, { p: [x, 1.25, z - .1], r: tilt(i, .5), s: .62, ease: 'out' }, .3, wait, 0, () => { g.glow(true); move(g, { p: [x, y, z], r: tilt(i), s: .47, ease: 'in' }, .13, .03, 0, () => { shake(hard); hear('knock'); hear('chip', .8); }); }); };
     if (how === 'straight') { five.forEach((_, i) => rise(i, i * .16, Math.PI * 2, .5)); after(1.05, () => shake(.02)); return 1.8; }
     if (how === 'flush' || how === 'royal') {
-      five.forEach((g, i) => { rise(i, .05); for (const again of [.7, 1.25]) after(again + i * .07, () => { hear('chip', .5); const [x, y, z] = at(i); move(g, { p: [x, y + .16, z - .06], ease: 'soft' }, .13, 0, 0, () => move(g, { p: [x, y, z], ease: 'soft' }, .2)); }); });
+      for (const again of [.7, 1.25]) after(again, () => hear('fan', .7));
+      five.forEach((g, i) => { rise(i, .05); for (const again of [.7, 1.25]) after(again + i * .07, () => { const [x, y, z] = at(i); move(g, { p: [x, y + .16, z - .06], ease: 'soft' }, .13, 0, 0, () => move(g, { p: [x, y, z], ease: 'soft' }, .2)); }); });
       if (how === 'royal') after(.5, () => { swing(.16); spring(); }); return how === 'royal' ? 3 : 2.1; }
     if (how === 'house') { [0, 1, 2].forEach(i => slam(i, i * .03, i === 2 ? .035 : 0)); [3, 4].forEach(i => slam(i, .62 + i * .03, i === 4 ? .035 : 0)); return 1.7; }
     if (how === 'quads') { [0, 1, 2, 3].forEach(i => slam(i, i * .3, .025 + i * .012)); rise(4, 1.5, 0, .1); after(1.35, () => swing(.12)); return 2.4; }
@@ -127,7 +129,7 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, MINE, LIFT, low
   }
   // The deck goes up like a fountain and comes down all over the table.
   function spring() {
-    if (calm) return; hear('shuffle'); for (let i = 0; i < 18; i++) { const g = card(null), a = i * 2.4, far = .5 + (i % 6) * .17; g.scale.setScalar(.3); g.visible = false; order(g, 1); g.position.set(0, .1, -.3);
+    if (calm) return; hear('fan', 1.3); for (let i = 0; i < 18; i++) { const g = card(null), a = i * 2.4, far = .5 + (i % 6) * .17; g.scale.setScalar(.3); g.visible = false; order(g, 1); g.position.set(0, .1, -.3);
       after(i * .035, () => { g.visible = true; }); move(g, { p: [Math.cos(a) * far * 1.1, .015 + i * .003, -.5 + Math.sin(a) * far * 1.2], r: [DOWN + Math.PI * 2 * (i % 2 ? 1 : -1), a, i], ease: 'out' }, 1.5 + (i % 4) * .1, i * .035, 1.7 + (i % 5) * .15, () => after(.7, () => move(g, { s: .001 }, .2, 0, 0, () => fresh(g)))); }
   }
   // The table is yours.

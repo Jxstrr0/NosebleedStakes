@@ -1,6 +1,13 @@
 // Everything you hear: cards, chips, the room, and the lounge band. Nothing plays until your first tap, because
 // phones don't allow it, and nothing here can stop the game: if a sound won't load, you just don't hear it.
-const KEY = 'nosebleeds-sound', EFFECTS = ['deal', 'deal2', 'flip', 'fold', 'shuffle', 'chip', 'chips', 'shove', 'rake', 'knock', 'camera'];
+const KEY = 'nosebleeds-sound', EFFECTS = ['fold', 'shuffle', 'shove', 'rake', 'knock', 'camera', 'slide', 'peel', 'fan'];
+// The sounds you hear most have a few versions each (chip.mp3, chip2.mp3, ...), and the same one never plays twice in a row.
+const SEVERAL = { deal: 4, flip: 3, chip: 4, chips: 3 }, last = {};
+for (const [name, n] of Object.entries(SEVERAL)) for (let i = 1; i <= n; i++) EFFECTS.push(i > 1 ? name + i : name);
+function version(name) {
+  const n = SEVERAL[name]; if (!n) return name; const i = last[name] === undefined ? Math.floor(Math.random() * n) : (last[name] + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  last[name] = i; return i ? name + (i + 1) : name;
+}
 const BAND = [1, 2, 3, 4].map(n => `lounge${n}`), QUIET = { band: .3, room: .5 };
 let ctx = null, all, on = true, tune = Math.floor(Math.random() * BAND.length), started = false;
 const loaded = {};
@@ -25,7 +32,7 @@ async function band() {
 
 // Play one sound. `late` is seconds from now. Each one comes out slightly different, so repeats don't sound like a machine.
 export function play(name, late = 0, volume = 1) {
-  if (!on || ctx?.state !== 'running' || !loaded[name]) return;
+  if (!on || ctx?.state !== 'running') return; name = version(name); if (!loaded[name]) return;
   const s = source(loaded[name], volume * (.85 + Math.random() * .3)); s.playbackRate.value = .94 + Math.random() * .12; s.start(ctx.currentTime + late);
 }
 
