@@ -122,6 +122,14 @@ export const PEOPLE = {
     bluffs: () => .06,
     nerve: () => -.03,
   },
+  // Only in town on a special night (nights.js). He isn't from here, so he never takes anything personally (rivals.js).
+  cal: {
+    name: 'Cal', title: 'the high roller', joins: .34,
+    strong: [.58, .68], size: 1.3, trap: 0, looks: ['charm', 'up', 'still', 'stare', 'chips'], showsOff: .5,
+    // Plays nearly everything and bets big, sometimes with nothing. Losing money doesn't bother him.
+    bluffs: () => .3,
+    nerve: () => .06,
+  },
   konstantin: {
     name: 'Konstantin', title: 'the grain man', joins: .5, floats: .6,
     strong: [.62, .73], size: .9, trap: .1, looks: ['still', 'up', 'charm', 'closed', 'away'], showsOff: 0,

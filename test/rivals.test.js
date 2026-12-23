@@ -12,7 +12,7 @@ const wronged = (who = 'marcel') => { const c = new Career(3); c.bank = 900; c.r
 const finish = (c, set = {}) => { Object.assign(c.night, { end: 'left' }, set); return c.finish(); };
 
 test('everyone has a grudge of their own, with something to say about it', () => {
-  assert.deepEqual(Object.keys(GRUDGES).sort(), Object.keys(PEOPLE).sort());
+  assert.deepEqual(Object.keys(GRUDGES).sort(), Object.keys(PEOPLE).filter(w => w !== 'cal').sort()); // Cal is only in town for a night
   for (const [who, g] of Object.entries(GRUDGES)) { for (const k of ['want', 'plays', 'settled', 'even']) assert.ok(g[k], `${who} ${k}`); for (const k of Object.keys(g.changes)) assert.ok(k in PEOPLE[who] || ['fakes', 'trap'].includes(k), `${who} ${k}`); }
 });
 
@@ -64,7 +64,7 @@ test('what you are told about them is true', () => {
 });
 
 test('the words after a night', () => {
-  for (const who of Object.keys(PEOPLE)) for (const how of ['new', 'settled', 'even', 'still']) for (const learned of ['', 'bluff']) { const text = rivalNews({ who, how, learned }, PEOPLE[who].name, VOICES[who], { bluff: 'when bluffing' }).join(' '); assert.ok(!/undefined|null/.test(text), text); }
+  for (const who of Object.keys(GRUDGES)) for (const how of ['new', 'settled', 'even', 'still']) for (const learned of ['', 'bluff']) { const text = rivalNews({ who, how, learned }, PEOPLE[who].name, VOICES[who], { bluff: 'when bluffing' }).join(' '); assert.ok(!/undefined|null/.test(text), text); }
 });
 
 test('tonight’s goal is about someone who is really at the table', () => {

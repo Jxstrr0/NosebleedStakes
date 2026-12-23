@@ -40,11 +40,12 @@ export function rivalNews({ who, how, learned }, name, v, looks) {
   return [`Settled with ${name}`, `${say(GRUDGES[who].settled)}${learned ? ` Nobody hides much from someone who beat them twice. <b>${name} does this ${looks[learned]}.</b> It’s in your notes for good.` : ` You already know every true look ${v.they} has.`}`];
 }
 
-// A table with someone at it who wants you: they get the last chair that isn't taken by someone who's always there.
-export function withRival(table, who) {
-  const people = [...table.people]; if (!people.includes(who)) people[people.findLastIndex(w => !table.stays?.includes(w))] = who;
-  return { ...table, rival: who, people };
+// Someone turns up: they get the last chair that isn't taken by a person who's always at that table.
+export function takeChair(table, who) {
+  const people = [...table.people]; if (!people.includes(who)) people[people.findLastIndex(w => !table.stays?.includes(w))] = who; return people;
 }
+// A table with someone at it who wants you. Everything else about the table stays the same.
+export const withRival = (table, who) => ({ ...table, rival: who, people: takeChair(table, who) });
 
 // Nobody holds back from someone who beat them twice: you know one more true look for good. Returns which, or ''.
 function settle(c, who) {
@@ -61,8 +62,9 @@ export function afterNight(c, n, end) {
     const seat = n.cleaned.findLast(i => n.after(n.people[i])); return seat && !c.final && end !== 'caught' ? { who: n.people[seat], how: 'settled', learned: settle(c, n.people[seat]) } : null;
   }
   if (!who) {
-    if (c.rival || c.final || end === 'caught' || end === 'raid' || c.nights < c.rested || !n.cleaned.length) return null;
-    c.rival = { who: n.people[n.cleaned.at(-1)], room: c.room.id, back: c.nights }; return { who: c.rival.who, how: 'new', learned: '' };
+    const last = n.cleaned.findLast(i => GRUDGES[n.people[i]]); // someone only here for a night doesn't come back
+    if (c.rival || c.final || end === 'caught' || end === 'raid' || c.nights < c.rested || !last) return null;
+    c.rival = { who: n.people[last], room: c.room.id, back: c.nights }; return { who: c.rival.who, how: 'new', learned: '' };
   }
   const how = n.cleaned.includes(seat) ? 'settled' : n.brokeBy.includes(seat) ? 'even' : 'still', out = { who, how, learned: '' };
   if (how === 'still') return out;

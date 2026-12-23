@@ -8,7 +8,10 @@
 //   levels   blinds that go up every few hands               leaves         when someone calls it a night
 //   prizes   you play for places, not for the chips          raid           the police are on their way
 //   hands    0 if it ends in its own time, whatever else would end it sooner (twists.js)
+//   dark     you only see the face your flashlight is on      unseen         crooked moves the cameras miss
+//   purse    what one person brings, by name                  people, about  who's here, and the table's own words
 import { randomFrom } from './rules.js';
+import { takeChair } from './rivals.js';
 
 export const RARE = { from: 4, rest: 4, chance: .3 }; // none in your first few nights, a few quiet nights after each one, and then how likely one is
 
@@ -20,6 +23,12 @@ export const NIGHTS = {
   tournament: { rooms: ['staff', 'floor', 'limit'], lobby: 'Tournament tonight', title: 'Tournament night',
     about: 'Everyone paid the same and has the same chips. The chips aren’t money tonight: you’re playing for places. The blinds go up every six hands, so waiting for good cards costs more and more. Nobody goes home until they’re out of chips.',
     rules: () => ({ brings: 200, leaves: 1, levels: LEVELS, prizes: [560, 240], hands: 0 }) },
+  blackout: { rooms: ['staff', 'floor', 'limit'], lobby: 'The power’s out. They’re playing anyway', title: 'Blackout',
+    about: 'You brought your flashlight. <b>You can only read the face it’s shining on,</b> and up close it hides less than usual. Tap a face to move the light, once a hand. Everyone else is in the dark, so they bluff more. The cameras are out too: nobody will see your first three crooked moves.',
+    rules: t => ({ mood: { ...t.mood, bluffs: (t.mood.bluffs ?? 1) * 1.5 }, dark: true, unseen: 3 }) },
+  roller: { rooms: ['floor', 'limit'], lobby: 'A high roller’s in town', title: 'A high roller’s in town',
+    about: 'Cal is in from Calgary with more than twice the usual chips, and wants to see every one of them move. <b>For him, the blinds and the most you can bet are doubled, and the ante is four times the usual.</b> You’ve got what you always bring, so it goes half as far.',
+    rules: t => ({ people: takeChair(t, 'cal'), purse: { cal: 300 }, stakes: { small: 4, big: 8, ante: 4, limit: 160 }, about: 'Everyone’s here for his money, and so are you. It costs too much to sit and wait, so get into hands with him, and bet big when you’ve got something.' }) },
 };
 // Blinds that go up. The most anyone can put in one hand is still 20 big blinds.
 export const LEVELS = { every: 6, bigs: [4, 6, 8, 12, 16, 24, 32, 48] };
