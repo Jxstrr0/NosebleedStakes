@@ -21,7 +21,26 @@ const SEATS = [
   { x: 1.4, z: -1.2, half: .4, up: 0, yaw: -.32, stack: [[1.32, -.42], [1.5, -.6], [1.54, -.3], [1.32, -.68]], cards: [[.68, -.85, -.3], [.84, -.98, -.5]], button: [1.02, -.4], show: [.86, -.62] },
 ];
 const POT = [[-.2, -.82], [.08, -.72], [0, -.97], [.32, -.85], [-.42, -.72], [-.3, -1.0]];
-const MINE = .6, LIFT = .19, BOARD = { size: .48, gap: .5, z: .02 }; // how big your cards are once you've picked them up, and where the five in the middle lie
+const MINE = .6, LIFT = .19; // how big your cards are once you've picked them up, and how high
+const BOARD = { size: .48, gap: .5, z: .02 }, HERE = { fold: -1.2, pour: 1.2 }; // the five in the middle, and where folded cards and winnings go
+const WORDS = { pot: [-1, .36, 1.8], board: [-1, 0, .42], mine: [.6, .1, 1.42] }; // where game.js hangs its words
+// All of that is for an upright phone. A wide window gets a wider table, with people further apart and the camera closer.
+// Only what differs is listed. In between, `shape` mixes the two.
+const PLACES = { VIEW, TABLE, SEATS, POT, BOARD, HERE, WORDS }, UPRIGHT = structuredClone(PLACES);
+const WIDE = {
+  VIEW: { at: [0, 3.75, 4.5], look: [0, .5, -.62], wide: .68, tall: .45, middle: 0 },
+  TABLE: { rx: 3.05, rz: 2.1, z: -.15 },
+  SEATS: [
+    { stack: [[-1.0, 1.12], [-1.27, 1.02], [-1.32, 1.28], [-1.04, 1.38]], cards: [[-.22, 1.12, .1], [.25, 1.15, -.08]], show: [0, .68], button: [.95, .75] },
+    { x: -2.5, z: -.72, half: .47, yaw: .3, stack: [[-2.2, .1], [-2.42, -.02], [-2.44, .26], [-2.2, .36]], cards: [[-1.72, -.32, .5], [-1.54, -.2, .3]], button: [-1.8, .22], show: [-1.72, -.5] },
+    { x: 0, z: -2.02, half: .5, stack: [[.52, -1.22], [.76, -1.18], [.56, -.98], [.52, -1.44]], cards: [[-.3, -1.24, .14], [-.05, -1.22, -.1]], button: [-.62, -1.1], show: [-.12, -1.2] },
+    { x: 2.5, z: -.72, half: .47, yaw: -.32, stack: [[2.2, .1], [2.42, -.02], [2.44, .26], [2.2, .36]], cards: [[1.54, -.2, -.3], [1.72, -.32, -.5]], button: [1.8, .22], show: [1.72, -.5] },
+  ],
+  POT: [[-.2, -.62], [.08, -.55], [0, -.78], [.32, -.65], [-.42, -.55], [-.3, -.8]],
+  BOARD: { size: .5, gap: .53, z: -.1 }, HERE: { fold: -.8, pour: .8 },
+  WORDS: { pot: [-1.15, .36, 1.0], board: [-1, 0, .2], mine: [.62, .1, .9] },
+};
+const blend = (to, a, b, k) => { for (const i in b) if (typeof b[i] === 'object') blend(to[i], a[i], b[i], k); else to[i] = a[i] + (b[i] - a[i]) * k; };
 const S = 130; // pixels in half a head, on the people's sheets
 
 export function openRoom(canvas) {
@@ -65,16 +84,16 @@ export function openRoom(canvas) {
       for (let a = x + 10; a < x + bw - 12; a += 20) for (let b = y + 16; b < h; b += 26) if (rnd() < .38) { c.fillStyle = lit; c.fillRect(a, b, 9, 12); } x += bw + rnd() * 8; } });
   });
   const brass = toon(P.brass), trim = flat(P.brassDark), back = -7;
-  { // a wall with two tall arched windows cut out of it, and columns
-    const s = new THREE.Shape([new THREE.Vector2(-9, -3), new THREE.Vector2(9, -3), new THREE.Vector2(9, 8), new THREE.Vector2(-9, 8)]);
-    for (const x of [-1.75, 1.75]) {
+  { // a wall with tall arched windows cut out of it, and columns. A phone only sees the middle two; the rest are for a wide window
+    const s = new THREE.Shape([new THREE.Vector2(-16, -3), new THREE.Vector2(16, -3), new THREE.Vector2(16, 8), new THREE.Vector2(-16, 8)]);
+    for (const x of [-8.85, -5.3, -1.75, 1.75, 5.3, 8.85]) {
       const p = new THREE.Path(); p.moveTo(x - 1.25, .3); p.lineTo(x + 1.25, .3); p.lineTo(x + 1.25, 3.9); p.absarc(x, 3.9, 1.25, 0, Math.PI); p.lineTo(x - 1.25, .3); s.holes.push(p);
       const line = [new THREE.Vector3(x + 1.25, .3, 0), ...Array.from({ length: 17 }, (_, i) => new THREE.Vector3(x + Math.cos(i / 16 * Math.PI) * 1.25, 3.9 + Math.sin(i / 16 * Math.PI) * 1.25, 0)), new THREE.Vector3(x - 1.25, .3, 0)];
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line, false, 'catmullrom', .1), 60, .09, 6), trim, 0, 0, back + .3);
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line, false, 'catmullrom', .1), 60, .09, 6), trim, 0, 0, back + .3).far = Math.abs(x) > 4;
       add(new THREE.BoxGeometry(.06, 4.9, .06), trim, x + Math.sign(x) * .1, 2.7, back + .1); for (const y of [1.6, 2.9]) add(new THREE.BoxGeometry(2.5, .05, .05), trim, x, y, back + .1);
     }
-    add(new THREE.ShapeGeometry(s, 24), toon(P.wall), 0, 0, back); add(new THREE.PlaneGeometry(9, 9), flat('#ffffff', { map: city }), 0, 2.6, back - 2.5);
-    for (const x of [-3.55, 0, 3.55]) { add(new THREE.CylinderGeometry(.27, .27, 9, 20), toon(P.column), x, 2, back + .55, { ink: .03 }); for (const y of [.35, 4.6]) add(new THREE.CylinderGeometry(.35, .35, .2, 20), trim, x, y, back + .55); }
+    add(new THREE.ShapeGeometry(s, 24), toon(P.wall), 0, 0, back); add(new THREE.PlaneGeometry(9, 9), flat('#ffffff', { map: city }), 0, 2.6, back - 2.5); for (const d of [-9, 9]) add(new THREE.PlaneGeometry(9, 9), flat('#ffffff', { map: city }), d, 2.6, back - 2.5);
+    for (const x of [-7.1, -3.55, 0, 3.55, 7.1]) { add(new THREE.CylinderGeometry(.27, .27, 9, 20), toon(P.column), x, 2, back + .55, { ink: .03 }); for (const y of [.35, 4.6]) add(new THREE.CylinderGeometry(.35, .35, .2, 20), trim, x, y, back + .55); }
   }
   { // curtain
     const g = new THREE.PlaneGeometry(2.6, 8, 60, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 11) * .14); g.computeVertexNormals();
@@ -87,8 +106,13 @@ export function openRoom(canvas) {
     add(new THREE.BoxGeometry(.95, 2.7, .7), toon(P.slot), 0, 1, 0, { to: g }); add(new THREE.PlaneGeometry(.78, .78), flat(P.screen, { map: reel(i + 1) }), 0, 1.6, .36, { to: g });
     add(new THREE.CylinderGeometry(.47, .47, .7, 20, 1, false, -Math.PI / 2, Math.PI), flat(P.brass), 0, 2.35, 0, { to: g, rx: -Math.PI / 2, ink: .025 });
   }
+  { // carpet
+    const t = picture(256, 256, (c, w) => { c.fillStyle = P.carpet[0]; c.fillRect(0, 0, w, w); c.strokeStyle = P.carpet[1]; c.lineWidth = 7; for (const [x, y] of [[128, 128], [0, 0], [256, 0], [0, 256], [256, 256]]) for (const r of [92, 56]) { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.stroke(); } });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 9); add(new THREE.PlaneGeometry(32, 14), flat('#ffffff', { map: t }), 0, -1.45, -.2, { rx: -Math.PI / 2 });
+  }
   // Everything so far is the casino downstairs. The nosebleeds swaps it for the top floor.
   const casino = new THREE.Group(); casino.add(...scene.children.filter(m => !m.isLight && m !== lamp.target)); scene.add(casino);
+  const far = casino.children.filter(m => m.far || Math.abs(m.position.x) > 4); // only drawn in a wide window
   const tools = { add, toon, flat, picture, scene }, eyes = watchers(tools); let upstairs = null; // the top floor is only built once you get there
   const hung = new THREE.Group(); hung.position.set(0, 7.4, -3.3); scene.add(hung);
   { // the lamp, and its beam behind the people. It hangs from `hung`, so it can swing
@@ -97,13 +121,13 @@ export function openRoom(canvas) {
     add(new THREE.TorusGeometry(1, .035, 8, 48), flat(P.brass), 0, y - .16, z, { rx: Math.PI / 2, to }); add(new THREE.CircleGeometry(.93, 40), flat(P.glow), 0, y - .14, z, { rx: Math.PI / 2, to });
     for (const r of [1.9, 1.45]) add(new THREE.CylinderGeometry(.9, r, 3.4, 48, 1, true), flat(P.beam, { transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false }), 0, y - 1.8, z, { to }).renderOrder = -20;
   }
+  let fitTable;
   { // the table
     const felt = picture(1024, 1024, (c, w) => { c.fillStyle = P.felt; c.fillRect(0, 0, w, w); c.strokeStyle = P.line; for (const [r, l] of [[395, 4.5], [383, 2]]) { c.lineWidth = l; c.beginPath(); c.arc(512, 512, r, 0, 7); c.stroke(); } });
-    const { rx, rz, z } = TABLE; add(new THREE.CircleGeometry(1, 96), toon('#ffffff', { map: felt }), 0, 0, z, { rx: -Math.PI / 2, catch: true }).scale.set(rx, rz, 1);
-    const rail = add(new THREE.TorusGeometry(1, .07, 14, 120), toon(P.rail), 0, .03, z, { rx: -Math.PI / 2, cast: true, catch: true }); rail.scale.set(rx + .1, rz + .1, 1.9);
+    const top = add(new THREE.CircleGeometry(1, 96), toon('#ffffff', { map: felt }), 0, 0, 0, { rx: -Math.PI / 2, catch: true });
+    const rail = add(new THREE.TorusGeometry(1, .07, 14, 120), toon(P.rail), 0, .03, 0, { rx: -Math.PI / 2, cast: true, catch: true }), edge = add(new THREE.TorusGeometry(1, .012, 8, 120), brass, 0, .035, 0, { rx: -Math.PI / 2 }), side = add(new THREE.CylinderGeometry(1, .9, 1.4, 60, 1, true), toon(P.wood), 0, -.75, 0);
     rail.add(new THREE.Mesh(new THREE.TorusGeometry(1, .079, 10, 120), flat(P.ink, { side: THREE.BackSide })));
-    add(new THREE.TorusGeometry(1, .012, 8, 120), brass, 0, .035, z, { rx: -Math.PI / 2 }).scale.set(rx - .06, rz - .06, 2);
-    add(new THREE.CylinderGeometry(1, .9, 1.4, 60, 1, true), toon(P.wood), 0, -.75, z).scale.set(rx + .05, 1, rz + .05);
+    fitTable = () => { const { rx, rz, z } = TABLE; for (const m of [top, rail, edge, side]) m.position.z = z; top.scale.set(rx, rz, 1); rail.scale.set(rx + .1, rz + .1, 1.9); edge.scale.set(rx - .06, rz - .06, 2); side.scale.set(rx + .05, 1, rz + .05); };
   }
 
   // ---------- moving things ----------
@@ -154,7 +178,7 @@ export function openRoom(canvas) {
   function deal(seats, mine) {
     clear(); sweep(); let n = 0;
     for (let k = 0; k < 2; k++) for (const i of seats) {
-      const [x, z, turn] = SEATS[i].cards[k], g = card(i ? null : mine[k]); hands[i][k] = g; g.scale.setScalar(i ? .3 : .5); if (!i) order(g, 3 + k); g.rotation.z = turn + (i === 1 ? -4 : 4); g.visible = false;
+      const [x, z, turn] = SEATS[i].cards[k], g = card(i ? null : mine[k]); hands[i][k] = g; g.scale.setScalar(i ? .3 : MINE - .1); if (!i) order(g, 3 + k); g.rotation.z = turn + (i === 1 ? -4 : 4); g.visible = false;
       const wait = n++ * .07; after(wait, () => { g.visible = true; hear('deal'); });
       move(g, { p: [x, .012 + k * .006, z], r: [DOWN, 0, turn], ease: 'slide' }, .42, wait, .05, i ? null : () => {
         move(g, { p: [x, .03 + k * .02, z], bend: [0, -.42] }, .17, k ? 0 : .06, 0, () => move(g, { p: [x, LIFT + k * .02, z], r: [UP + .42, 0, turn], s: MINE, ease: 'soft' }, .26, 0, .16));
@@ -178,7 +202,7 @@ export function openRoom(canvas) {
   function fold(seat) { // flicked across the felt, spinning, into the middle
     if (!seat) holding = false;
     const spin = seat === 1 ? -5 : 5; if (seat) gesture(seat, 'fold'); hear('fold', seat ? .7 : 1);
-    hands[seat].forEach((g, k) => { move(g, { p: [-.05 + seat * .05, .02 + k * .01, -1.2], r: [DOWN, 0, g.rotation.z + spin + k * .7], s: .22, ease: 'slide' }, .5, (seat ? .12 : 0) + k * .05, seat ? .04 : .22, () => { g.visible = false; }); }); if (seat) sitters[seat].dim = 1;
+    hands[seat].forEach((g, k) => { move(g, { p: [-.05 + seat * .05, .02 + k * .01, HERE.fold], r: [DOWN, 0, g.rotation.z + spin + k * .7], s: .22, ease: 'slide' }, .5, (seat ? .12 : 0) + k * .05, seat ? .04 : .22, () => { g.visible = false; }); }); if (seat) sitters[seat].dim = 1;
   }
   // Your cards under your finger, before you let go. up: how far they've been pushed, 0 to 1. null puts them back.
   let holding = false;
@@ -187,7 +211,7 @@ export function openRoom(canvas) {
     hands[0].forEach((g, k) => { const [x, z, turn] = SEATS[0].cards[k]; if (up == null) return move(g, { p: [x, LIFT + k * .02, z], r: [UP + .42, 0, turn], s: MINE }, .22);
       moves = moves.filter(v => v.m !== g); g.position.set(x + across * .5, LIFT + k * .02 + up * .12, z - up * .6); g.rotation.set(UP + .42 - up * .3, 0, turn - across * .3); g.bend[0] = up * .18; }); shadows();
   }
-  function overMine(x, y) { if (low || !hands[0].length || !hands[0][0].visible) return false; const [ax, ay] = place(-.55, .15, 1.35), [bx, by] = place(.58, .15, 2.15); return x > ax && x < bx && y > ay && y < by; }
+  function overMine(x, y) { if (low || !hands[0].length || !hands[0][0].visible) return false; const [ax, ay] = place(-.55, .15, SEATS[0].cards[0][1] - .37), [bx, by] = place(.58, .15, SEATS[0].cards[0][1] + .43); return x > ax && x < bx && y > ay && y < by; }
   // One card at a time, for the side games. A null id lies face down until `reveal`. `n` is its place in the pile.
   function lay(id, x, z, size, n = 0, wait = 0) {
     const g = card(id); g.scale.setScalar(size); order(g, 3 + n); board.push(g); g.home = [x, .012 + n * .004, z]; g.visible = false; after(wait, () => { g.visible = true; hear('deal'); });
@@ -268,17 +292,18 @@ export function openRoom(canvas) {
   // The table is yours: chips pour down around you and stay in a heap.
   let poured = [];
   function pour(n = 70) {
-    if (calm) return; const heaps = Array.from({ length: 15 }, (_, i) => { const a = i * 2.4, r = .1 + .15 * Math.sqrt(i); return [Math.cos(a) * r * 1.35 + .05, 1.2 + Math.sin(a) * r * .8, 0]; });
+    if (calm) return; const heaps = Array.from({ length: 15 }, (_, i) => { const a = i * 2.4, r = .1 + .15 * Math.sqrt(i); return [Math.cos(a) * r * 1.35 + .05, HERE.pour + Math.sin(a) * r * .8, 0]; });
     for (let i = 0; i < n; i++) { const at = heaps[Math.floor(Math.random() ** 1.5 * heaps.length)], m = chip(i % 3), y = CHIP.h * (at[2]++ + .5), x = at[0] + (Math.random() - .5) * .05, z = at[1] + (Math.random() - .5) * .05, wait = .1 + i * .017; poured.push(m);
       m.position.set(x + (Math.random() - .5) * .5, 2.6 + Math.random(), z - .2); m.visible = false; after(wait, () => { m.visible = true; }); clink(m, i % 7, 0, i % 2 ? 0 : .8); move(m, { p: [x, y, z], r: [Math.PI * 2 * (i % 2 ? 1 : -1), i, 0], land: 'drop' }, .75, wait, 0, () => { m.rotation.x = 0; }); }
   }
   function unpour() { poured.forEach(lift); poured = []; }
   const button = add(new THREE.CylinderGeometry(.1, .1, .03, 28), [toon('#e8dcc8'), toon('#ffffff', { map: picture(128, 128, c => { c.fillStyle = P.ink; c.fillRect(0, 0, 128, 128); c.fillStyle = P.card; c.beginPath(); c.arc(64, 64, 57, 0, 7); c.fill(); c.fillStyle = P.black; c.font = '700 84px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(64, 68); c.rotate(-Math.PI / 2); c.fillText('D', 0, 0); }) }), toon('#e8dcc8')], 0, .016, 0, { cast: true });
   button.rotation.y = Math.PI / 2; button.visible = false;
-  const dealer = seat => { button.visible = seat >= 0; if (seat < 0) return; const [x, z] = SEATS[seat].button; move(button, { p: [x, .016, z] }, .4, 0, .1); };
+  let dealing = 0;
+  const dealer = seat => { button.visible = seat >= 0; if (seat < 0) return; dealing = seat; const [x, z] = SEATS[seat].button; move(button, { p: [x, .016, z] }, .4, 0, .1); };
 
   // ---------- the people ----------
-  const WIDE = 5.5, W = S * WIDE, H = S * 6.2, CY = S * 2.05, ARM = [0, 4.4, 5.6, 4.4], ARMTOP = 1.65, // the arms only need the bottom of the picture, and room below it to reach
+  const SHEET = 5.5, W = S * SHEET, H = S * 6.2, CY = S * 2.05, ARM = [0, 4.4, 5.6, 4.4], ARMTOP = 1.65, // the arms only need the bottom of the picture, and room below it to reach
     sitters = [null], v = new THREE.Vector3();
   function sheet(H, rows = 1) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
@@ -290,11 +315,20 @@ export function openRoom(canvas) {
     vec3 at = (modelMatrix * vec4(transformed, 1.)).xyz; if (at.y < .03) { vec3 f = cameraPosition + (at - cameraPosition) * (cameraPosition.y - .03) / (cameraPosition.y - at.y); vec4 q = projectionMatrix * viewMatrix * vec4(f, 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`); }; return m; };
   [2, 1, 3].forEach((seat, n) => { // back to front
     const s = SEATS[seat], body = sheet(H), arms = onFelt(sheet(ARM[seat] * S, 24)); body.renderOrder = -10 + n * 3; arms.renderOrder = body.renderOrder + 1;
-    const under = seat === 2 ? [] : [-1, 1].map(d => { const m = add(new THREE.CircleGeometry(.5, 40), flat(P.under), s.x + .56 * d, .008, s.z + .16, { rx: -Math.PI / 2 }); m.scale.set(1.15, .34, 1); m.renderOrder = body.renderOrder - 1; return m; });
-    body.scale.set(WIDE * s.half, 6.2 * s.half, 1); body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z);
+    const under = seat === 2 ? [] : [-1, 1].map(d => { const m = add(new THREE.CircleGeometry(.5, 40), flat(P.under), 0, .008, 0, { rx: -Math.PI / 2 }); m.scale.set(1.15, .34, 1); m.renderOrder = body.renderOrder - 1; return m; });
     sitters[seat] = { seat: s, body, arms, under, flush: 0, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, act: null, fidget: 6 + n * 5 };
     for (const m of [body, arms, ...under]) m.visible = false;
   });
+  // The window has a new shape: move the table and everybody at it. Waits until nothing is sliding.
+  let shaped = -1, shape = 0;
+  function reshape() {
+    shaped = shape; for (const k in WIDE) blend(PLACES[k], UPRIGHT[k], WIDE[k], shape); fitTable(); eye.set(...VIEW.at); eyes.wide = shape; for (const m of far) m.visible = shape > 0;
+    for (const p of sitters) if (p) { const s = p.seat; p.body.scale.set(SHEET * s.half, 6.2 * s.half, 1); p.body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z); p.under.forEach((m, i) => m.position.set(s.x + (i ? .56 : -.56), .008, s.z + .16)); }
+    piles.forEach((list, pile) => list.forEach((m, i) => { const at = spot(pile, i); m.position.set(at.x, at.y, at.z); }));
+    hands.forEach((hand, i) => hand.forEach((g, k) => { const s = SEATS[i], up = i ? sitters[i].shown : low; if (up) { g.position.x = s.show[0] + (k ? 1 : -1) * (i ? .185 : .24); g.position.z = s.show[1]; } else { [g.position.x, g.position.z] = s.cards[k]; if (!i) g.scale.setScalar(MINE); } }));
+    board.forEach((g, i) => { if (!g.home) { g.position.x = (i - 2) * BOARD.gap; g.position.z = BOARD.z; g.scale.setScalar(BOARD.size); } });
+    if (button.visible) [button.position.x, button.position.z] = SEATS[dealing].button; shadows();
+  }
   function seat(i, who) { // who: a name from players.js, or null for an empty chair
     const p = sitters[i]; p.who = who && VOICES[who].drawn; p.look = ''; p.until = 0; p.flush = 0; p.dim = 0; p.drawn = -1; p.act = null; p.left = 0; p.body.position.z = p.seat.z; p.body.material.opacity = p.arms.material.opacity = 1; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
     drawArms(p);
@@ -358,7 +392,7 @@ export function openRoom(canvas) {
     p.shade += (p.dim - p.shade) * (1 - Math.exp(-dt * 6)); const k = (1 - p.shade * .55) * (.3 + .7 * p.bright); p.body.material.color.setScalar(k); p.arms.material.color.setScalar(k);
     // The arms sheet slides along the line of sight, so it still lines up with the body.
     const at = p.body.position, near = 1 - .62 / eye.distanceTo(at); v.copy(at); v.y -= (ARMTOP + ARM[i] / 2 - 1.05) * p.seat.half; v.sub(camera.position).multiplyScalar(near).add(camera.position); v.x -= (p.pose.yaw * .1) * p.seat.half * near;
-    p.arms.position.copy(v); p.arms.scale.set(WIDE * p.seat.half * near, ARM[i] * p.seat.half * near, 1);
+    p.arms.position.copy(v); p.arms.scale.set(SHEET * p.seat.half * near, ARM[i] * p.seat.half * near, 1);
   }
 
   // Whoever is showing something is redrawn often, the others less. Only the person who has waited longest is redrawn
@@ -378,19 +412,23 @@ export function openRoom(canvas) {
   function size() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; wide = w; high = h;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); renderer.setSize(w, h, false);
+    shape = Math.max(0, Math.min(1, (w / (h - inset) - .85) / .8)); if (shaped < 0 || shape !== shaped && !moves.length && !runs.length && !later.length) reshape();
     aim(1);
   }
+  let inset = 0;                                                          // how much of the bottom of the picture lies under the buttons
   let slide = 0, aiming = false;                                          // how far down the picture we're looking: up at the lamp between nights, lower once the cards are shown
   function aim(k) {
-    const t = Math.max(VIEW.tall, VIEW.wide * high / wide), to = lobby ? -.16 : (VIEW.middle + (low ? .03 : 0)) * Math.min(1, VIEW.tall / t); aiming = k < 1 && Math.abs(to - slide) >= .0005; if (!aiming && k < 1) return; slide += (to - slide) * k;
-    camera.aspect = wide / high; camera.fov = Math.atan(t) * 360 / Math.PI; camera.setViewOffset(wide, high, 0, high * slide, wide, high); // updates the camera too
+    const clear = high - inset, t = Math.max(VIEW.tall, VIEW.wide * clear / wide), to = lobby ? -.16 : (VIEW.middle + (low ? .03 : 0)) * Math.min(1, VIEW.tall / t); aiming = k < 1 && Math.abs(to - slide) >= .0005; if (!aiming && k < 1) return; slide += (to - slide) * k;
+    camera.aspect = wide / high; camera.fov = Math.atan(t * high / clear) * 360 / Math.PI; camera.setViewOffset(wide, high, 0, clear * slide + inset / 2, wide, high); // updates the camera too
   }
   
-  new ResizeObserver(size).observe(canvas); size();
+  new ResizeObserver(size).observe(canvas);
   const place = (x, y, z) => { v.set(x, y, z).project(camera); return [(v.x + 1) / 2 * wide, (1 - v.y) / 2 * high]; };
   // Where on the screen to put someone's name: across their chest.
   const chest = i => { const p = sitters[i]; return place(p.seat.x, p.body.position.y - (i === 2 ? 1.12 : p.shown ? 1.36 : 1.72) * p.seat.half, p.seat.z + (i === 2 ? 0 : .05)); };
+  const crown = i => { const p = sitters[i]; return place(p.seat.x, p.body.position.y + 1.9 * p.seat.half, p.seat.z); }; // the top of their head
   const shadows = () => { renderer.shadowMap.needsUpdate = true; };
+  size();
 
   // The lamp gets a knock and swings, taking every shadow with it. The table can jump, a little.
   let knocked = -9, hard = 0, jolt = 0;
@@ -413,6 +451,7 @@ export function openRoom(canvas) {
       moves = moves.filter(a => !done.includes(a)); done.forEach(a => a.then?.()); shadows();
     }
     if (runs.length) { const on = runs.filter(a => clock >= a.start), done = on.filter(a => { const t = Math.min(1, (clock - a.start) / a.time); a.fn(t); return t === 1; }); runs = runs.filter(a => !done.includes(a)); done.forEach(a => a.then?.()); if (on.length) shadows(); }
+    if (shape !== shaped && !moves.length && !runs.length && !later.length) { reshape(); aim(1); }
     lamp.intensity += (P.lamp[1] * lampTo * brightTo - lamp.intensity) * (1 - Math.exp(-dt * 3));
     push += (pushTo - push) * (1 - Math.exp(-dt * 3)); lean += (leanTo - lean) * (1 - Math.exp(-dt * 6)); aim(1 - Math.exp(-dt * 7));
     camera.position.set(eye.x + lean * .5 + (calm ? 0 : Math.sin(real * .3) * .03), eye.y - push * .15, eye.z - push * .35); sway(dt); camera.lookAt(...VIEW.look); camera.updateMatrixWorld();
@@ -439,9 +478,9 @@ export function openRoom(canvas) {
   return {
     dress, tricks,
     knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
-    turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, step, draw, scenery, mood, watch: eyes.set,
+    turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, crown, words: name => place(...WORDS[name]), step, draw, scenery, mood, watch: eyes.set,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
-    set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
+    set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set inset(px) { inset = px; size(); }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
     get moving() { return moves.length > 0 || runs.length > 0 || later.length > 0; },
     // Is anything sliding, or are you leaning or looking up? Then every picture counts.
     get busy() { return moves.length > 0 || swinging() || jolt > 0 || runs.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming || sitters.some(p => p?.left) || eyes.moving || Math.abs(brightTo - bright) > .01 || Math.abs(sunTo - sun) > .01; },

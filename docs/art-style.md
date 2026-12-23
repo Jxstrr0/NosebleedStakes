@@ -68,6 +68,13 @@ true poker table", and a look can be read "from a bit of a distance too". So:
 - Everybody's cards and chips lie in front of them. Your own cards and the board are drawn bigger to make up for the distance.
 - Heads are about four fifths of their old size. All eight looks were checked in all three seats. If one ever gets hard to see, make the movement bigger for everyone; don't move the camera back in.
 
+**Two shapes, one table** (Kelbo, 23 December 2026: "can we expand the 3D table and play area?"). The picture fills the whole
+screen and the buttons lie over the front of it, so more buttons never shrink the table. The numbers at the top of `room.js`
+are for an upright phone; `WIDE` lists what changes in a wide window: a wider oval, people further apart, the camera closer.
+`shape` (0 upright, 1 wide) mixes the two by the window's shape, and `reshape()` moves everything when the window changes,
+once nothing is sliding. So never write a seat or table position as a fixed number: read it from `SEATS`, `BOARD`, `POT`,
+`HERE` or `WORDS`. In a wide window the buttons sit in the bottom right corner, with what's happening above them.
+
 - Each person is two flat sheets: the body behind, arms in front. The arms sheet slides along the line of sight, so the two line up. If the camera moves, place it again.
 - Draw back to front: Dominic, then Renata, then Terry.
 
