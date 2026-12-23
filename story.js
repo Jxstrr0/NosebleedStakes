@@ -43,6 +43,30 @@ export const ENDINGS = {
     after: 'The top floor is yours. People are polite about it.' },
 };
 
+// Who comes up to see it, from what you did between nights (rounds.js): your best friend in the building, and whoever you did wrong.
+export const FRIENDS = {
+  terry: 'Terry’s already on the stairs, telling people he taught you.',
+  dominic: 'Dominic sends up a bottle. There’s a boat on the label.',
+  renata: 'Renata shuts her notebook on your page, and leaves her pencil in it.',
+  marcel: 'Marcel sends up an omelette. It isn’t on the menu.',
+  dot: 'Dot’s brought your coat up herself, all those stairs.',
+  odette: 'Odette bet on you. She bet everything. She always does.',
+  penny: 'Mr. Penny sends up two dollars, and a receipt.',
+  lorne: 'Lorne shakes your hand. “Well,” he says, and he means it.',
+  tanner: 'Down in the lot, Tanner’s leaning on his horn for you.',
+};
+export const FOES = {
+  terry: 'Terry’s on the back step. He doesn’t look up at the light.',
+  dominic: 'Dominic’s chair is empty. Nobody’s heard from him since Friday.',
+  renata: 'Renata tears out your page. She doesn’t need it any more.',
+  marcel: 'The kitchen’s dark. Marcel’s hung up his apron.',
+  dot: 'Your coat’s on the floor of the coat check. Dot’s gone home.',
+  odette: 'Odette raises a glass at the window, and not to you.',
+  penny: 'Mr. Penny has the exact amount you took. He’s written it on the wall.',
+  lorne: 'Lorne’s truck pulls out of the lot. It started first try.',
+  tanner: 'Nobody calls you bud on the way up.',
+};
+
 // The next time Ambrose sits down after an ending where he left. He can't stay away.
 export const BACK = {
   clean: 'Ambrose is in his old seat. “I gave you the keys,” he says. “I never said I’d stay away.”',
