@@ -1,7 +1,7 @@
 # The look: Under the lamp
 
 Kelbo picked this on 22 December 2026 from seven close variations (style E). It settles the look test.
-The faces are the ones we had, not the exaggerated ones from style G.
+The faces are the ones we had, not the exaggerated ones from style G. The game's faces have since been cleaned up (see People), so they no longer match the picture.
 
 **Match this picture:** `art-styles/shots/lamp.jpg`. To see it drawn live, run `python3 -m http.server` and open
 `art-styles/scene.html?style=lamp`. If this page and the code disagree, the code made the picture.
@@ -46,15 +46,15 @@ part's own shadow colour, at the same thickness as before. No swelling, no dots,
 
 ## People
 
-`People.person` and `People.arms` in `art-styles/people.js`, with `light: 'top'`:
+`People.person` and `People.arms` in `people.js` (`art-styles/people.js` keeps the first version), with `light: 'top'`:
 
-- **Three flat tones,** never a smooth fade: lit, a middle step, then shadow. Shadow is the colour times `#5c4a5e`, pushed a little toward `#120d18`.
-- **Face:** hair throws a deeper shadow on the forehead. Brows shade the eyes with the middle tone only, so eyes stay readable. Shadow runs down the outside of the cheeks and under the jaw, with a small one under the nose. Both sides match. The old half-dark face is gone.
+- **Three flat tones** on clothes and hair, never a smooth fade: lit, a middle step, then shadow. Shadow is the colour times `#5c4a5e`, pushed a little toward `#120d18`.
+- **Clean faces** (Kelbo, 23 December 2026: the "almost makeup look" was "kinda off putting"; picked from three). Skin has its own warm shadow, `#8a5a4c`, never purple. The hair still shades the forehead, the brow only just shades the eyes, and there's a narrow edge at the temples and under the jaw. Lash lines are thin and brown, lips are close to the skin, and nobody has blush except Terry across the nose. Both sides match. The numbers are `face` in `LAMP` (`paint.js`). A new person follows this too: no dark eye sockets, no lash flicks, no shaded cheeks.
 - **Hair and shoulders:** bright on top, dark below, with a thin warm edge (`#ffdf9a`) along the top.
 - **Neck:** always in shadow. The chin's shadow falls on the collar.
 - **Chest and arms:** lit across the shoulders, dark across the lower chest, lit again on the tops of the forearms and hands.
 
-A look has to survive this light. If an expression is hard to see on a phone, lighten the brow shadow before changing the face.
+A look has to survive this light. If an expression is hard to see on a phone, make the movement bigger for everyone; don't darken the eyes.
 
 ## Seats that fit an upright phone
 

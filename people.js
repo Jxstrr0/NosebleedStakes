@@ -1,6 +1,7 @@
 // People, drawn live. Every face is a set of points in 3D (x right, y down, z toward you,
 // 1 = half a head wide), so a head can turn and act, then filled flat with one hard shadow, like a grown-up cartoon.
-// `light.style` sets the ink, the shadows and where the light comes from. The game uses LAMP in paint.js.
+// `light.style` sets the ink, the shadows and where the light comes from, and `light.style.face` how much shading
+// a face gets. The game always passes LAMP from paint.js.
 (function (root) {
 'use strict';
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -144,7 +145,8 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
   const st = L.style || STYLE, topLit = st.light === 'top'; P.st = st; if (st.cast && st.cast[who]) Object.assign(k, st.cast[who]);
   const g = new Pen(ctx, cx, cy, s, P), c = ctx; if (k.warp) g.warp = k.warp; if (k.tension) g.k6 = k.tension;
   c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
-  const skin = mix(mul(k.skin, L.key), k.skin, .55), sh = mix(mul(k.skin, L.shade), L.dark, st.deep || 0), ink = mix(sh, L.dark, st.inkMix ?? .72), W = .024 * st.ink;
+  const F = st.face, skin = mix(mul(k.skin, L.key), k.skin, .55), sh = mix(mul(k.skin, F.shade), L.dark, F.deep), ink = mix(sh, L.dark, st.inkMix ?? .72), W = .024 * st.ink;
+  const soft = v => mix(skin, sh, v); k.lip = mix(k.lip, soft(.45), F.lip);
   const hair = k.hair, hairSh = mix(mul(k.hair, L.shade), L.dark, .35), hairInk = mix(hairSh, st.hairInk || '#0b0916', .55);
   if (st.dots) { st.dots.set(sh, st.dot(ctx, skin, sh)); if (hair !== '#1d1a22' && hair !== '#2b2540') st.dots.set(hairSh, st.dot(ctx, hair, hairSh)); }
   const len = k.len;
@@ -160,7 +162,7 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
   // ears
   for (const d of [-1, 1]) {
     const ear = [[.84, -.14, -.08], [1.02, -.24, -.14], [1.08, -.02, -.14], [.98, .3, -.1], [.86, .36, -.05]].map(([x, y, z]) => [x * d, y, z]);
-    if (who !== 'careful') { g.both(ear, d > 0 ? sh : skin, ink, W); g.line([[.92 * d, -.08, -.08], [.99 * d, -.04, -.1], [.93 * d, .18, -.08]], ink, W * .7); }
+    if (who !== 'careful') { g.both(ear, soft(.35), ink, W); g.line([[.92 * d, -.08, -.08], [.99 * d, -.04, -.1], [.93 * d, .18, -.08]], ink, W * .7); }
     if (k.earrings) { g.fill([[1.0, .44, .06], [1.05, .56, .06], [1.0, .68, .06], [.95, .56, .06]].map(([x, y, z]) => [x * d * .93, y + .1, z]), d > 0 ? '#c98a2e' : '#ffd76a'); }
   }
 
@@ -168,20 +170,20 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
   // the head: one flat colour, one hard shadow
   g.fill(face, skin);
   g.clip(face, () => {
-    const f = P.flush + (who === 'drunk' ? .55 : .12);
-    c.globalAlpha = clamp(f, 0, .8) * .6; for (const d of [-1, 1]) g.fill([[.72 * d, .2, .2], [.5 * d, .12, .36], [.3 * d, .28, .45], [.44 * d, .5, .4], [.7 * d, .44, .25]], k.blush);
-    if (who === 'drunk') g.fill([[-.72, .16, .2], [-.4, .14, .4], [0, .1, .7], [.4, .14, .4], [.72, .16, .2], [.6, .36, .3], [.2, .33, .55], [0, .4, .7], [-.2, .33, .55], [-.6, .36, .3]], k.blush), g.fill([[-.16, .24, .6], [0, .16, .75], [.16, .24, .6], [.14, .42, .6], [-.14, .42, .6]], k.blush);
+    const f = P.flush + (who === 'drunk' ? .22 : 0);
+    c.globalAlpha = clamp(f, 0, .8) * .6; if (P.flush > 0) for (const d of [-1, 1]) g.fill([[.72 * d, .2, .2], [.5 * d, .12, .36], [.3 * d, .28, .45], [.44 * d, .5, .4], [.7 * d, .44, .25]], k.blush);
+    if (who === 'drunk') g.fill([[-.72, .16, .2], [-.4, .14, .4], [0, .1, .7], [.4, .14, .4], [.72, .16, .2], [.6, .36, .3], [.2, .33, .55], [0, .4, .7], [-.2, .33, .55], [-.6, .36, .3]], k.blush);
     c.globalAlpha = 1;
     // the side away from the lamp
-    if (topLit) underLamp(g, len, skin, sh); else g.shade([[.3, -1.4, .3], [.42, -.95, .35], [.36, -.6, .42], [.5, -.42, .38], [.66, -.18, .28], [.62, .08, .3], [.5, .28, .38], [.4, .56, .4], [.46, .82, .32], [.26, 1.02, .32], [.12, len + .1, .28], [1.4, len + .1, 0], [1.4, -1.4, 0]], skin, sh);
+    if (topLit) underLamp(g, len, soft(F.edge)); else g.shade([[.3, -1.4, .3], [.42, -.95, .35], [.36, -.6, .42], [.5, -.42, .38], [.66, -.18, .28], [.62, .08, .3], [.5, .28, .38], [.4, .56, .4], [.46, .82, .32], [.26, 1.02, .32], [.12, len + .1, .28], [1.4, len + .1, 0], [1.4, -1.4, 0]], skin, sh);
     // shadow the hair throws on the forehead
     c.save(); c.translate(-.02 * s, (topLit ? .17 : .1) * s); g.fill(k.hairFront, sh); c.restore();
     if (k.hat || k.capHat || k.brim) g.fill([[-1, -.9, .3], [1, -.9, .3], [1, -.42, .3], [.5, -.36, .5], [0, -.33, .5], [-.5, -.4, .5], [-1, -.5, .3]], sh);
     // eye sockets
-    for (const d of [-1, 1]) g.fill([[.13 * d, -.3, .48], [.36 * d, -.34, .45], [.62 * d, -.26, .36], [.6 * d, -.12, .34], [.36 * d, -.2, .42], [.17 * d, -.02, .46]], sh);
-    if (k.gaunt) for (const d of [-1, 1]) g.fill([[.88 * d, .18, .05], [.7 * d, .3, .25], [.46 * d, .5, .38], [.4 * d, .74, .4], [.52 * d, .7, .3], [.9 * d, .8, .1]], sh);
+    for (const d of [-1, 1]) g.fill([[.13 * d, -.3, .48], [.36 * d, -.34, .45], [.62 * d, -.26, .36], [.6 * d, -.12, .34], [.36 * d, -.2, .42], [.17 * d, -.02, .46]], soft(F.socket));
+    if (k.gaunt) for (const d of [-1, 1]) g.fill([[.88 * d, .18, .05], [.7 * d, .3, .25], [.46 * d, .5, .38], [.4 * d, .74, .4], [.52 * d, .7, .3], [.9 * d, .8, .1]], soft(.4));
     if (k.beard) beard(g, k, len, hair, hairSh);
-    if (k.goatee) { g.fill([[-.27, .82, .5], [0, .9, .54], [.27, .82, .5], [.24, 1.1, .45], [0, len + .02, .36], [-.24, 1.1, .45]], '#cfd4de'); g.fill([[.05, .9, .54], [.27, .82, .5], [.24, 1.1, .45], [0, len + .02, .36]], mul('#cfd4de', L.shade)); }
+    if (k.goatee) g.fill([[-.27, .82, .5], [0, .9, .54], [.27, .82, .5], [.24, 1.1, .45], [0, len + .02, .36], [-.24, 1.1, .45]], '#cfd4de');
   });
   g.line(face, ink, W * 1.15, true);
 
@@ -257,20 +259,20 @@ function mouth(g, k, P, o) {
   } else {
     g.brush([l, [-w * .5, lerp(l[1], top[1], .75), .51], top, [w * .5, lerp(r[1], top[1], .75), .51], r], o.ink, .042, .35, .35);
     if (P.press > .4) { g.brush([[-w - .05, y - .03, .44], [-w - .07, y + .03, .44], [-w - .04, y + .08, .44]], o.ink, .024); g.brush([[w + .05, y - .03, .44], [w + .07, y + .03, .44], [w + .04, y + .08, .44]], o.ink, .024); }
-    if (k.lashes) { // painted lips
+    if (k.lashes) { // lips in a colour close to the skin
       g.fill([l, l, [-.12, top[1] - .075, .53], [0, top[1] - .05, .55], [.12, top[1] - .075, .53], r, r, [w * .5, top[1] + .01, .52], [0, top[1] + .01, .54], [-w * .5, top[1] + .01, .52]], k.lip);
       g.fill([l, l, top, r, r, [w * .5, y + .1 + cs * .03, .52], [0, y + .13 + cs * .04, .54], [-w * .5, y + .1 + cs * .03, .52]], mix(k.lip, '#ffffff', .1));
       g.brush([l, top, r], mix(k.lip, '#1a0a14', .65), .03, .3, .3);
     }
   }
   if (!k.lashes) g.brush([[-.12, bot[1] + .11, .52], [0, bot[1] + .135, .52], [.13, bot[1] + .11, .52]], o.sh, .05, .1, .1);
-  if (k.bigMoustache) for (const d of [-1, 1]) { const f = [[0, .5, .62], [.18 * d, .5, .58], [.42 * d, .58 - up, .48], [.6 * d, .8 - up, .38], [.6 * d, .8 - up, .38], [.4 * d, .8 - up * .8, .48], [.16 * d, .7, .56], [0, .64, .62]]; g.both(f, d > 0 ? o.hairSh || '#5e2a20' : k.hair, o.ink, .02); }
-  if (k.moustache) for (const d of [-1, 1]) g.fill([[0, .53, .6], [.14 * d, .54, .57], [.33 * d, .64 - up, .48], [.46 * d, .57 - up - .05, .42], [.46 * d, .57 - up - .05, .42], [.32 * d, .72 - up * .7, .48], [.12 * d, .66, .56], [0, .62, .6]], d > 0 ? '#251d24' : '#4b3b3f');
-  if (k.goatee) for (const d of [-1, 1]) g.fill([[0, .53, .6], [.16 * d, .55, .56], [.32 * d, .7 - up, .48], [.33 * d, .85 - up, .46], [.26 * d, .78 - up * .7, .5], [.12 * d, .65, .57], [0, .62, .6]], d > 0 ? '#9d9bb8' : '#e6e9ef');
+  if (k.bigMoustache) for (const d of [-1, 1]) { const f = [[0, .5, .62], [.18 * d, .5, .58], [.42 * d, .58 - up, .48], [.6 * d, .8 - up, .38], [.6 * d, .8 - up, .38], [.4 * d, .8 - up * .8, .48], [.16 * d, .7, .56], [0, .64, .62]]; g.both(f, k.hair, o.ink, .02); }
+  if (k.moustache) for (const d of [-1, 1]) g.fill([[0, .53, .6], [.14 * d, .54, .57], [.33 * d, .64 - up, .48], [.46 * d, .57 - up - .05, .42], [.46 * d, .57 - up - .05, .42], [.32 * d, .72 - up * .7, .48], [.12 * d, .66, .56], [0, .62, .6]], '#4b3b3f');
+  if (k.goatee) for (const d of [-1, 1]) g.fill([[0, .53, .6], [.16 * d, .55, .56], [.32 * d, .7 - up, .48], [.33 * d, .85 - up, .46], [.26 * d, .78 - up * .7, .5], [.12 * d, .65, .57], [0, .62, .6]], '#e6e9ef');
 }
 
 function eyes(g, k, P, o) {
-  const c = g.c, w = k.eyeW * 1.14, z = .42, ey = -.1;
+  const c = g.c, F = P.st.face, w = k.eyeW * 1.08, z = .42, ey = -.1;
   for (const d of [-1, 1]) {
     const x = .37 * d;
     const lid = clamp(k.lidRest + P.lid + Math.max(0, P.ey) * .2 - P.wide * .5, -.25, 1), low = clamp(P.squint + P.smile * .25, 0, 1);
@@ -282,33 +284,33 @@ function eyes(g, k, P, o) {
     const shut = uy >= ly - .012;
     if (!shut) {
       const shape = [inn, inn, ...top, out, out, ...bot];
-      g.fill(shape, d > 0 ? '#c9c3d6' : '#f6f0e6');
+      g.fill(shape, '#e9dfd0');
       g.clip(shape, () => {
-        const ix = x + P.ex * w * .58, iy = ey - .005 + P.ey * .075, r = .12 * (1 - P.wide * .12);
+        const ix = x + P.ex * w * .58, iy = ey - .005 + P.ey * .075, r = .114 * (1 - P.wide * .12);
         const ring = (R, col, dx = 0, dy = 0) => { const n = []; for (let i = 0; i < 8; i++) n.push([ix + dx + Math.cos(i / 8 * 6.283) * R, iy + dy + Math.sin(i / 8 * 6.283) * R, z + .05]); g.fill(n, col); };
-        ring(r, mix(k.eye, '#0a0814', .55)); ring(r * .82, k.eye); ring(r * .5, '#0c0912'); 
-        g.fill([[x - w - .05, ey - .3, z], [x + w + .05, ey - .3, z], [x + w + .02, a(uy + .045), z], [x, upMid + .04, z], [x - w - .02, a(uy + .045), z]], 'rgba(30,14,48,.42)');
-        ring(r * .24, '#ffffff', -r * .38, -r * .36);
+        ring(r, mix(k.eye, '#0a0814', .55)); ring(r * .82, mix(k.eye, '#2a1c16', .3)); ring(r * .5, '#0c0912');
+        g.fill([[x - w - .05, ey - .3, z], [x + w + .05, ey - .3, z], [x + w + .02, a(uy + .045), z], [x, upMid + .04, z], [x - w - .02, a(uy + .045), z]], 'rgba(50,24,14,.3)');
+        ring(r * .17, '#ffffff', -r * .38, -r * .36);
       });
     }
     // lids and lashes
     const lash = [inn, ...top, [out[0] + .035 * d, out[1] - (shut ? -.02 : .022), out[2]]];
-    if (lid > .22 || shut) { const cr = [[x - w * d * .9, ey - .09, z + .05], [x, ey - h * 1.12, z + .02], [x + w * d * .95, ey - .09, z - .05]]; g.fill([inn, inn, cr[0], cr[1], cr[2], out, out, ...top.slice().reverse()], d > 0 ? o.sh : mix(o.skin, o.sh, .55)); g.brush(cr, o.ink, .022); }
+    if (lid > .22 || shut) { const cr = [[x - w * d * .9, ey - .09, z + .05], [x, ey - h * 1.12, z + .02], [x + w * d * .95, ey - .09, z - .05]]; g.fill([inn, inn, cr[0], cr[1], cr[2], out, out, ...top.slice().reverse()], mix(o.skin, o.sh, .3)); g.brush(cr, mix(o.ink, o.sh, .5), .022); }
     else g.brush([[x - w * d * .7, a(uy) - .055, z + .05], [x + w * d * .1, upMid - .062, z + .02], [x + w * d * .9, a(uy) - .03, z - .05]], mix(o.ink, o.sh, .3), .018);
-    g.brush(lash, mix(o.ink, '#07050d', .6), k.lashes ? .068 : .052, .3, k.lashes ? .8 : .4);
-    if (k.lashes) g.brush([[out[0] - .02 * d, out[1] - .01, z - .05], [out[0] + .05 * d, out[1] - .05, z - .08], [out[0] + .1 * d, out[1] - .1, z - .1]], mix(o.ink, '#07050d', .6), .035, .9, .1);
-    g.brush([[x + w * d * .85, ly - .03, z - .04], [x + w * d * .2, ly + .006, z + .01], [x - w * d * .4, ly + .002, z + .03]], o.ink, .02 + low * .012);
+    g.brush(lash, o.ink, shut ? .05 : F.lash, .5, .3); // thin, or it looks like eyeliner
+    g.brush([[x + w * d * .85, ly - .03, z - .04], [x + w * d * .2, ly + .006, z + .01], [x - w * d * .4, ly + .002, z + .03]], mix(o.ink, o.sh, .55), .02 + low * .012);
     if (low > .3 || k.old || k.gaunt || o.who === 'drunk') g.brush([[x + w * d * .5, ly + .075, z - .02], [x - w * d * .1, ly + .09, z + .02], [x - w * d * .7, ly + .06, z + .05]], mix(o.ink, o.sh, .45), .02);
     // brow
     const by = -.36 - P.brow * .1 + Math.max(0, lid - .3) * .03, bi = -P.browIn * .1, bo = P.browOut * .1;
     const one = d < 0 ? P.smirk * .07 : 0;
-    g.brush([[.15 * d, by - bi + .012, .52], [.3 * d, by - .035 - bi * .4 - bo * .3 - one, .5], [.48 * d, by - .055 - bo - one, .42], [.66 * d, by + .012 - bo * .6 - one, .3]], k.hair === '#dfe3ea' ? (d > 0 ? '#a9a8c4' : '#eef0f5') : d > 0 ? o.hairSh : mix(k.hair, o.ink, .35), k.browW, .75, .12);
+    g.brush([[.15 * d, by - bi + .012, .52], [.3 * d, by - .035 - bi * .4 - bo * .3 - one, .5], [.48 * d, by - .055 - bo - one, .42], [.66 * d, by + .012 - bo * .6 - one, .3]], k.hair === '#dfe3ea' ? '#eef0f5' : mix(k.hair, o.ink, .35), k.browW, .75, .12);
   }
   if (k.glasses) {
+    k.glasses = mix(k.glasses, '#3a2014', .4); // dark enough to show on bare skin
     for (const d of [-1, 1]) {
       const f = [[.13, -.22, .56], [.37, -.27, .52], [.63, -.21, .42], [.62, .02, .42], [.4, .12, .5], [.17, .05, .55]].map(([x, y, q]) => [x * d, y + .015, q]);
       c.globalAlpha = .1; g.fill(f, '#bff'); c.globalAlpha = .28; g.fill([[.2 * d, -.2, .55], [.3 * d, -.23, .55], [.22 * d, .06, .55], [.17 * d, .02, .55]], '#fff'); c.globalAlpha = 1;
-      g.line(f, d > 0 ? mul(k.glasses, '#b98f8f') : k.glasses, .03, true); g.line([[.63 * d, -.14, .42], [.86 * d, -.12, .05]], k.glasses, .026);
+      g.line(f, k.glasses, .03, true); g.line([[.63 * d, -.14, .42], [.86 * d, -.12, .05]], k.glasses, .026);
     }
     g.line([[-.13, -.14, .56], [0, -.18, .6], [.13, -.14, .56]], k.glasses, .03);
   }
@@ -413,14 +415,10 @@ function capFront(g, L, W) {
 const shoulders = (who, k) => k.sw || { bigshot: 2.25, cop: 2.2, careful: 1.62, collector: 1.7 }[who] || 1.9;
 function clothSh(col, L, st, ctx) { const sh = mix(mul(col, L.shade), L.dark, st.deep || .12); if (st.dots && !st.dots.has(sh)) st.dots.set(sh, st.dot(ctx, col, sh)); return sh; }
 // a face lit from straight above: dark sockets, cheeks and jaw
-function underLamp(g, len, skin, sh) {
-  const mid = mix(skin, sh, .5);
-  for (const d of [-1, 1]) {
-    const side = [[1.2, -.6, 0], [.87, -.3, .1], [.83, .1, .15], [.76, .36, .22], [.66, .6, .3], [.52, .84, .34], [.34, 1.06, .36], [0, 1.2, .4], [0, len + .2, .2], [1.2, len + .2, 0]].map(([x, y, z]) => [x * d, y, z]);
-    g.shade(side, skin, sh, -.1 * d, -.05);
-    g.fill([[.06, -.3, .5], [.36, -.4, .45], [.74, -.3, .3], [.7, -.1, .3], [.5, -.02, .4], [.26, -.02, .46], [.1, -.1, .5]].map(([x, y, z]) => [x * d, y, z]), mid);
-  }
-
+// A face lit from straight above: a narrow edge at the temples, and the real shadow under the jaw. No darker than
+// that: strong shading on cheeks and around eyes looked like makeup.
+function underLamp(g, len, col) {
+  for (const d of [-1, 1]) g.fill([[1.2, -.7, 0], [.9, -.4, .05], [.86, 0, .1], [.83, .3, .12], [.74, .62, .2], [.58, .92, .28], [.3, 1.12, .34], [0, 1.22, .4], [0, len + .2, .2], [1.2, len + .2, 0]].map(([x, y, z]) => [x * d, y, z]), col);
 }
 // ---------- arms and hands, on the table in front ----------
 // Drawn in the same measurements as the body, so the two sheets line up.
@@ -431,7 +429,7 @@ function arms(ctx, who, cx, cy, s, pose, light) {
   const L = Object.assign({}, NIGHT, light), st = L.style || STYLE, k = { ...CAST[who], ...(st.cast && st.cast[who]) }, P = { ...REST, ...pose }, topLit = st.light === 'top';
   const g = new Pen(ctx, cx - P.yaw * .1 * s, cy, s, { yaw: P.yaw * .25, st }), W = .024 * st.ink, sw = shoulders(who, k), big = k.hand || 1, c = ctx;
   if (k.tension) g.k6 = k.tension;
-  const [col, cuff] = k.sleeve || SLEEVE[who], sleeveSh = clothSh(col, L, st, ctx), skin = mix(mul(k.skin, L.key), k.skin, .55), skSh = mix(mul(k.skin, L.shade), L.dark, st.deep || 0), ink = mix(skSh, L.dark, st.inkMix ?? .72), clothInk = mix(sleeveSh, L.dark, st.inkMix ?? .75);
+  const [col, cuff] = k.sleeve || SLEEVE[who], sleeveSh = clothSh(col, L, st, ctx), skin = mix(mul(k.skin, L.key), k.skin, .55), F = st.face, skSh = mix(mul(k.skin, F.shade), L.dark, F.deep), ink = mix(skSh, L.dark, st.inkMix ?? .72), clothInk = mix(sleeveSh, L.dark, st.inkMix ?? .75);
   c.save(); c.lineJoin = c.lineCap = 'round';
   for (const d of [-1, 1]) {
     const [hx, hy] = P.hands?.[d < 0 ? 0 : 1] || [0, 0], lift = i => (P.drum?.[d < 0 ? 0 : 1] || 0) && Math.max(0, Math.sin(P.drum[d < 0 ? 0 : 1] + i * .9)) * .09;

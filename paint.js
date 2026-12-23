@@ -11,4 +11,5 @@ export const PAINT = {
   fill: ['#4a4a72', '#241820', .8], lamp: ['#ffcb80', 118], right: ['#4a7ab0', 7], left: ['#c05a3a', 6],
 };
 // The same lamp, for the drawn people.
-export const LAMP = { key: '#ffd08a', rim: '#ffdf9a', rim2: '#ffdf9a', shade: '#5c4a5e', dark: '#120d18', style: { ink: 1, light: 'top', mid: true, deep: .18, rim: .8 } };
+export const LAMP = { key: '#ffd08a', rim: '#ffdf9a', rim2: '#ffdf9a', shade: '#5c4a5e', dark: '#120d18', style: { ink: 1, light: 'top', mid: true, deep: .18, rim: .8,
+  face: { shade: '#8a5a4c', deep: .1, edge: .45, socket: .16, lip: .55, lash: .036 } } }; // skin has its own warm shadow. Purple around the eyes looked like makeup
