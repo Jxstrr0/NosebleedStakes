@@ -6,9 +6,9 @@ The plan is `docs/handoff.md`, then `docs/design-update-1.md`, then
 `docs/design-update-2.md`. The later one wins, and update 2 changes a lot. Read all three first. What Kelbo decided is settled;
 everything else is a suggestion.
 
-You play the night cleaner, who has watched these tables for years. Only the cleaner
-gets built before the fun check. Other starting characters may come later, so how a
-career starts lives in one object (`START` in `career.js`), never hard-coded.
+You play the night cleaner, who has watched these tables for years. Three others can be unlocked by meeting
+them during a career: the retired dealer, the priest and the banned legend. How a career starts and how each
+one plays lives in one table (`STARTERS` in `starters.js`), never hard-coded. The cleaner stays the default.
 
 **Where we are:** the core is built and playable: the full table, the career, the first
 night's lesson and the first sounds. On 23 December 2026 Kelbo asked to split the rest
@@ -67,13 +67,14 @@ tests and the pretend players after any change to `players.js`.
 | `players.js` | The people: how they play, their looks, what they notice about you |
 | `crowd.js` | One night at a full table, and how each table plays (`TABLES`) |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
+| `starters.js`, `starters-drawn.js` | Who you can be: how each changes the game, when you meet them, and their pictures |
 | `side.js` | The side games on your way out: baccarat, and the limits that keep them from beating poker as a way up |
 | `looks.js` | How each look moves the face, and everything people say |
 | `people.js` | Draws the people, lit by the lamp |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
 | `sound.js`, `sounds/` | Cards, chips, the room and the lounge band, with an on/off switch. Credits in `CREDITS.md` |
 | `room.js`, `paint.js` | The 3D table, and the colours and light of the look Kelbo picked |
-| `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; `sim/side.js` for whether side games change a career; results in `docs/paper-test/results.md` |
+| `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; `sim/starters.js` for each starting character; `sim/side.js` for whether side games change a career; results in `docs/paper-test/results.md` |
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
 | `test/` | `node --test` runs everything, about half a minute |
 

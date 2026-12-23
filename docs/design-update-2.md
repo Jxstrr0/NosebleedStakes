@@ -32,3 +32,15 @@ The art style is being compared in a separate thread.
 
 Rooms, buy-ins, what opens when, the chance of being caught, and how long a ban lasts are at the top of `career.js`.
 How each table plays is at the top of `crowd.js`.
+
+## Starting characters
+
+Kelbo picked all three, met at their own moment (22 December 2026). They stay unlocked on that phone. The details and
+numbers are Claude's and sit in `starters.js`.
+
+| Who | How they play | When you meet them |
+| --- | --- | --- |
+| Night cleaner | As the game was built | The default |
+| Retired dealer | Reads the backs of one hand a night, free and unseen. Any other cheating starts with security watching, and the first catch in a room is a ban | You beat your first table |
+| Priest | Looks are bigger and hardly ever wrong. Only offered clean edges | You go broke for the first time |
+| Banned legend | $2,000 and marked cards. Faces give less away, nobody believes your bets, and one catch keeps you out of that room for six nights | You've had $4,000, which opens the high-limit room |

@@ -182,7 +182,7 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
   });
   g.line(k.hairFront, hairInk, W, true);
   for (const st of k.strands) g.brush(st, hairInk, .026);
-  if (k.hat) hatFront(g, L, W); if (k.capHat) capFront(g, L, W);
+  if (k.top) k.top(g, L, W); if (k.hat) hatFront(g, L, W); if (k.capHat) capFront(g, L, W);
 
   // light from the big screens catches the edges, inside the outline
   const rk = st.rim ?? 1;
@@ -336,7 +336,8 @@ function body(head, who, k, L, o, P, t) {
     two(torso(1.46, .44), '#26313a', R);
     two([[-n, 1.44, .05], [0, 2.0, .05], [n, 1.44, .05], [.46, 2.3, .05], [.2, 4.6, .05], [-.2, 4.6, .05], [-.46, 2.3, .05]], '#e9e6df', [[.1, 1.3, 0], [.08, 4.6, 0], [2, 4.6, 0], [2, 1.3, 0]]);
     lapel(-1, '#33424d'); lapel(1, '#33424d'); g.both([[-.12, 1.88, .12], [.12, 1.88, .12], [.08, 2.06, .12], [.18, 3.4, .12], [0, 3.7, .12], [-.18, 3.4, .12], [-.08, 2.06, .12]], '#2f8f7f', '#0c2b2b', W);
-  } else {
+  } else if (k.wear) k.wear({ g, two, torso, lapel, R, W, n });
+  else {
     two(torso(1.4, .38), '#2c3f66', R); lapel(-1, '#38507f'); lapel(1, '#38507f');
     g.both([[-1.05, 2.5, .1], [-.85, 2.6, .1], [-.66, 2.5, .1], [-.7, 2.85, .1], [-.85, 3.0, .1], [-1.02, 2.85, .1]], '#ffd15c', '#5a3d08', W);
   }

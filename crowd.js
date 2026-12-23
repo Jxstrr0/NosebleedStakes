@@ -2,7 +2,7 @@
 // It ends when you clean them all out (you've beaten the table), go broke, or cash out, which you can
 // do after any hand. What the others brought is the most a table can pay.
 import { deal, play, viewFor, shuffled, randomFrom, chance, trueOdds, live, pot } from './rules.js';
-import { PEOPLE, decide, showFace, newTells, newMemory, noticeMove, noticeCards, showsBluff } from './players.js';
+import { PEOPLE, decide, showFace, CLEAR, newTells, newMemory, noticeMove, noticeCards, showsBluff } from './players.js';
 
 // The tables are the bosses. People are listed from your left to your right, which is the order they act in.
 // Each has its own mood, which changes how everyone at it plays.
@@ -27,6 +27,7 @@ export class Crowd {
     this.you = [null, ...(o.you ?? table.people.map(() => newMemory()))];
     this.memory = this.people.map(() => newMemory());
     this.tells = [null, ...(o.tells ?? table.people.map(w => newTells(w, this.random)))]; this.notes = [{}, ...(o.notes ?? table.people.map(() => ({})))];
+    this.clear = o.clear ?? CLEAR; this.fame = o.fame ?? 0; // how well faces give people away, and what your name does to them. See starters.js
     this.hand = 0; this.took = this.people.map(() => 0); this.dealer = Math.floor(this.random() * this.stacks.length); this.end = null;
   }
 
@@ -47,7 +48,7 @@ export class Crowd {
     const g = this.g, seat = g.turn, who = this.people[seat], view = viewFor(g, seat);
     // They think about whoever bet, or else about the next person still in.
     const about = view.facingBet ? view.bettor : live(g).find(i => i !== seat);
-    const a = decide(who, view, about ? this.memory[about] : this.you[seat], this.story[seat], this.random, 50, this.table.mood), face = showFace(who, a.mind, this.tells[seat], this.random);
+    const you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, this.table.mood), face = showFace(who, a.mind, this.tells[seat], this.random, this.clear);
     this.seen[seat].push({ mind: a.mind, look: face.look, type: a.type, street: g.street });
     this.faces[seat] = face; this.watch(seat, a.type, view); play(g, a); this.sync();
     return { seat, type: a.type, to: a.to, mind: a.mind, face };

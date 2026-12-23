@@ -62,3 +62,17 @@ three hands at the limit (a fifth of the room's buy-in).
 
 Gambling never speeds a career up, and betting big on ties slows it down a lot. Someone who only waits for good
 cards almost never gets to the nosebleeds, and gambling doesn't change that (0.1% or less every way).
+
+## Starting characters
+
+`node sim/starters.js 1000`, big blinds a night, give or take 3 (the legend: 1,500 nights). The same pretend player sits down as each.
+
+| | Regulars: cards / habits / faces | Loud table | Quiet room |
+| --- | --- | --- | --- |
+| Cleaner | -9 / 11 / 16 | 2 / 10 / 12 | -13 / 25 / 32 |
+| Dealer | -9 / 11 / 16 | 2 / 10 / 16 | -13 / 27 / 32 |
+| Priest | -9 / 13 / 19 | 4 / 13 / 16 | -12 / 28 / 35 |
+| Legend | -8 / 5 / 6 | 2 / 2 / 10 | -16 / 19 / 21 |
+
+Reading people beats waiting for cards as all four. The legend wins less a night and goes broke more, which is what the
+$2,000 start is for. The dealer's one read is worth little to a pretend player, who doesn't pick the hand well.
