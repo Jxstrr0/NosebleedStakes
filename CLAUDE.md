@@ -74,7 +74,7 @@ tests and the pretend players after any change to `players.js`.
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
 | `sound.js`, `sounds/` | Cards, chips, the room and the lounge band, with an on/off switch. Credits in `CREDITS.md` |
 | `room.js`, `paint.js` | The 3D table, and the colours and light of the look Kelbo picked |
-| `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; `sim/side.js` for whether side games change a career; results in `docs/paper-test/results.md` |
+| `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; `sim/side.js` for whether side games change a career; `node sim/career.js` for whole careers and `node sim/career.js edges` for what each edge is worth (run it after changing rooms, tables, edges or money; new edges need a line in its `USES`); results in `docs/paper-test/results.md` |
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
 | `test/` | `node --test` runs everything, about half a minute |
 
