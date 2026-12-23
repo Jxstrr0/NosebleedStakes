@@ -7,6 +7,7 @@
 //   stakes   other blinds, ante or limit                     mine, brings   the chips you sit down with, and theirs
 //   levels   blinds that go up every few hands               leaves         when someone calls it a night
 //   prizes   you play for places, not for the chips          raid           the police are on their way
+//   hands    0 if it ends in its own time, whatever else would end it sooner (twists.js)
 import { randomFrom } from './rules.js';
 
 export const RARE = { from: 4, rest: 4, chance: .3 }; // none in your first few nights, a few quiet nights after each one, and then how likely one is
@@ -15,10 +16,10 @@ export const RARE = { from: 4, rest: 4, chance: .3 }; // none in your first few 
 export const NIGHTS = {
   raid: { rooms: ['staff', 'floor', 'limit'], lobby: 'Word is, the police are coming', title: 'The police are coming',
     about: 'Nobody knows when, so everyone’s in a hurry: the ante is three times the usual, and they’re playing fast and loose. When they walk in, <b>they take all the money on the table</b>. First you’ll hear a siren. Later you’ll see blue lights. After the lights, one more hand is safe, and every hand past that is a gamble. Get up in time.',
-    rules: t => ({ mood: { ...t.mood, loose: (t.mood.loose || 0) + .08, bluffs: (t.mood.bluffs ?? 1) * 1.25 }, stakes: { small: 2, big: 4, ante: 3, limit: 80 }, raid: true }) },
+    rules: t => ({ mood: { ...t.mood, loose: (t.mood.loose || 0) + .08, bluffs: (t.mood.bluffs ?? 1) * 1.25 }, stakes: { small: 2, big: 4, ante: 3, limit: 80 }, raid: true, hands: 0 }) },
   tournament: { rooms: ['staff', 'floor', 'limit'], lobby: 'Tournament tonight', title: 'Tournament night',
     about: 'Everyone paid the same and has the same chips. The chips aren’t money tonight: you’re playing for places. The blinds go up every six hands, so waiting for good cards costs more and more. Nobody goes home until they’re out of chips.',
-    rules: () => ({ brings: 200, leaves: 1, levels: LEVELS, prizes: [560, 240] }) },
+    rules: () => ({ brings: 200, leaves: 1, levels: LEVELS, prizes: [560, 240], hands: 0 }) },
 };
 // Blinds that go up. The most anyone can put in one hand is still 20 big blinds.
 export const LEVELS = { every: 6, bigs: [4, 6, 8, 12, 16, 24, 32, 48] };

@@ -35,11 +35,20 @@ export function rivalNews({ who, how, learned }, name, v, looks) {
 // A table with someone at it who wants you. Everything else about the table stays the same.
 export const withRival = (table, who) => ({ ...table, rival: who, people: table.people.includes(who) ? table.people : [...table.people.slice(0, -1), who] });
 
+// Nobody holds back from someone who beat them twice: you know one more true look for good. Returns which, or ''.
+function settle(c, who) {
+  if (!c.settled.includes(who)) c.settled.push(who);
+  const learned = ['bluff', 'strong', 'weak'].find(k => !c.tips[who].includes(k)) || ''; if (learned) c.tips[who].push(learned); return learned;
+}
+
 // What a night did to a rivalry. Changes the career and returns { who, how, learned } for the screen, or null.
 //   new      you cleaned someone out, and they took it personally       settled  you did it again
 //   even     they cleaned you out                                       still    neither, so they'll be back
 export function afterNight(c, n, end) {
   const who = n.table.rival, seat = n.people.indexOf(who);
+  if (n.table.grudges) { // everyone's after you (twists.js): settle with one a night, the last one you cleaned out
+    const seat = n.cleaned.findLast(i => n.after(n.people[i])); return seat && !c.final && end !== 'caught' ? { who: n.people[seat], how: 'settled', learned: settle(c, n.people[seat]) } : null;
+  }
   if (!who) {
     if (c.rival || c.final || end === 'caught' || end === 'raid' || c.nights < c.rested || !n.cleaned.length) return null;
     c.rival = { who: n.people[n.cleaned.at(-1)], room: c.room.id, back: c.nights }; return { who: c.rival.who, how: 'new', learned: '' };
@@ -47,9 +56,6 @@ export function afterNight(c, n, end) {
   const how = n.cleaned.includes(seat) ? 'settled' : n.brokeBy.includes(seat) ? 'even' : 'still', out = { who, how, learned: '' };
   if (how === 'still') return out;
   c.rival = null; c.rested = c.nights + REVENGE.rest;
-  if (how === 'settled') { // nobody holds back from someone who beat them twice: you know one more true look for good
-    if (!c.settled.includes(who)) c.settled.push(who);
-    out.learned = ['bluff', 'strong', 'weak'].find(k => !c.tips[who].includes(k)) || ''; if (out.learned) c.tips[who].push(out.learned);
-  }
+  if (how === 'settled') out.learned = settle(c, who);
   return out;
 }

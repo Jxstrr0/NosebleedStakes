@@ -4,6 +4,7 @@ import { choices, randomFrom } from '../rules.js';
 import { Career, ROOMS, BAN } from '../career.js';
 import { TABLES, NIGHT, Crowd } from '../crowd.js';
 import { NIGHTS, RARE, LEVELS, stakesAt, withNight, nightFor } from '../nights.js';
+import { TWISTS } from '../twists.js';
 
 // A career with money, where `kind` is what's on tonight.
 const booked = (kind, seed = 3) => { const c = new Career(seed); c.taught = true; c.nights = 6; c.bank = c.best = 5000; c.book(kind); return c; };
@@ -77,4 +78,12 @@ test('getting up from a tournament, or losing the page, never pays more than you
   const c = booked('tournament'); c.sit(c.event.room); const n = c.night;
   n.stacks = [420, 200, 180, 0]; assert.equal(n.worth, NIGHT.stack); n.stacks = [60, 400, 340, 0]; assert.equal(n.worth, 60); n.stacks = [60, 740, 0, 0]; assert.equal(n.worth, n.table.prizes[1]);
   n.stacks = [420, 200, 180, 0]; c.sitting.chips = n.worth; const d = new Career(0, c.save()); assert.equal(d.bank, 5000);
+});
+
+test('a harder career still has special nights, and a raid or a tournament runs past the last bus', () => {
+  for (const kind of Object.keys(NIGHTS)) for (const twist of Object.keys(TWISTS)) {
+    const c = booked(kind); c.twist = twist; const room = ROOMS.find(r => r.id === c.event.room), t = c.seated(room), own = NIGHTS[kind].rules(TABLES.loud);
+    assert.equal(t.night, kind); if (own.stakes) assert.deepEqual(t.stakes, own.stakes); assert.equal(!!t.hands, twist === 'bus' && own.hands !== 0);
+    c.sit(room.id); playOut(c.night, randomFrom(4), () => c.night.hand >= 60, .1); assert.doesNotThrow(() => c.finish());
+  }
 });
