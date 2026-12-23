@@ -254,10 +254,21 @@ const pushed = e => Math.max(0, Math.min(1, (held.y - e.clientY) / 130));
 el.addEventListener('pointerdown', e => { const b = $('room').getBoundingClientRect(); if (night?.g?.turn === 0 && !night.g.over && quick && room.overMine(e.clientX - b.left, e.clientY - b.top)) held = { x: e.clientX, y: e.clientY }; else drag = e.clientX; });
 addEventListener('pointermove', e => { if (held) return room.hold(pushed(e), (e.clientX - held.x) / 200); if (drag !== null) room.lean = Math.max(-1, Math.min(1, (drag - e.clientX) / (innerWidth * .4))); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (held) { const far = n === 'pointerup' && pushed(e) > .5; held = null; if (!far || !quick?.('fold')) room.hold(null); } drag = null; room.lean = 0; });
+// How often to draw: every picture while something moves, half of them while people sit, and a few a second
+// behind a card you're reading. Fewer pictures keep the phone cool.
 let last = 0;
+const pace = () => room.busy ? 12 : room.acting || !$('card').open ? 30 : 80;
 function frame(now) {
-  requestAnimationFrame(frame); if (document.hidden || !room.busy && now - last < 30) return; // 30 pictures a second is plenty while nothing's moving
-  const dt = Math.min(.05, (now - last) / 1000); last = now; room.step(dt, now / 1000); room.draw(); if (night) pin();
+  requestAnimationFrame(frame); const gap = now - last; if (document.hidden || room.lost || gap < pace()) return;
+  last = now; const moving = room.busy; room.step(Math.min(.05, gap / 1000), now / 1000); room.draw(); if (night) pin(); if (moving) keepUp(gap);
+}
+// If a phone can't keep up while things move, draw a little less sharply. If that doesn't help (Low Power Mode holds
+// every page to 30 pictures a second), put it back and leave it.
+const pictures = { gaps: [], before: 0, done: false };
+function keepUp(gap) {
+  const p = pictures; if (p.done || gap > 250) return; if (p.gaps.push(gap) < 90) return;
+  const usual = p.gaps.sort((a, b) => a - b)[45]; p.gaps = [];
+  if (p.before && usual > p.before * .85) { room.sharp = 2; p.done = true; } else if (usual > 21 && !p.before) { p.before = usual; room.sharp = 1.5; } else if (p.before) p.done = true;
 }
 load(); soundSwitch(); requestAnimationFrame(frame);
 window.nosebleeds = { get night() { return night; }, get career() { return career; }, room, sound }; // for the tests that play in a browser
