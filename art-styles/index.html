@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<title>Nosebleeds art styles</title>
+<meta name="claude:search" content="Seven versions of the same poker table for the game Nosebleeds, drawn in slightly different cartoon styles: the current look, bold ink, no lines, painted, lit by the lamp, old print and bigger characters. Swipe between full phone screens, hold a button to compare with the current look, or scroll down for the faces side by side.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#170f24">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&display=swap">
+<style>
+:root { color-scheme: dark; --bg: #170f24; --ink: #fff3df; --soft: #cbb9d3; --gold: #ffc857; --plum: #3a2549; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.4 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; overflow-x: clip; }
+#stage { height: 100svh; min-height: 520px; display: flex; flex-direction: column; }
+#reel { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+#reel::-webkit-scrollbar { display: none; }
+#reel figure { flex: 0 0 100%; margin: 0; scroll-snap-align: center; scroll-snap-stop: always; position: relative; overflow: hidden; }
+#reel img { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: contain; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#reel .was { visibility: hidden; } .held .was { visibility: visible !important; }
+#say { padding: 10px 16px 0; } h1 { margin: 0; font-size: 26px; line-height: 1.1; } #say p { margin: 4px 0 0; color: var(--soft); min-height: 2.8em; }
+nav { display: flex; gap: 5px; padding: 8px 12px 10px; max-width: 620px; width: 100%; margin: auto; }
+#say { max-width: 620px; width: 100%; margin: auto; }
+button { font: inherit; font-weight: 700; color: var(--ink); background: var(--plum); border: 0; border-radius: 8px; min-height: 44px; cursor: pointer; touch-action: manipulation; }
+nav button { flex: 1; padding: 0; } nav button[aria-current=true] { background: var(--gold); color: #1b1524; }
+#hold { flex: 2.6; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; } #hold:active { background: #5d3c74; } #hold:disabled { opacity: .4; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#faces { max-width: 1100px; margin: auto; padding: 28px 16px 48px; } h2 { font-size: 26px; line-height: 1.1; margin: 0 0 14px; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px 14px; }
+#grid button { background: none; text-align: start; padding: 0; border-radius: 0; } #grid span { display: block; padding-top: 6px; }
+#grid i { display: block; aspect-ratio: 1179 / 900; background-size: 100% auto; background-position: 0 28%; }
+</style>
+</head>
+<body>
+<main>
+<section id="stage" aria-label="The styles, one at a time">
+  <div id="reel" tabindex="0" aria-label="Swipe between styles"></div>
+  <div id="say" aria-live="polite"><h1></h1><p></p></div>
+  <nav aria-label="Styles"></nav>
+</section>
+<section id="faces"><h2>The faces, one above the other</h2><div id="grid"></div></section>
+</main>
+<script>
+{
+  const list = [
+    ['house', 'Current look', 'Thin ink, one hard shadow, teal and pink light on the edges.'],
+    ['ink', 'Bold ink', 'Fat brush lines that swell away from the light. Shadows drop almost to black.'],
+    ['shapes', 'No lines', 'No outlines. Shapes meet edge to edge, with a second, softer shadow and brighter paint.'],
+    ['paint', 'Painted', 'Brush strokes, uneven paint and warm brown lines in place of clean edges.'],
+    ['lamp', 'Under the lamp', 'All the light falls from the table lamp. The room goes dark and shadows sit under brows and chins.'],
+    ['print', 'Old print', 'Shadows are printed dots, the colours sit slightly out of line, and there’s paper grain.'],
+    ['faces', 'Bigger characters', 'Same paint, pushed faces: Dominic is a block, Renata is sharp, Terry is round.'],
+  ];
+  const $ = s => document.querySelector(s), reel = $('#reel'), nav = $('nav'), L = i => 'ABCDEFG'[i];
+  reel.innerHTML = list.map(([id, name], i) => `<figure id="s-${id}"><img src="shots/${id}.jpg" alt="${name}: Dominic, Renata and Terry across the poker table from you."${i > 1 ? ' loading="lazy"' : ''}>${i ? '<img class="was" src="shots/house.jpg" alt="">' : ''}</figure>`).join('');
+  nav.innerHTML = list.map(([, name], i) => `<button type="button" aria-label="${L(i)}, ${name}">${L(i)}</button>`).join('') + '<button id="hold" type="button">Hold for A</button>';
+  $('#grid').innerHTML = list.map(([id, name], i) => `<button type="button"><i style="background-image:url(shots/${id}.jpg)"></i><span>${L(i)}. ${name}</span></button>`).join('');
+  const tabs = [...nav.querySelectorAll('button:not(#hold)')], hold = $('#hold'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let at = -1;
+  const show = i => { if (i === at) return; at = i; $('h1').textContent = `${L(i)}. ${list[i][1]}`; $('#say p').textContent = list[i][2]; tabs.forEach((b, k) => b.setAttribute('aria-current', k === i)); hold.disabled = !i; reel.classList.remove('held'); };
+  const go = (i, how) => reel.scrollTo({ left: Math.max(0, Math.min(list.length - 1, i)) * reel.clientWidth, behavior: how || 'instant' });
+  reel.addEventListener('scroll', () => show(Math.round(reel.scrollLeft / reel.clientWidth)), { passive: true });
+  tabs.forEach((b, i) => b.onclick = () => go(i));
+  document.querySelectorAll('#grid button').forEach((b, i) => b.onclick = () => { go(i); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); });
+  const held = on => reel.classList.toggle('held', on);
+  hold.addEventListener('pointerdown', () => held(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) hold.addEventListener(e, () => held(false));
+  hold.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') held(true); }); hold.addEventListener('keyup', () => held(false)); hold.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(at + (e.key === 'ArrowRight' ? 1 : -1)); } });
+  addEventListener('resize', () => go(at)); show(0);
+}
+</script>
+</body>
+</html>
