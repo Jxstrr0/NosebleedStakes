@@ -10,6 +10,7 @@ import { openRoom, portrait } from './room.js';
 import { sideTable } from './side-table.js';
 import { sound, play } from './sound.js';
 import { habit, watching } from './finals.js';
+import { GRUDGES, REVENGE, rivalNews } from './rivals.js';
 import { ARRIVE, WHO, lostLine, ENDINGS, staffLine, BACK } from './story.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), KEY = 'nosebleeds-career';
@@ -50,7 +51,7 @@ function words() {
   const g = night.g, over = g?.over && settled;
   tags.forEach((el, i) => { if (!el) return; const here = g ? night.before[i] > 0 : night.stacks[i] > 0; el.hidden = !here; if (!here) return;
     const has = !g ? night.stacks[i] : over ? night.stacks[i] : night.before[i] - g.put[i];
-    el.className = `tag${g && !g.over && g.turn === i ? ' turn' : ''}${g?.folded[i] ? ' out' : ''}`; el.innerHTML = `<b>${name(i)}</b><i>${has ? money(has) : over ? 'Out' : 'All in'}</i>${backs[i]}${night.angry[i] ? '<small>Steaming</small>' : ''}${did[i]}`; });
+    el.className = `tag${g && !g.over && g.turn === i ? ' turn' : ''}${g?.folded[i] ? ' out' : ''}`; el.innerHTML = `<b>${name(i)}</b><i>${has ? money(has) : over ? 'Out' : 'All in'}</i>${backs[i]}${night.angry[i] ? '<small>Steaming</small>' : night.people[i] === night.table.rival ? '<small>Rival</small>' : ''}${did[i]}`; });
   const mine = !g ? night.stacks[0] : over ? night.stacks[0] : night.before[0] - g.put[0];
   $('pot').innerHTML = `${g && !over ? `Pot ${money(pot(g))}` : ''}<small>You have ${money(mine)}</small>`;
   const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
@@ -215,6 +216,7 @@ async function ending() {
   if (l) lines.push(`${name(l.seat)} ${LOOKS[l.look].does}${l.seat === r.bluffShown ? '' : ` and ${DID[l.mind]}`}.${l.fake ? ' That look was a fake.' : ''}`);
   if (r.busted.length) lines.push(`${r.busted.map(name).join(' and ')} ${r.busted.length > 1 ? 'are' : 'is'} out.`);
   if (r.shown) { if (first) { room.look(first, 'win'); if (inIt && Math.abs(r.change) > 24) says(first, pick(voice(first).win)); } else { const loser = live(g).find(i => i); if (loser) { room.look(loser, 'lose'); if (r.change > 24) says(loser, pick(voice(loser).lose)); } } }
+  const foe = night.people.indexOf(night.table.rival); if (foe > 0) { if (r.busted.includes(foe) && night.cleaned.includes(foe)) says(foe, GRUDGES[night.table.rival].settled); else if (!night.stacks[0] && winners.includes(foe)) says(foe, GRUDGES[night.table.rival].even); }
   if (r.twin) lines.push('<b>Two aces of spades.</b> Everybody can count.');
   for (const i of r.angry) { lines.push(`${name(i)} is losing ${voice(i).their} temper.`); says(i, voice(i).hot); }
   for (let i = 1; i < 4; i++) room.flush(i, night.angry[i] ? .95 : 0);
@@ -268,7 +270,7 @@ $('ranks').onclick = () => { if (!$('card').open) dialog(`<div class="in"><h2>Wh
 const KNOW = { bluff: 'when bluffing', strong: 'when holding something', weak: 'when ready to give up' };
 $('notes').onclick = () => {
   if (!night || $('card').open) return; const faces = [], rows = night.people.map((who, i) => { if (!i) return ''; const known = career.tips[who] || [], tells = career.tells[who], seen = night.notes[i], keys = [...new Set([...known.map(k => tells[k]), ...Object.keys(seen)])];
-    return `<h2>${PEOPLE[who].name}</h2><p class="soft">${ABOUT[who]}</p>` + keys.map(k => { const id = `f${faces.length}`, was = Object.entries(DID).filter(([m]) => seen[k]?.[m]).map(([m, w]) => `${w} ${seen[k][m]}×`).join(', '), tip = known.find(m => tells[m] === k); faces.push([`#${id}`, who, k]); return `<div class="note"><canvas id="${id}"></canvas><p>${LOOKS[k].name}${tip ? `<br><b>You know: ${KNOW[tip]}</b>` : ''}${was ? `<br>${was}` : ''}</p></div>`; }).join(''); }).join('');
+    return `<h2>${PEOPLE[who].name}</h2><p class="soft">${ABOUT[who]}${who === night.table.rival ? ` <b>${GRUDGES[who].plays}</b>` : ''}</p>` + keys.map(k => { const id = `f${faces.length}`, was = Object.entries(DID).filter(([m]) => seen[k]?.[m]).map(([m, w]) => `${w} ${seen[k][m]}×`).join(', '), tip = known.find(m => tells[m] === k); faces.push([`#${id}`, who, k]); return `<div class="note"><canvas id="${id}"></canvas><p>${LOOKS[k].name}${tip ? `<br><b>You know: ${KNOW[tip]}</b>` : ''}${was ? `<br>${was}` : ''}</p></div>`; }).join(''); }).join('');
   dialog(`<div class="in"><p>What you’ve seen. Some looks mean nothing.</p>${rows}<button class="go" data-close>Back to the table</button></div>`, faces);
 };
 // The sound switch: in the corner at the table, and on the lobby card.
@@ -305,8 +307,8 @@ async function sitDown(id) {
   room.frank = career.self.faces?.size ?? 1; n.people.forEach((w, i) => { if (i) room.seat(i, w); room.setPile(i, n.stacks[i]); }); room.setPile(4, 0); breathe(); $('where').textContent = career.room.name; document.querySelector('header').hidden = false; words();
   const t = n.table, staff = staffLine(career.standing, id), tips = learning() ? [] : fresh.map((w, i) => [w, i, career.tips[w][0]]); // the first night, looks can wait until somebody bets
   const back = n.people.includes('ambrose') ? BACK[career.left] : ''; if (back) { career.left = ''; save(); }
-  await dialog(`<div class="in"><h2>${t.name}</h2>${back ? `<p>${back}</p>` : ''}${staff ? `<p class="soft">${staff}</p>` : ''}<p>${t.about}</p>${tips.map(([w, i, k]) => knownLook(w, k, `t${i}`, career.self.know && (i ? '' : career.self.know))).join('')}<p class="soft">You sat down with ${money(NIGHT.stack)}. They each brought ${money(t.brings ?? NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have. The most anyone can put in one hand is ${money(NIGHT.stakes.limit)}.</p><button class="go">Deal</button></div>`,
-    tips.map(([w, i, k]) => [`#t${i}`, w, career.tells[w][k]]), 'low');
+  await dialog(`<div class="in"><h2>${t.name}</h2>${back ? `<p>${back}</p>` : ''}${staff ? `<p class="soft">${staff}</p>` : ''}<p>${t.about}</p>${t.rival ? `<div class="note"><canvas id="rival"></canvas><p>“${GRUDGES[t.rival].want}” <b>${PEOPLE[t.rival].name} wants revenge.</b> ${GRUDGES[t.rival].plays}</p></div>` : ''}${tips.map(([w, i, k]) => knownLook(w, k, `t${i}`, career.self.know && (i ? '' : career.self.know))).join('')}<p class="soft">You sat down with ${money(NIGHT.stack)}. ${t.rival ? `${PEOPLE[t.rival].name} brought ${money(REVENGE.brings)} to win it back, and the others` : 'They each'} brought ${money(t.brings ?? NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have. The most anyone can put in one hand is ${money(NIGHT.stakes.limit)}.</p><button class="go">Deal</button></div>`,
+    [...t.rival ? [['#rival', t.rival, '']] : [], ...tips.map(([w, i, k]) => [`#t${i}`, w, career.tells[w][k]])], 'low');
   while (!n.end) { await hand(); if (leaving) n.cashOut(); }
   await endOfNight();
 }
@@ -319,6 +321,7 @@ async function endOfNight() {
   await lastLight(out.end); if (out.ending) { lightsUp(); await scene(end.beats); }
   const lost = top && out.won < 0 && out.end !== 'caught' ? `<p>${lostLine(career.losses)}</p>` : '';
   await dialog(`<div class="in"><h1>${out.ending ? end.title : title}</h1>${out.ending ? `<p>${end.after}</p>` : ''}${lost}<p>${text} You have ${dollars(career.bank)}.</p>${out.opened.map(r => `<p><b>${r.name}</b> will have you now.</p>`).join('')}<button class="go">${out.ending ? 'Keep playing' : 'Go on'}</button></div>`);
+  if (out.rival) { const { who, learned } = out.rival, [title, text] = rivalNews(out.rival, PEOPLE[who].name, VOICES[who], KNOW); await dialog(`<div class="in"><h2>${title}</h2><div class="note"><canvas id="rival"></canvas><p>${text}</p></div><button class="go">Go on</button></div>`, [['#rival', who, learned ? career.tells[who][learned] : '']], 'low'); }
   if (out.offer) { const e = await dialog(`<div class="in"><h2>You beat this table</h2><p>${out.offer.length > 1 ? 'Pick one thing to keep. Clean or crooked, people will remember.' : 'Something to keep.'}</p>${out.offer.map(k => `<button class="room" value="${k}">${EDGES[k].name}<span>${EDGES[k].kind === 'clean' ? 'Clean' : 'Crooked'}</span><small>${career.self[k] || EDGES[k].does}</small></button>`).join('')}</div>`); career.take(e); save(); }
   night = null; lightsUp(); room.lobby = true; room.scenery(false); room.mood({}); room.watch({ camera: 0, guard: '' }); room.clear(); for (let i = 0; i < 5; i++) room.setPile(i, 0); for (let i = 1; i < 4; i++) { room.seat(i, null); tags[i].hidden = true; } $('pot').innerHTML = $('mine').innerHTML = $('moves').innerHTML = ''; story(''); document.querySelector('header').hidden = true;
 }
@@ -327,7 +330,7 @@ async function endOfNight() {
 const STANDING = { clean: 'The dealers nod when you walk in.', crooked: 'The dealers stop talking when you walk in.', between: '' };
 const SHUT = { closed: r => career.bank >= r.opens ? `Opens at ${dollars(r.opens)} from poker. Without your side games, you’re at ${dollars(career.bank - career.luck)}` : `Opens when you’ve had ${dollars(r.opens)}`, banned: r => `Not welcome for ${career.banned[r.id] - career.nights} more night${career.banned[r.id] - career.nights === 1 ? '' : 's'}`, short: r => `You need ${dollars(r.buyIn)} to sit` };
 // Who's sitting in a room tonight.
-function tonight(r) { const id = career.tableFor(r), t = TABLES[id]; return t ? `${t.name}: ${t.people.map(w => PEOPLE[w].name).join(', ')}${career.beaten.includes(id) ? '. Beaten' : ''}` : ''; }
+function tonight(r) { const id = career.tableFor(r), t = TABLES[id]; return t ? `${t.name}: ${career.peopleFor(r).map(w => PEOPLE[w].name).join(', ')}${career.beaten.includes(id) ? '. Beaten' : ''}${career.seated(r).rival ? `. <b>${PEOPLE[career.rival.who].name} wants revenge</b>` : ''}` : ''; }
 // People who could sit in your chair next time. Meet them once and they're yours to play, on this phone.
 const met = (() => { try { return JSON.parse(localStorage.getItem(`${KEY}-met`)) || []; } catch { return []; } })();
 async function meetSomeone() {

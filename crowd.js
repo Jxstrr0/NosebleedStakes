@@ -4,6 +4,7 @@
 import { deal, play, viewFor, shuffled, randomFrom, chance, trueOdds, live, pot } from './rules.js';
 import { PEOPLE, CLEAR, decide, showFace, newTells, newMemory, noticeMove, noticeCards, showsBluff } from './players.js';
 import { FINALS } from './finals.js';
+import { GRUDGES, REVENGE } from './rivals.js';
 
 // The tables are the bosses. People are listed from your left to your right, which is the order they act in.
 // Each has its own mood, which changes how everyone at it plays.
@@ -34,7 +35,8 @@ export const TEMPER = { pot: 20, hands: 3 }; // losing this many chips in a hand
 export class Crowd {
   constructor(seed, table = TABLES.regulars, o = {}) {
     this.random = randomFrom(seed); this.table = table; this.people = [null, ...table.people];
-    this.stacks = [o.stack ?? NIGHT.stack, ...table.people.map(() => table.brings ?? NIGHT.theirs)];
+    this.stacks = [o.stack ?? NIGHT.stack, ...table.people.map(w => w === table.rival ? REVENGE.brings : table.brings ?? NIGHT.theirs)];
+    this.cleaned = []; this.brokeBy = []; // seats you cleaned out yourself, and seats that cleaned you out
     // Everyone watches everyone. How the others play is common knowledge, one memory per seat. What they
     // think of you is their own, and it comes back with them the next night.
     this.you = [null, ...(o.you ?? table.people.map(() => newMemory()))];
@@ -54,15 +56,20 @@ export class Crowd {
   }
   sync() { this.stacks = [...this.g.stacks]; if (this.g.over && !this.outcome) this.finish(); }
   about(seat) { return seat ? [this.memory[seat]] : this.you.filter((m, i) => m && this.before[i]); } // whoever's still at the table sees it
-  watch(seat, type, view) { for (const m of this.about(seat)) noticeMove(m, type, view.facingBet && view.toCall > 0); if (type === 'raise') this.betOn[seat] = view.street; }
+  watch(seat, type, view) { const list = this.about(seat), them = this.you[this.people.indexOf(this.table.rival)]; if (!seat && list.includes(them)) list.push(them); /* a rival watches you twice as closely */ for (const m of list) noticeMove(m, type, view.facingBet && view.toCall > 0); if (type === 'raise') this.betOn[seat] = view.street; }
 
   yours(move) { this.watch(0, move.type, viewFor(this.g, 0)); play(this.g, move); this.sync(); }
+  // The table's mood, and what's personal: a temper, or a grudge while you're in the hand.
+  moodOf(seat) {
+    const who = this.people[seat], { mood } = this.table, change = who === this.table.rival && !this.g.folded[0] ? GRUDGES[who].changes : null;
+    return { ...mood, hot: !!this.angry[seat], ...change && { grudge: change, fakes: change.fakes ?? mood.fakes } };
+  }
   // One of theirs. The truth first, then the face.
   theirs() {
     const g = this.g, seat = g.turn, who = this.people[seat], view = viewFor(g, seat);
     // They think about whoever bet, or else about the next person still in.
     const about = view.facingBet ? view.bettor : live(g).find(i => i !== seat);
-    const you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, this.angry[seat] ? { ...this.table.mood, hot: true } : this.table.mood), face = showFace(who, a.mind, this.tells[seat], this.random, this.clear, this.table.mood.fakes);
+    const mood = this.moodOf(seat), you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, mood), face = showFace(who, a.mind, this.tells[seat], this.random, this.clear, mood.fakes);
     this.seen[seat].push({ mind: a.mind, look: face.look, long: face.long, type: a.type, street: g.street });
     this.faces[seat] = face; this.watch(seat, a.type, view); play(g, a); this.sync();
     return { seat, type: a.type, to: a.to, mind: a.mind, face };
@@ -101,7 +108,8 @@ export class Crowd {
     const money = g.log.findLast(m => m.chips);
     if (r.shown && !g.folded[0] && r.pot >= g.house.big * 15 && money && money.street < 3) out.odds = trueOdds(g.cards[0], live(g).filter(i => i).map(i => g.cards[i]), g.board.slice(0, [0, 3, 4][money.street]));
     // Broke, or too low to bother: they take what's left and go home.
-    for (let i = 1; i < this.people.length; i++) if (this.before[i] && this.stacks[i] < NIGHT.leaves) { out.busted.push(i); this.took[i] = this.stacks[i]; this.stacks[i] = 0; }
+    for (let i = 1; i < this.people.length; i++) if (this.before[i] && this.stacks[i] < NIGHT.leaves) { out.busted.push(i); if (r.winners.includes(0)) this.cleaned.push(i); this.took[i] = this.stacks[i]; this.stacks[i] = 0; }
+    if (!this.stacks[0]) this.brokeBy.push(...r.winners);
     // Everyone sees a hothead lose a big one, and everyone sees them cool off.
     for (let i = 1; i < this.people.length; i++) {
       if (this.angry[i]) this.angry[i]--;
