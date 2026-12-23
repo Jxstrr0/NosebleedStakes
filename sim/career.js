@@ -75,7 +75,7 @@ export const USES = {
 
 function playNight(c, room, player, rates) {
   c.sit(room.id);
-  const t = c.night, random = t.random, r = t.table.rival ? rates[`${c.table} ${t.table.rival}`] ??= measure(t.table) : rates[c.table];
+  const t = c.night, random = t.random, r = rates[[c.table, t.table.rival, ...t.table.people].sort().join(' ')] ??= measure(t.table, 40); // who's there changes every night, so work out each group once
   const me = { cheats: player.cheats || 0, missed: new Set(), backs: null, read: 0 }, notes = learner(t, t.people.map(w => w && c.tips[w]));
   const knows = (i, m, look, long) => me.missed.has(t.seen[i].at(-1)) ? 1 : notes(i, m, look, long);
   while (!t.end) {

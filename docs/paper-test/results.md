@@ -196,3 +196,21 @@ more often than good ones.
 faces leaves with more than someone waiting for cards on 54 to 67% of days, more than a loose player on 54 to 72%, and more than
 someone shoving every hand on 62 to 67%. On average the good player is up $14 to $42, waiting is between $8 down and $12 up, and
 shoving loses at every table and goes broke on 19 to 46% of days. So playing well wins most days, and luck still gets its say.
+
+## Mixed tables, 23 December 2026
+
+`node sim/mixes.js 300`: all 75 groups that could turn up, 300 nights each (give or take 5.7). Outplaying people beat waiting for cards everywhere.
+Seven groups were close, so they were played again for 1,500 nights (give or take 2.5). Big blinds a night:
+
+| Group | Waiting | Outplaying | Reading faces |
+| --- | --- | --- | --- |
+| late: dominic, lorne | +12.5 | +23.8 | +21.6 |
+| loud: odette, marcel | +0.5 | +11.3 | +16.3 |
+| loud: terry, odette | +2.1 | +10.3 | +19.0 |
+| regulars: dominic, marcel | -3.3 | +11.2 | +14.5 |
+| loud: ambrose, odette | +4.9 | +10.6 | +19.2 |
+| loud: ambrose, marcel | -0.5 | +9.2 | +17.3 |
+| loud: terry, marcel | -2.3 | +6.3 | +17.7 |
+
+Tanner made waiting pay too well with Dot (+14 to +20) and on the main floor (+7 to +10), so he doesn't sit there. Whole careers (60 of 40 nights)
+go at about the same speed as before: a good player opens the nosebleeds around night 26, an average one around night 37.

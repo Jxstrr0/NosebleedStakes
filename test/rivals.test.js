@@ -16,12 +16,13 @@ test('everyone has a grudge of their own, with something to say about it', () =>
   for (const [who, g] of Object.entries(GRUDGES)) { for (const k of ['want', 'plays', 'settled', 'even']) assert.ok(g[k], `${who} ${k}`); for (const k of Object.keys(g.changes)) assert.ok(k in PEOPLE[who] || ['fakes', 'trap'].includes(k), `${who} ${k}`); }
 });
 
-test('clean someone out and they are at your next table, with more chips, in the last chair', () => {
+test('clean someone out and they are at your next table, with more chips, in place of a guest', () => {
   const c = new Career(3); c.sit('staff'); const out = finish(c, { cleaned: [2] }), who = TABLES.regulars.people[1];
   assert.deepEqual([out.rival.who, out.rival.how], [who, 'new']); assert.equal(c.rival.who, who);
-  c.rival.who = 'marcel'; assert.deepEqual(c.peopleFor(ROOMS[0]), ['lorne', 'tanner', 'marcel']);
-  c.bank = 900; c.sit('staff'); const n = c.night; assert.deepEqual(n.people.slice(1), ['lorne', 'tanner', 'marcel']); assert.deepEqual(n.stacks, [NIGHT.stack, NIGHT.theirs, NIGHT.theirs, REVENGE.brings]);
+  c.rival.who = 'marcel'; assert.deepEqual([...c.peopleFor(ROOMS[0])].sort(), ['lorne', 'marcel', 'tanner']);
+  c.bank = 900; c.sit('staff'); const n = c.night; assert.deepEqual([...n.people.slice(1)].sort(), ['lorne', 'marcel', 'tanner']); assert.deepEqual(n.stacks, [NIGHT.stack, ...n.people.slice(1).map(w => w === 'marcel' ? REVENGE.brings : NIGHT.theirs)]);
   assert.deepEqual(TABLES.prairie.people, ['lorne', 'tanner', 'terry']); assert.ok(!TABLES.prairie.rival);
+  assert.deepEqual(withRival({ ...TABLES.late, people: ['terry', 'renata', 'dot'] }, 'marcel').people, ['terry', 'marcel', 'dot']); // Dot's table, so Dot stays
   assert.deepEqual(withRival(TABLES.late, 'marcel').people, TABLES.late.people); // already sits there
 });
 
@@ -33,7 +34,7 @@ test('beat them again and it is settled: you learn a true look, and nobody else 
 });
 
 test('if they clean you out you are even, and if nobody does they skip a night', () => {
-  let c = wronged(); c.sit('staff'); assert.equal(finish(c, { end: 'broke', brokeBy: [3], stacks: [0, 1, 1, 1] }).rival.how, 'even'); assert.equal(c.rival, null);
+  let c = wronged(); c.sit('staff'); assert.equal(finish(c, { end: 'broke', brokeBy: [c.night.people.indexOf('marcel')], stacks: [0, 1, 1, 1] }).rival.how, 'even'); assert.equal(c.rival, null);
   c = wronged(); c.sit('staff'); assert.equal(finish(c).rival.how, 'still'); assert.ok(!c.seated(ROOMS[0]).rival); c.bank = 900; c.sit('staff'); assert.equal(finish(c).rival, null); assert.equal(c.seated(ROOMS[0]).rival, 'marcel');
 });
 
@@ -44,9 +45,9 @@ test('no rivals at a final table, and the career still saves and loads', () => {
 
 test('a grudge changes how they play only while you are in the hand, and a rival learns twice as fast from what you do', () => {
   const c = wronged(); c.sit('staff'); const n = c.night; n.startHand(); const seat = n.people.indexOf('marcel');
-  n.g.folded[0] = false; assert.equal(n.moodOf(seat).grudge, GRUDGES.marcel.changes); assert.ok(!n.moodOf(1).grudge); n.g.folded[0] = true; assert.ok(!n.moodOf(seat).grudge);
-  n.before = [200, 140, 140, 200]; n.you = [null, newMemory(), newMemory(), newMemory()]; n.watch(0, 'raise', { facingBet: false, toCall: 0, street: 0 });
-  assert.ok(n.you[seat].heat > n.you[1].heat && n.you[1].heat === n.you[2].heat);
+  const [one, two] = [1, 2, 3].filter(i => i !== seat); n.g.folded[0] = false; assert.equal(n.moodOf(seat).grudge, GRUDGES.marcel.changes); assert.ok(!n.moodOf(one).grudge); n.g.folded[0] = true; assert.ok(!n.moodOf(seat).grudge);
+  n.before = [200, 140, 140, 140]; n.you = [null, newMemory(), newMemory(), newMemory()]; n.watch(0, 'raise', { facingBet: false, toCall: 0, street: 0 });
+  assert.ok(n.you[seat].heat > n.you[one].heat && n.you[one].heat === n.you[two].heat);
 });
 
 test('what you are told about them is true', () => {

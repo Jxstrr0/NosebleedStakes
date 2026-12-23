@@ -94,9 +94,19 @@ function yourTurn(seed, ...edges) {
 
 test('tables take turns in a room, and each one is beaten by itself', () => {
   const c = new Career(8), seen = [];
-  for (let i = 0; i < 4; i++) { c.bank = 900; seen.push(c.tableFor(ROOMS[0])); c.sit('staff'); assert.deepEqual(c.night.people.slice(1), TABLES[seen[i]].people); c.night.stacks[0] = 620; c.night.end = 'won'; const out = c.finish(); assert.equal(out.first, i < 3); if (out.offer) c.take(out.offer[0]); }
+  for (let i = 0; i < 4; i++) { c.bank = 900; seen.push(c.tableFor(ROOMS[0])); c.sit('staff'); for (const w of TABLES[seen[i]].stays) assert.ok(c.night.people.includes(w), w); c.night.stacks[0] = 620; c.night.end = 'won'; const out = c.finish(); assert.equal(out.first, i < 3); if (out.offer) c.take(out.offer[0]); }
   assert.deepEqual(seen, ['regulars', 'prairie', 'late', 'regulars']); assert.deepEqual(c.beaten, ['regulars', 'prairie', 'late']);
   for (const r of ROOMS) for (const t of r.tables) for (const w of TABLES[t].people) assert.ok(PEOPLE[w], w);
+});
+
+test('who sits together changes every night, but not when you look again, and a table keeps its own people', () => {
+  const c = new Career(8), groups = new Set(); assert.deepEqual(c.peopleFor(ROOMS[0]), TABLES.regulars.people); // the first night is always the same
+  for (c.nights = 1; c.nights < 60; c.nights++) for (const r of ROOMS.slice(0, 3)) {
+    c.visits[r.id] = c.nights; const people = c.peopleFor(r), t = TABLES[c.tableFor(r)]; assert.deepEqual(people, c.peopleFor(r));
+    assert.equal(new Set(people).size, 3); for (const w of t.stays) assert.ok(people.includes(w)); for (const w of people) assert.ok(r.people.includes(w), w); groups.add([...people].sort().join());
+  }
+  assert.ok(groups.size > 25, `${groups.size} different groups`); assert.deepEqual(TABLES.regulars.people, ['renata', 'dominic', 'terry']); // the daily table needs these left alone
+  c.best = 9e3; assert.deepEqual(c.peopleFor(ROOMS[3]), TABLES[c.standing].people); // and so do the final ones
 });
 
 test('a new pair of edges for each table, then a second chance at the ones you passed up', () => {

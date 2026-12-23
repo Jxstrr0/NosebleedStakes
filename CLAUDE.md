@@ -69,7 +69,7 @@ tests and the pretend players after any change to `players.js`.
 | --- | --- |
 | `rules.js` | Cards, betting, showdown, odds, and `viewFor()` |
 | `players.js` | The people: how they play, their looks, what they notice about you |
-| `crowd.js` | One night at a full table, how each table plays (`TABLES`), and who loses their temper |
+| `crowd.js` | One night at a full table, how each table plays (`TABLES`), and who loses their temper. Only the people in `stays` are always at a table; the rest are drawn each night from the room's `people` in `career.js`. After changing either, or adding a person, run `node sim/mixes.js` |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
 | `starters.js`, `starters-drawn.js` | Who you can be: how each changes the game, when you meet them, and their pictures |
 | `daily.js`, `daily-table.js` | The daily table: 12 hands, one try, the same people and cards for everyone, changing at midnight in Saskatoon. It stands in for the career while you're there and never touches it. **A day's deal must never change once it's live:** new tables start with a new line in `WEEKS`, and a test holds the cards still. Retuning people or a table's mood changes how that day's people act, so merge that late in the day if you can. `game.js` asks it the same things it asks a `Career`; a new thing asked of `career` at the table needs an answer in `Daily` too. `?daily` opens it. `node sim/daily.js` |
