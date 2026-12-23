@@ -117,12 +117,36 @@ export const SCENES = [
       { say: 'Walk him to his motel', rep: 1, trust: 1, turn: 'trusts', recall: 'Tanner got home with his pay.', then: 'He tells you about a dog he had, the whole way there. It sounds like a good dog.' },
       { say: 'Tell someone where he’s headed', cost: -2, rep: -4, trust: -2, turn: 'rattled', recall: 'Tanner’s trying to win back two weeks’ pay.', then: 'There’s always somebody who’ll pay to know. He calls all of them bud.' },
       { say: 'Wish him good luck' }] },
+  { id: 'shoe', who: 'marivic', look: 'closed', place: 'booth', title: 'Marivic, one shoe off',
+    text: 'Marivic sat down to change her shoes, and fell asleep with one in her hand. Her next shift starts at seven. It’s ten after six.',
+    choices: [
+      { say: 'Wake her, with a coffee', cost: 1, rep: 1, trust: 1, turn: 'trusts', recall: 'Marivic got to work on time.', then: '“I was awake,” she says. She drinks it in two goes, looks you over, and tells you to go to bed.' },
+      { say: 'Rent out her parking spot', cost: -2, rep: -4, trust: -2, turn: 'doubts', recall: 'Marivic’s car was towed.', then: 'It’s the good one, by the door. By seven her car’s on the back of a truck, and she’s running for the bus.' },
+      { say: 'Step around the other shoe' }] },
+  { id: 'shelf', who: 'harpreet', look: 'up', place: 'stores', title: 'Harpreet and the shelf',
+    text: 'Harpreet came down for an extra chair. That was a while ago. He’s holding the big shelf up with one hand. “Who built this?” he says.',
+    choices: [
+      { say: 'Find him a screwdriver', rep: 1, trust: 1, turn: 'open', recall: 'Harpreet’s shelf is still up.', then: 'He uses nine screws where there were two. Then he leans on it with his whole weight, and looks delighted.' },
+      { say: 'Tell the boss he broke it', cost: -1, rep: -4, trust: -1, turn: 'rattled', recall: 'Harpreet was sent a bill for a shelf.', then: 'She finds you something for speaking up. He reads the bill twice, looking for the mistake.' },
+      { say: 'Say it’s always done that' }] },
   { id: 'taxi', who: 'odette', look: 'charm', place: 'step', title: 'Odette at the bus stop',
     text: 'Odette bet her car tonight. The last bus was at one, it’s nearly four, and she’s having a lovely time.',
     choices: [
       { say: 'Get her a ride home', cost: 1, rep: 1, trust: 1, turn: 'open', recall: 'Odette remembers the ride.', then: '“I’ll win it back,” she says. “It’s a terrible car.” She waves until you can’t see her.' },
       { say: 'Buy her earrings, cheap', cost: -2, rep: -4, trust: -1, turn: 'doubts', recall: 'Odette saw her earrings in a shop window.', then: 'You sell them on before breakfast. She only wanted enough for a cab.' },
       { say: 'Tell her the buses start at six' }] },
+  { id: 'window', who: 'marek', look: 'still', place: 'kitchen', title: 'The window that whistles',
+    text: 'The window over the sink’s whistled since November. Marek’s taken it right out of the wall. He says he tried not to. He needs somebody on the other end.',
+    choices: [
+      { say: 'Take the other end', rep: 1, trust: 1, turn: 'trusts', recall: 'Marek’s window hasn’t whistled since.', then: 'It takes an hour. He shuts it, and you both stand there and listen to nothing. “There,” he says.' },
+      { say: 'Send the boss a bill for it', cost: -3, rep: -4, trust: -1, turn: 'doubts', recall: 'Marek heard what his window cost.', then: 'He did it for nothing. She pays you, and then she thanks him for the good price.' },
+      { say: 'Say you’d got used to it' }] },
+  { id: 'marking', who: 'elaine', look: 'still', place: 'coats', title: 'Elaine’s marking',
+    text: 'Elaine’s got forty math tests on the counter. One of the dealers is waiting beside you. His son wrote one, and he’d pay to know how it went.',
+    choices: [
+      { say: 'Help her add up the marks', rep: 1, trust: 1, turn: 'trusts', recall: 'Elaine checked your adding.', then: 'You do half. She goes over yours afterwards. “Good,” she says, and you’re prouder than you should be.' },
+      { say: 'Read him the mark', cost: -2, rep: -4, trust: -1, turn: 'doubts', recall: 'Elaine knows who read out that mark.', then: 'Fifty-one. He tells the whole lounge ninety. Elaine knows what it was, and who was standing there.' },
+      { say: 'Say you were never good at math' }] },
   { id: 'envelope', who: 'lorne', look: 'chips', place: 'lot', title: 'Lorne’s seed money', note: 'Seed. Do not touch.',
     text: 'Lorne’s got a thick envelope, and he wants somebody else to hold it until spring. He says his hands get ideas in here.',
     choices: [
@@ -165,6 +189,18 @@ export const SCENES = [
       { say: 'Read every line of it', rep: 1, trust: 1, turn: 'open', recall: 'Marcel put a dish on the menu for you.', then: 'You ask what a velouté is. It takes him twenty minutes, and he never once raises his voice.' },
       { say: 'Mention it to his boss', cost: -2, rep: -4, trust: -2, turn: 'rattled', recall: 'Marcel’s boss has read the menu.', then: 'She thanks you for your loyalty, and counts it out. Something breaks in the kitchen. Then something else.' },
       { say: 'Say you only eat toast' }] },
+  { id: 'ice', who: 'konstantin', look: 'still', place: 'lot', title: 'Somebody’s done the whole row',
+    text: 'Konstantin’s scraping the ice off a car that isn’t his. He’s already done six. He sees you, and he’d clearly rather you hadn’t.',
+    choices: [
+      { say: 'Start at the other end', rep: 1, trust: 1, turn: 'open', recall: 'Konstantin remembers who did the other end.', then: 'You meet in the middle. He shakes your hand, glove and all, and never does say why.' },
+      { say: 'Say it was you, and take tips', cost: -2, rep: -4, trust: -1, turn: 'doubts', recall: 'Konstantin heard who did the windshields.', then: 'Everyone says how thoughtful you are. He’s standing right there. He says so too.' },
+      { say: 'You didn’t see a thing' }] },
+  { id: 'phone', who: 'ioana', look: 'charm', place: 'lounge', title: 'Ioana’s phone',
+    text: 'Ioana’s phone has rung six times. It’s the company she sold, and something’s broken. She’s very relaxed about it. She’s told you so twice.',
+    choices: [
+      { say: 'Put it behind the bar for her', rep: 1, trust: 1, turn: 'open', recall: 'Ioana never did call them back.', then: 'She looks over at it nine times. Then she forgets to. She asks how your night was, and waits for the answer.' },
+      { say: 'Answer it, and say where she is', cost: -2, rep: -4, trust: -1, turn: 'rattled', recall: 'Ioana’s old company found the front desk’s number.', then: 'They’re very grateful, and they’re quick at sending money. By midnight the front desk’s phone is ringing too.' },
+      { say: 'Let it ring' }] },
   { id: 'change', who: 'penny', look: 'chips', place: 'lounge', title: 'Two dollars short',
     text: 'Mr. Penny’s counted his change four times. He’s right. The bartender does it to him every night, and you’ve seen her do it.',
     choices: [

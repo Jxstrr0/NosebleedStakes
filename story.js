@@ -54,6 +54,12 @@ export const FRIENDS = {
   penny: 'Mr. Penny sends up two dollars, and a receipt.',
   lorne: 'Lorne shakes your hand. “Well,” he says, and he means it.',
   tanner: 'Down in the lot, Tanner’s leaning on his horn for you.',
+  konstantin: 'Konstantin’s paid for everyone’s cab home. He says it was somebody else.',
+  marek: 'Marek’s been up ahead of you. The big window doesn’t rattle now.',
+  ioana: 'Ioana’s phone is off. She came to see you, and she stayed.',
+  marivic: 'Marivic’s here on her night off. She’s even sitting down.',
+  harpreet: 'Harpreet reads the weight limit, and takes the elevator up with you anyway.',
+  elaine: 'Elaine nods to you from the door. Full marks.',
 };
 export const FOES = {
   terry: 'Terry’s on the back step. He doesn’t look up at the light.',
@@ -65,6 +71,12 @@ export const FOES = {
   penny: 'Mr. Penny has the exact amount you took. He’s written it on the wall.',
   lorne: 'Lorne’s truck pulls out of the lot. It started first try.',
   tanner: 'Nobody calls you bud on the way up.',
+  konstantin: 'Konstantin wishes you a good evening. That’s all he says to you now.',
+  marek: 'There’s a draft up here. Marek could tell you why. He won’t.',
+  ioana: 'Ioana doesn’t ask how your night was.',
+  marivic: 'Marivic’s taken the bus home. She didn’t say goodnight.',
+  harpreet: 'Harpreet sees you get in the elevator, and takes the stairs.',
+  elaine: 'Elaine’s gone home. She’s never had to mark anyone down for this before.',
 };
 
 // The next time Ambrose sits down after an ending where he left. He can't stay away.
