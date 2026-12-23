@@ -42,7 +42,7 @@ const put = (el, [x, y]) => { if (Math.abs(el.x - x) < .4 && Math.abs(el.y - y) 
 let potWide = 0; new ResizeObserver(() => { potWide = $('pot').offsetWidth; }).observe($('pot')); // measured only when it changes: asking every picture is slow
 function pin() { // keep the words where the people are
   tags.forEach((el, i) => { if (el && !el.hidden) put(el, room.chest(i)); });
-  const el = $('pot'), [x, y] = room.place(-1.0, .36, 1.8); put(el, [Math.max(x, potWide / 2 + 8), Math.max(y, room.place(-1, 0, .42)[1] + 38)]); /* under the board, even when an edge button makes the table shorter */ put($('mine'), room.place(.6, .1, 1.42));
+  const el = $('pot'), [x, y] = room.words('pot'); put(el, [Math.max(x, potWide / 2 + 8), Math.max(y, room.words('board')[1] + 38)]); /* under the board, even when an edge button makes the table shorter */ put($('mine'), room.words('mine'));
 }
 function tell(seat, text, bet) { did[seat] = text ? `<em class="${bet ? 'bet' : ''}">${text}</em>` : ''; }
 let settled = true; // false while a finished hand is still being shown, so the money doesn't give it away
@@ -59,7 +59,7 @@ let told = 0; // which words are up
 const story = html => { told++; $('story').innerHTML = html; };
 const aside = html => { story(html); const mine = told; setTimeout(() => { if (told === mine) story(''); }, 4000); }; // on your turn it lies over your cards, so it doesn't stay
 // Speech sits above the head, but never over the top row of buttons.
-function says(seat, text, ms = 2800) { const el = $('says'); el.textContent = text; el.hidden = false; const [x, y] = room.chest(seat), w = $('table').clientWidth; put(el, [Math.max(100, Math.min(w - 100, x)), Math.max(document.querySelector('header').offsetHeight + el.offsetHeight + 2, y - (seat === 2 ? 130 : 150) * w / 393)]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
+function says(seat, text, ms = 2800) { const el = $('says'); el.textContent = text; el.hidden = false; const [x, y] = room.crown(seat), w = $('table').clientWidth; put(el, [Math.max(100, Math.min(w - 100, x)), Math.max(document.querySelector('header').offsetHeight + el.offsetHeight + 2, y)]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
 
 // ---------- buttons ----------
 let quick = null; // the same choice made with your hands: flick the cards away to fold, knock twice to check
@@ -360,6 +360,9 @@ async function lobby() {
 
 // ---------- start ----------
 try { room = openRoom($('room')); } catch (e) { story('This phone couldn’t start the 3D table.'); throw e; }
+// The picture fills the whole screen. Upright, the table keeps clear of the bottom row of buttons; in a wide window the buttons sit in the corner.
+const upright = matchMedia('(max-aspect-ratio: 11/10)'), fit = () => { room.inset = upright.matches ? 66 + parseFloat(getComputedStyle($('moves')).paddingBottom) : 0; };
+fit(); addEventListener('resize', fit); new ResizeObserver(() => document.documentElement.style.setProperty('--moves', `${$('moves').offsetHeight}px`)).observe($('moves'));
 // Drag to lean in your seat. Start on your cards instead and you've picked them up: push them away and let go to fold.
 let nth = 0; room.onhear = (what, loud) => play({ deal: nth++ % 2 ? 'deal2' : 'deal', turn: 'flip' }[what] || what, 0, loud); // cards and knuckles are heard when they land, even in slow motion
 let drag = null, held = null; const el = $('table');
