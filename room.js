@@ -100,14 +100,18 @@ export function openRoom(canvas) {
   }
 
   // ---------- moving things ----------
-  let clock = 0, real = 0, moves = [], later = [];
-  // Slides something to a new place, with a little hop. `to`: { p: [x, y, z], r: [x, y, z], s: size }.
+  // `clock` runs the motion and can slow down for a big moment. `real` runs the faces and never does, so a look
+  // always takes the same time.
+  let clock = 0, real = 0, moves = [], later = [], pace = 1, rate = 1, slowUntil = 0;
+  const EASE = { out: t => 1 - (1 - t) ** 3, soft: t => t * t * (3 - 2 * t), in: t => t * t, slide: t => 1 - (1 - t) ** 5 };
+  // Slides something to a new place, with a little hop. `to`: { p: [x, y, z], r: [x, y, z], s: size, bend: [far edge, near edge], ease }.
   function move(m, to, time = .35, wait = 0, hop = 0, then) {
     if (calm) time *= .4;
-    moves = moves.filter(v => v.m !== m); const r = to.r || [m.rotation.x, m.rotation.y, m.rotation.z];
-    moves.push({ m, p0: m.position.clone(), p1: new THREE.Vector3(...(to.p || m.position.toArray())), r0: [m.rotation.x, m.rotation.y, m.rotation.z], r1: r, s0: m.scale.x, s1: to.s ?? m.scale.x, start: clock + wait, time, hop: calm ? 0 : hop, then });
+    moves = moves.filter(v => v.m !== m); const now = [m.rotation.x, m.rotation.y, m.rotation.z], b0 = m.bend && [...m.bend];
+    moves.push({ m, p0: m.position.clone(), p1: new THREE.Vector3(...(to.p || m.position.toArray())), r0: now, r1: to.r || now, s0: m.scale.x, s1: to.s ?? m.scale.x, b0, b1: b0 && (to.bend || [0, 0]), start: clock + wait, time, ease: EASE[to.ease || 'out'], hop: calm ? 0 : hop, then });
   }
   const after = (s, fn) => later.push([clock + s, fn]);
+  let ears = () => {}; const hear = (what, loud = 1) => ears(what, loud); // each thing that would make a sound says so as it happens
 
   // ---------- cards ----------
   const plate = (c, w, h) => { const r = (x, y, a, b, k) => { c.beginPath(); c.roundRect(x, y, a, b, k); c.fill(); }; c.fillStyle = P.ink; r(0, 0, w, h, 26); c.fillStyle = P.card; r(7, 7, w - 14, h - 14, 20); };
@@ -115,10 +119,17 @@ export function openRoom(canvas) {
   const cardFace = id => faces[id] ??= picture(256, 358, (c, w, h) => { const r = RANKS[id >> 2], s = '♣♦♥♠'[id & 3]; plate(c, w, h); c.fillStyle = '♥♦'.includes(s) ? P.red : P.black; c.textAlign = 'center';
     c.font = "700 170px 'Barlow Semi Condensed', 'Arial Narrow', sans-serif"; c.fillText(r === 'T' ? '10' : r, w / 2, 160); c.font = '150px Georgia'; c.fillText(s + '\ufe0e', w / 2, 312); });
   const cardBack = picture(256, 358, (c, w, h) => { plate(c, w, h); c.fillStyle = P.back; c.beginPath(); c.roundRect(24, 24, w - 48, h - 48, 12); c.fill(); c.clip(); c.strokeStyle = P.backLine; c.lineWidth = 7; for (let i = -h; i < w + h; i += 36) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.moveTo(i, 0); c.lineTo(i - h, h); c.stroke(); } });
-  const paper = map => toon('#ffffff', { map, transparent: true, alphaTest: .5 }), cardGeo = new THREE.PlaneGeometry(1, 1.4);
-  const UP = -Math.PI / 2, DOWN = Math.PI / 2, dealFrom = [0, .3, -.6];
+  const cardGeo = new THREE.PlaneGeometry(1, 1.4, 1, 10);
+  // Paper that bends: `bend` lifts the bottom or the top edge of a card, the way a thumb does.
+  function paper(map, bend, side) {
+    const m = toon('#ffffff', { map, transparent: true, alphaTest: .5 });
+    m.onBeforeCompile = s => { s.uniforms.bend = { value: bend }; s.uniforms.side = { value: side }; s.vertexShader = 'uniform vec2 bend; uniform float side;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float lo = clamp((.25 - position.y) / .95, 0., 1.), hi = clamp((position.y + .25) / .95, 0., 1.); transformed.z += side * (bend.x * lo * lo + bend.y * hi * hi); transformed.y += .35 * (abs(bend.x) * lo * lo - abs(bend.y) * hi * hi);`); };
+    return m;
+  }
+  const UP = -Math.PI / 2, DOWN = Math.PI / 2, dealFrom = [0, .06, -.62];
   function card(id) { // id is null while nobody may see it
-    const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.front = new THREE.Mesh(cardGeo, paper(id == null ? cardBack : cardFace(id))); g.rear = new THREE.Mesh(cardGeo, paper(cardBack)); g.rear.rotation.y = Math.PI;
+    const g = new THREE.Group(); g.bend = [0, 0]; g.rotation.order = 'YXZ'; g.front = new THREE.Mesh(cardGeo, paper(id == null ? cardBack : cardFace(id), g.bend, 1)); g.rear = new THREE.Mesh(cardGeo, paper(cardBack, g.bend, -1)); g.rear.rotation.y = Math.PI;
     for (const m of [g.front, g.rear]) { m.castShadow = true; m.renderOrder = 1; g.add(m); } g.position.set(...dealFrom); g.rotation.x = DOWN; g.shows = id; scene.add(g); return g;
   }
   const order = (g, n) => { g.front.renderOrder = g.rear.renderOrder = n; };
@@ -126,22 +137,46 @@ export function openRoom(canvas) {
   function drop(g) { scene.remove(g); g.front.material.dispose(); g.rear.material.dispose(); moves = moves.filter(v => v.m !== g); }
   let hands = [[], [], [], []], board = [], low = false; // low: your cards have slid up to the board
   function clear() { [...hands.flat(), ...board].forEach(drop); hands = [[], [], [], []]; board = []; low = false; }
+  // Dealt low and flat, spinning as they slide. Yours stop face down, a corner comes up, and then you turn them over.
   function deal(seats, mine) {
     clear(); let n = 0;
     for (let k = 0; k < 2; k++) for (const i of seats) {
-      const [x, z, turn] = SEATS[i].cards[k], g = card(i ? null : mine[k]); hands[i][k] = g; g.scale.setScalar(i ? .3 : .5); if (!i) order(g, 3 + k);
-      move(g, i ? { p: [x, .012 + k * .006, z], r: [DOWN, 0, turn] } : { p: [x, .15 + k * .02, z], r: [UP + .42, 0, turn] }, .3, n++ * .07, .25);
+      const [x, z, turn] = SEATS[i].cards[k], g = card(i ? null : mine[k]); hands[i][k] = g; g.scale.setScalar(i ? .3 : .42); if (!i) order(g, 3 + k); g.rotation.z = turn + (i === 1 ? -4 : 4); g.visible = false;
+      const wait = n++ * .07; after(wait, () => { g.visible = true; hear('deal'); });
+      move(g, { p: [x, .012 + k * .006, z], r: [DOWN, 0, turn], ease: 'slide' }, .42, wait, .05, i ? null : () => {
+        move(g, { p: [x, .03 + k * .02, z], bend: [0, -.42] }, .17, k ? 0 : .06, 0, () => move(g, { p: [x, .15 + k * .02, z], r: [UP + .42, 0, turn], s: .5, ease: 'soft' }, .26, 0, .16));
+      });
     }
-    return n * .07 + .3;
+    return n * .07 + .5;
   }
-  function showBoard(cards) { // turns over whatever isn't up yet
-    let n = 0;
-    for (let i = board.length; i < cards.length; i++) { const g = card(cards[i]); g.scale.setScalar(.41); board.push(g); move(g, { p: [-.88 + i * .44, .012, low ? -.14 : -.02], r: [UP, 0, (i % 2 ? -1 : 1) * .02] }, .34, n++ * .12, .3); }
-    return n ? n * .12 + .3 : 0;
+  function peek(seats) { // everyone else looks at theirs, all the same way: it says nothing about the cards
+    seats.filter(i => i).forEach((i, n) => { const wait = n * .09; gesture(i, 'peek', wait); hands[i].forEach(g => { const at = g.position.toArray(); move(g, { bend: [-.3, 0] }, .2, wait + .14, 0, () => move(g, { p: at }, .2, .34)); }); });
   }
-  function fold(seat) { hands[seat].forEach((g, k) => move(g, { p: [-.05 + seat * .05, .02 + k * .01, -.72], r: [DOWN, 0, 1.2 + k], s: .2 }, .35, k * .05, .15, () => { g.visible = false; })); if (seat) sitters[seat].dim = 1; }
+  // Turns over whatever isn't up yet. `slow` is for an all-in: it lands face down, waits, and comes over a corner at a time.
+  function showBoard(cards, slow) {
+    let n = 0; if (cards.length > board.length) attend('board');
+    for (let i = board.length; i < cards.length; i++) {
+      const g = card(cards[i]), p = [-.88 + i * .44, .012, low ? -.14 : -.02], turn = (i % 2 ? -1 : 1) * .02, wait = n++ * (slow ? .1 : .12); g.scale.setScalar(.41); g.rotation.z = turn - 2; board.push(g); g.visible = false; after(wait, () => { g.visible = true; hear('deal'); });
+      if (!slow) { g.rotation.set(DOWN, 0, turn); move(g, { p, r: [UP, 0, turn], ease: 'soft' }, .36, wait, .3, () => hear('turn')); continue; }
+      move(g, { p, r: [DOWN, 0, turn], ease: 'slide' }, .35, wait, .04, () => move(g, { bend: [0, -.5], ease: 'soft' }, .4, .12, 0, () => { hear('turn'); move(g, { p, r: [UP, 0, turn], ease: 'soft' }, .34, 0, .34); }));
+    }
+    return n ? n * .12 + (slow ? 1.25 : .3) : 0;
+  }
+  function fold(seat) { // flicked across the felt, spinning, into the middle
+    if (!seat) holding = false;
+    const spin = seat === 1 ? -5 : 5; if (seat) gesture(seat, 'fold'); hear('fold', seat ? .7 : 1);
+    hands[seat].forEach((g, k) => { move(g, { p: [-.05 + seat * .05, .02 + k * .01, -.72], r: [DOWN, 0, g.rotation.z + spin + k * .7], s: .22, ease: 'slide' }, .5, (seat ? .12 : 0) + k * .05, seat ? .04 : .22, () => { g.visible = false; }); }); if (seat) sitters[seat].dim = 1;
+  }
+  // Your cards under your finger, before you let go. up: how far they've been pushed, 0 to 1. null puts them back.
+  let holding = false;
+  function hold(up, across = 0) {
+    holding = up != null;
+    hands[0].forEach((g, k) => { const [x, z, turn] = SEATS[0].cards[k]; if (up == null) return move(g, { p: [x, .15 + k * .02, z], r: [UP + .42, 0, turn], s: .5 }, .22);
+      moves = moves.filter(v => v.m !== g); g.position.set(x + across * .5, .15 + k * .02 + up * .12, z - up * .6); g.rotation.set(UP + .42 - up * .3, 0, turn - across * .3); g.bend[0] = up * .18; }); shadows();
+  }
+  function overMine(x, y) { if (low || !hands[0].length || !hands[0][0].visible) return false; const [ax, ay] = place(-.45, .15, .75), [bx, by] = place(.48, .15, 1.38); return x > ax && x < bx && y > ay && y < by; }
   function turnUp(seat, cards) { // stands their cards up so you can read them. Yours slide up beside the board
-    const [x, z] = SEATS[seat].show; if (!seat) {
+    hear('turn', .8); const [x, z] = SEATS[seat].show; if (!seat) {
       low = true; board.forEach(g => move(g, { p: [g.position.x, .012, -.14] }, .4)); return hands[0].forEach((g, k) => move(g, { p: [x + (k ? .2 : -.2), .06, z], r: [UP + .15, 0, 0], s: .38 }, .4)); }
     sitters[seat].shown = true; hands[seat].forEach((g, k) => { g.visible = true; g.front.material.map = cardFace(cards[k]); g.shows = cards[k]; order(g, 4 + k); move(g, { p: [x + (k ? .185 : -.185), .27, z], r: [UP + 1.02, 0, k ? -.04 : .04], s: .36 }, .45, k * .1, .25); });
   }
@@ -186,28 +221,67 @@ export function openRoom(canvas) {
   const dealer = seat => { button.visible = true; const [x, z] = SEATS[seat].button; move(button, { p: [x, .016, z] }, .4, 0, .1); };
 
   // ---------- the people ----------
-  const W = S * 6.6, H = S * 6.2, CY = S * 2.05, sitters = [null], v = new THREE.Vector3();
-  function sheet() {
+  const W = S * 6.6, H = S * 6.2, CY = S * 2.05, ARM = [0, 4.4, 5.6, 4.4], ARMTOP = 1.65, // the arms only need the bottom of the picture, and room below it to reach
+    sitters = [null], v = new THREE.Vector3();
+  function sheet(H, rows = 1) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flat('#ffffff', { map: t, transparent: true, alphaTest: .02, depthWrite: false })); m.pen = c.getContext('2d'); scene.add(m); return m;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, rows), flat('#ffffff', { map: t, transparent: true, alphaTest: .02, depthWrite: false })); m.pen = c.getContext('2d'); scene.add(m); return m;
   }
+  // A hand that reaches forward is drawn below the edge of the table. This leaves it where it is on the screen but
+  // gives it the depth of the felt under it, so the table doesn't hide it and chips in front still do.
+  const onFelt = m => { m.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    vec3 at = (modelMatrix * vec4(transformed, 1.)).xyz; if (at.y < .03) { vec3 f = cameraPosition + (at - cameraPosition) * (cameraPosition.y - .03) / (cameraPosition.y - at.y); vec4 q = projectionMatrix * viewMatrix * vec4(f, 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`); }; return m; };
   [2, 1, 3].forEach((seat, n) => { // back to front
-    const s = SEATS[seat], body = sheet(), arms = sheet(); body.renderOrder = -10 + n * 3; arms.renderOrder = body.renderOrder + 1;
+    const s = SEATS[seat], body = sheet(H), arms = onFelt(sheet(ARM[seat] * S, 24)); body.renderOrder = -10 + n * 3; arms.renderOrder = body.renderOrder + 1;
     const under = seat === 2 ? [] : [-1, 1].map(d => { const m = add(new THREE.CircleGeometry(.5, 40), flat(P.under), s.x + .56 * d, .008, s.z + .16, { rx: -Math.PI / 2 }); m.scale.set(1.15, .34, 1); m.renderOrder = body.renderOrder - 1; return m; });
     body.scale.set(6.6 * s.half, 6.2 * s.half, 1); body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z);
-    sitters[seat] = { seat: s, body, arms, under, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, react: null };
+    sitters[seat] = { seat: s, body, arms, under, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, act: null, fidget: 6 + n * 5 };
     for (const m of [body, arms, ...under]) m.visible = false;
   });
   function seat(i, who) { // who: a name from players.js, or null for an empty chair
-    const p = sitters[i]; p.who = who && VOICES[who].drawn; p.look = ''; p.until = 0; p.dim = 0; p.drawn = -1; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
-    p.arms.pen.clearRect(0, 0, W, H); People.arms(p.arms.pen, p.who, W / 2, CY, S, People.REST, LAMP); p.arms.material.map.needsUpdate = true;
+    const p = sitters[i]; p.who = who && VOICES[who].drawn; p.look = ''; p.until = 0; p.dim = 0; p.drawn = -1; p.act = null; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
+    drawArms(p);
   }
+  function drawArms(p, hands, drum) { p.arms.pen.clearRect(0, 0, W, H * 2); People.arms(p.arms.pen, p.who, W / 2, -ARMTOP * S, S, { ...People.REST, hands, drum }, LAMP); p.arms.material.map.needsUpdate = true; }
+
+  // ---------- hands ----------
+  // Each is a list of [seconds, near hand, far hand]. A hand is [out, down] from where it rests; near is the one beside
+  // their chips. None of these say anything about the cards, and everyone does them the same way.
+  const REST = [0, 0], GESTURES = {
+    bet: [[0, REST, REST], [.16, [.42, .42], REST], [.34, [.12, 1.3], REST], [.48, [.1, 1.25], REST], [.85, REST, REST]],
+    shove: [[0, REST, REST], [.2, [.45, .35], [.3, .3]], [.5, [.05, 1.4], [.05, 1.4]], [.75, [.05, 1.35], [.05, 1.35]], [1.2, REST, REST]],
+    knock: [[0, REST, REST], [.12, [0, -.2], REST], [.19, [0, .12], REST], [.28, [0, -.12], REST], [.35, [0, .12], REST], [.55, REST, REST]],
+    fold: [[0, REST, REST], [.12, REST, [-.1, .45]], [.24, REST, [-.35, .95]], [.55, REST, REST]],
+    peek: [[0, REST, REST], [.16, [-.12, .5], [-.12, .5]], [.6, [-.12, .5], [-.12, .5]], [.85, REST, REST]],
+    rake: [[0, REST, REST], [.25, [.1, 1.1], [.1, 1.1]], [.4, [.05, 1.1], [.05, 1.1]], [.85, REST, REST]],
+    settle: [[0, REST, REST], [.5, [.12, .1], REST], [1.6, [.12, .1], REST], [2.2, REST, REST]],
+    drum: [[0, REST, REST], [1.5, REST, REST]],
+  };
+  const BIG = { bet: 1, shove: 1, rake: 1 };
+  function gesture(i, name, wait = 0) { const p = sitters[i]; if (!p?.who || calm) return; if (p.act && name === 'peek') return; p.act = { keys: GESTURES[name], start: clock + wait, name, drawn: -1 }; if (name === 'knock') for (const s of [.19, .35]) after(wait + s, () => hear('knock', .7)); }
+  // Hands are redrawn 30 times a second at most, and only one person's in each picture: whoever has waited longest.
+  function moveHands() {
+    const p = sitters.filter(p => p?.who && p.act && clock >= p.act.start).sort((a, b) => a.act.drawn - b.act.drawn)[0]; if (!p) return; const i = sitters.indexOf(p), a = p.act, t = clock - a.start, end = a.keys.at(-1)[0];
+    p.arms.material.depthTest = !(BIG[a.name] && t > .1 && t < end - .12); // a hand on the chips goes over them, not behind
+    if (t >= end) { p.act = null; return drawArms(p); } if (real - a.drawn < .03) return; a.drawn = real;
+    const n = a.keys.findIndex(k => k[0] > t), [t0, a0, b0] = a.keys[n - 1], [t1, a1, b1] = a.keys[n], k = EASE.soft((t - t0) / (t1 - t0)), long = i === 2 ? 1.8 : 1, at = (u, v) => u.map((x, j) => (x + (v[j] - x) * k) * long), near = at(a0, a1), far = at(b0, b1), left = i === 1;
+    const tap = a.name === 'drum' ? t * 15 + .01 : 0; drawArms(p, left ? [near, far] : [far, near], left ? [tap, 0] : [0, tap]);
+  }
+  // Eyes follow the hand: to whoever is up, or down to a new card. It's small, it's the same for everyone, and it never
+  // happens to the person who's acting, so it can't be mistaken for a look.
+  let watching = null, watchUntil = 0;
+  function attend(what) { watching = what; watchUntil = real + (what === 'board' ? 1.3 : 2.4); }
   const REACT = { win: { smirk: .9, squint: .3, brow: .3 }, lose: { browIn: .6, smile: -.5, pitch: .25 } };
   // The look comes big, then goes. A fake is held longer than a real one.
   function look(i, name, long) { const p = sitters[i]; p.look = name; p.until = real + (long ? 5.2 : 2.6); p.drawn = -1; }
   function act(p, i, dt) {
     const on = real < p.until, L = LOOKS[p.look], frozen = on && L?.frozen, base = { ...People.REST, yaw: p.seat.yaw, ex: p.seat.yaw * 1.4 }, target = on ? { ...base, ...(L?.pose || REACT[p.look]) } : base;
     if (on && p.look === 'away' && p.seat.x < -.1) { target.yaw *= -1; target.ex *= -1; }  // away from the table, whichever side it's on
+    if (!on) { // between looks: a glance at their own cards, at the board, at whoever's turn it is
+      const to = real < watchUntil ? watching : null, side = to > 0 && to !== i ? Math.sign(SEATS[to].x - p.seat.x) : 0;
+      if (p.act?.name === 'peek') { target.ey += .8; target.pitch += .14; } else if (to === 'board') { target.ey += .55; target.pitch += .07; } else if (side && !p.dim) { target.ex += side * .5 - p.seat.yaw * .9; target.yaw += side * .09; }
+      if (real > p.fidget) { p.fidget = real + 7 + Math.random() * 12; if (!p.act && !p.dim) gesture(i, Math.random() < .5 ? 'drum' : 'settle'); } // idle hands, at random: nothing to do with the cards
+    }
     if (!frozen) {
       if (!calm) { target.yaw += Math.sin(real * .7 + i * 2) * .06; target.roll += Math.sin(real * .5 + i) * .02; target.ex += Math.sin(real * .37 + i * 3) * .14; }
       if (on) p.blink = real + 1; // never blink during a look, or it could be mistaken for one
@@ -217,8 +291,8 @@ export function openRoom(canvas) {
     p.due = real - p.drawn - (on || real > p.blink - .05 ? .033 : .12); p.frozen = frozen; // over 0: time for a new drawing
     p.shade += (p.dim - p.shade) * (1 - Math.exp(-dt * 6)); const k = 1 - p.shade * .55; p.body.material.color.setScalar(k); p.arms.material.color.setScalar(k);
     // The arms sheet slides along the line of sight, so it still lines up with the body.
-    const at = p.body.position, near = 1 - .62 / eye.distanceTo(at); v.subVectors(at, camera.position).multiplyScalar(near).add(camera.position); v.x -= (p.pose.yaw * .1) * p.seat.half * near;
-    p.arms.position.copy(v); p.arms.scale.copy(p.body.scale).multiplyScalar(near);
+    const at = p.body.position, near = 1 - .62 / eye.distanceTo(at); v.copy(at); v.y -= (ARMTOP + ARM[i] / 2 - 1.05) * p.seat.half; v.sub(camera.position).multiplyScalar(near).add(camera.position); v.x -= (p.pose.yaw * .1) * p.seat.half * near;
+    p.arms.position.copy(v); p.arms.scale.set(6.6 * p.seat.half * near, ARM[i] * p.seat.half * near, 1);
   }
 
   // Whoever is showing something is redrawn often, the others less. Only the person who has waited longest is redrawn
@@ -252,19 +326,19 @@ export function openRoom(canvas) {
   const shadows = () => { renderer.shadowMap.needsUpdate = true; };
 
   function step(dt, now) {
-    clock += dt; real = now;
+    real = now; rate += ((real < slowUntil ? .3 : pace) - rate) * (1 - Math.exp(-dt * 14)); clock += dt * rate;
     later = later.filter(([t, fn]) => clock < t || (fn(), false));
     if (moves.length) {
       const done = [];
       for (const a of moves) {
-        const k = (clock - a.start) / a.time; if (k < 0) continue; const e = Math.min(1, k), s = 1 - (1 - e) ** 3;
-        a.m.position.lerpVectors(a.p0, a.p1, s); a.m.position.y += Math.sin(e * Math.PI) * a.hop; a.m.rotation.set(...a.r0.map((r, i) => r + (a.r1[i] - r) * s)); a.m.scale.setScalar(a.s0 + (a.s1 - a.s0) * s); if (k >= 1) done.push(a);
+        const k = (clock - a.start) / a.time; if (k < 0) continue; const e = Math.min(1, k), s = a.ease(e);
+        a.m.position.lerpVectors(a.p0, a.p1, s); a.m.position.y += Math.sin(e * Math.PI) * a.hop; a.m.rotation.set(...a.r0.map((r, i) => r + (a.r1[i] - r) * s)); a.m.scale.setScalar(a.s0 + (a.s1 - a.s0) * s); if (a.b0) for (const i of [0, 1]) a.m.bend[i] = a.b0[i] + (a.b1[i] - a.b0[i]) * s; if (k >= 1) done.push(a);
       }
       moves = moves.filter(a => !done.includes(a)); done.forEach(a => a.then?.()); shadows();
     }
     push += (pushTo - push) * (1 - Math.exp(-dt * 3)); lean += (leanTo - lean) * (1 - Math.exp(-dt * 6)); aim(1 - Math.exp(-dt * 7));
     camera.position.set(eye.x + lean * .5 + (calm ? 0 : Math.sin(real * .3) * .03), eye.y - push * .15, eye.z - push * .35); camera.lookAt(...VIEW.look); camera.updateMatrixWorld();
-    sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt);
+    sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt); moveHands();
   }
   // The phone can take the 3D away while the page is in the background. Ask for it back, and catch up when it comes.
   let lost = false;
@@ -273,12 +347,14 @@ export function openRoom(canvas) {
   const draw = () => { if (lost) return; if (renderer.shadowMap.needsUpdate) layChips(); renderer.render(scene, camera); };
   shadows();
   return {
-    deal, showBoard, fold, turnUp, spotlight, clear, setPile, throwChips, dealer, seat, look, place, chest, step, draw,
+    knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, fold, hold, overMine, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
+    turnUp, spotlight, clear, setPile, throwChips, dealer, seat, look, place, chest, step, draw,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
     set lean(x) { leanTo = x; }, set push(x) { pushTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
+    get moving() { return moves.length > 0 || later.length > 0; },
     // Is anything sliding, or are you leaning or looking up? Then every picture counts.
-    get busy() { return moves.length > 0 || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming; },
-    get acting() { return sitters.some(p => p?.who && (real < p.until || real > p.blink - .05)); },
+    get busy() { return moves.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming; },
+    get acting() { return sitters.some(p => p?.who && (p.act || real < p.until || real > p.blink - .05)); },
     get lost() { return lost; }, get sharp() { return sharp; }, set sharp(x) { sharp = x; size(); }, info: renderer.info,
   };
 }

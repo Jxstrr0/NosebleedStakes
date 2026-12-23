@@ -28,6 +28,8 @@ let wake = null;
 const wait = ms => new Promise(ok => { const t = setTimeout(ok, hurry ? ms * .25 : ms * (+query.get('speed') || 1)); wake = () => { clearTimeout(t); ok(); }; });
 const tableClear = async () => { while ($('card').open) await wait(150); }; // nothing happens while you're reading
 
+const still = async () => { for (let i = 0; i < 40 && room.moving; i++) await wait(50); }; // a slow phone finishes turning a card before we say what it was
+
 // ---------- words over the table ----------
 const tags = [null, 1, 2, 3].map(i => { if (!i) return null; const el = document.createElement('div'); el.className = 'tag'; el.hidden = true; $('tags').append(el); return el; }), did = ['', '', '', ''], backs = ['', '', '', ''];
 const put = (el, [x, y]) => { el.style.left = `${x}px`; el.style.top = `${y}px`; };
@@ -52,9 +54,10 @@ const story = html => { $('story').innerHTML = html; };
 function says(seat, text, ms = 2800) { const el = $('says'); el.textContent = text; el.hidden = false; const [x, y] = room.chest(seat), w = $('table').clientWidth; put(el, [Math.max(100, Math.min(w - 100, x)), Math.max(document.querySelector('header').offsetHeight + el.offsetHeight + 2, y - (seat === 2 ? 130 : 150) * w / 393)]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
 
 // ---------- buttons ----------
+let quick = null; // the same choice made with your hands: flick the cards away to fold, knock twice to check
 function buttons(list) {
-  return new Promise(ok => { const box = $('moves'); box.innerHTML = '';
-    for (const b of list) { const el = document.createElement('button'); el.type = 'button'; el.className = b.kind || ''; el.disabled = !!b.off; el.innerHTML = b.text + (b.small ? `<small>${b.small}</small>` : ''); el.onclick = () => { box.innerHTML = ''; ok(b.value); }; box.append(el); } });
+  return new Promise(ok => { quick = v => { const b = list.find(b => b.value === v && !b.off); if (!b) return false; quick = null; $('moves').innerHTML = ''; ok(v); return true; }; const box = $('moves'); box.innerHTML = '';
+    for (const b of list) { const el = document.createElement('button'); el.type = 'button'; el.className = b.kind || ''; el.disabled = !!b.off; el.innerHTML = b.text + (b.small ? `<small>${b.small}</small>` : ''); el.onclick = () => { quick = null; box.innerHTML = ''; ok(b.value); }; box.append(el); } });
 }
 
 // ---------- the first night teaches ----------
@@ -74,8 +77,8 @@ function rate() { // honest odds against everyone still in, the same sum the oth
 // ---------- your move ----------
 async function yourMove() {
   const g = night.g, can = choices(g), bet = g.lastBettor < 0 && g.street > 0 ? 'Bet' : 'Raise'; rate(); words();
-  if (!g.street) await teach('cards', 'Your two cards', `Only you can see them. Five more get turned up in the middle for everyone, and the best five cards win. ${can.call ? `It costs ${money(can.call)} to stay in. <b>Folding most weak hands is good poker.</b>` : ''} The words beside your cards say how good they are, just for tonight.`);
-  else if (can.check) await teach('check', 'Nobody has bet', '<b>Check</b> to pass for free, or <b>bet</b> to make the others pay to stay. If they all let go, you win without showing a thing.');
+  if (!g.street) await teach('cards', 'Your two cards', `Only you can see them. Five more get turned up in the middle for everyone, and the best five cards win. ${can.call ? `It costs ${money(can.call)} to stay in. <b>Folding most weak hands is good poker,</b> and you can just flick the cards away.` : ''} The words beside your cards say how good they are, just for tonight.`);
+  else if (can.check) await teach('check', 'Nobody has bet', '<b>Check</b> to pass for free, or <b>bet</b> to make the others pay to stay. If they all let go, you win without showing a thing. Two taps on the felt is a check too.');
   else await teach('call', `${name(g.lastBettor)} bet`, `<b>Fold</b> and lose only what’s already in. <b>Call</b> to match it and see more. <b>Raise</b> to ask how sure ${voice(g.lastBettor).they} really is.`);
   for (;;) {
     const extra = [], over = career.watched >= EDGES.watch.each;
@@ -97,29 +100,37 @@ async function yourMove() {
   }
 }
 
+// ---------- big moments ----------
+// All in: the room goes dark around the lamp and time slows while the chips go out. Faces never slow down.
+function bigBet(seat) {
+  room.slow(.9); room.push = 1; $('table').classList.add('hush'); const el = $('flash'); el.className = ''; put(el, seat ? room.chest(seat) : room.place(0, 0, .6)); void el.offsetWidth; el.className = 'go';
+}
+function breathe() { room.push = 0; $('table').classList.remove('hush'); }
+let runout = false; // all in and called: a tap turns the next card now
+
 // ---------- one hand ----------
 const chipsFor = n => Math.ceil(n / 10);
 function paid(seat, chips, ante) { if (chips <= 0) return; if (!ante) { clink(chipsFor(chips)); if (chips >= 60 && night.before[seat] === night.g.put[seat]) play('shove', .1); } const total = pot(night.g), n = night; room.setPile(seat, night.before[seat] - night.g.put[seat]); room.throwChips(seat, 4, chipsFor(chips), () => { if (night === n && !n.g.over) room.setPile(4, total); }); }
-function turnBoard(cards) { for (let i = room.up; i < cards.length; i++) play('flip', (i - room.up) * .12 + .2); return room.showBoard(cards); }
 async function hand() {
   const g = night.startHand(), dealt = night.before.map((s, i) => i).filter(i => night.before[i]);
   hurry = false; settled = false; lastLook = 0; room.up = 0; did.fill(''); backs.fill(''); hint = ''; $('moves').innerHTML = ''; story(''); room.undim(); room.spotlight([]); room.setPile(4, 0); room.dealer(night.dealer);
-  const from = dealt.findIndex(i => i > night.dealer), order = from < 0 ? dealt : [...dealt.slice(from), ...dealt.slice(0, from)], time = room.deal(order, g.cards[0]);
-  for (const i of dealt) paid(i, g.put[i], true); clink(3); play('shuffle', 0, .5); for (let i = 0; i < dealt.length * 2; i++) play(i % 2 ? 'deal2' : 'deal', i * .07 + .2); words(); await wait(time * 1000 + 250);
+  const from = dealt.findIndex(i => i > night.dealer), order = from < 0 ? dealt : [...dealt.slice(from), ...dealt.slice(0, from)], time = room.deal(order, g.cards[0]); breathe(); runout = false; room.pace = 1;
+  setTimeout(() => { if (night?.g === g && !g.over) room.peek(order); }, time * 1000 - 150);
+  for (const i of dealt) paid(i, g.put[i], true); clink(3); play('shuffle', 0, .5); words(); await wait(time * 1000 + 250);
   let street = 0;
-  const next = async () => { if (g.over || g.street === street) return; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const s = turnBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(''); await wait(s * 1000 + 200); };
+  const next = async () => { if (g.over || g.street === street) return; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const s = room.showBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(''); await wait(s * 1000 + 200); };
   while (!g.over) {
     if (g.turn === 0) {
-      const had = g.put[0], m = await yourMove(); if (!m) return; // caught
+      room.attend(0); const had = g.put[0], m = await yourMove(); if (!m) return; // caught
       night.yours(m); career.sitting.chips = g.over ? night.stacks[0] : g.stacks[0]; save(); story('');
-      if (m.type === 'fold') { hurry = false; room.fold(0); play('fold'); hint = ''; if (!g.over) story('You fold. Tap the table to hurry them along.'); } else { if (m.type === 'check') play('knock'); paid(0, g.put[0] - had); }
+      if (m.type === 'fold') { hurry = false; room.fold(0); hint = ''; if (!g.over) story('You fold. Tap the table to hurry them along.'); } else if (m.type === 'check') room.knock(); else { if (m.type === 'raise' && g.put[0] >= night.before[0]) { bigBet(0); setTimeout(breathe, 1500); } paid(0, g.put[0] - had); }
     } else {
-      words(); await wait(g.folded[0] ? 420 : 620 + Math.random() * 500); await tableClear();
+      room.attend(g.turn); words(); await wait(g.folded[0] ? 420 : 620 + Math.random() * 500); await tableClear();
       const had = [...g.put], a = night.theirs(), i = a.seat, cost = g.put[i] - had[i], owed = Math.max(...had) - had[i];
-      if (a.type === 'fold') { room.fold(i); play('fold', 0, .7); tell(i, 'Folds'); } else {
-        room.look(i, a.face.look, a.face.long); if (a.face.look) lastLook = i; if (a.type === 'check') play('knock', 0, .7); paid(i, cost);
-        const all = night.before[i] - g.put[i] <= 0; tell(i, a.type === 'check' ? 'Checks' : all ? `All in ${money(cost)}` : a.type === 'call' ? `Calls ${money(cost)}` : `${owed ? 'Raises' : 'Bets'} ${money(cost)}`, a.type === 'raise');
-        if (all && a.type === 'raise') { room.push = 1; setTimeout(() => { room.push = 0; }, 1800); }
+      if (a.type === 'fold') { room.fold(i); tell(i, 'Folds'); } else {
+        const all = night.before[i] - g.put[i] <= 0, big = all && a.type === 'raise';
+        room.look(i, a.face.look, a.face.long); if (a.face.look) lastLook = i; if (big) bigBet(i); room.gesture(i, a.type === 'check' ? 'knock' : big ? 'shove' : 'bet'); paid(i, cost); tell(i, a.type === 'check' ? 'Checks' : all ? `All in ${money(cost)}` : a.type === 'call' ? `Calls ${money(cost)}` : `${owed ? 'Raises' : 'Bets'} ${money(cost)}`, a.type === 'raise');
+        if (big) { if (!g.folded[0]) await wait(900); setTimeout(breathe, 700); }
       }
       words(); if (a.type === 'raise' && !g.folded[0]) await wait(500);
       if (a.type === 'raise' && g.street > 0 && !g.folded[0]) { await wait(900); await teach('faces', 'Watch the face', `${name(i)} just bet. People do small things when they bet, and everyone’s are different. One look means nothing. <b>Seen a few times, it’s money.</b> Your notes keep track.`); }
@@ -136,14 +147,15 @@ async function ending() {
   const g = night.g, r = night.outcome, inIt = !g.folded[0]; await tableClear(); await wait(400);
   if (r.shown) {
     if (inIt) hurry = false;
-    const show = () => { live(g).forEach((i, k) => { room.turnUp(i, g.cards[i]); play('flip', k * .06, .8); }); };
-    const early = g.turnedUp !== undefined; if (early) { show(); await wait(1000); } // all in: hands go face up before the last cards
-    for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { turnBoard(g.board.slice(0, b)); room.up = b; words(); await wait(early ? 1100 : 500); }
+    const show = () => { for (const i of live(g)) room.turnUp(i, g.cards[i]); };
+    const early = g.turnedUp !== undefined; if (early) { runout = true; show(); room.push = .6; if (inIt) $('table').classList.add('hush'); await wait(1000); } // all in: hands go face up before the last cards
+    for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { room.up = b; const s = room.showBoard(g.board.slice(0, b), early && inIt && !hurry); if (!s) continue; await wait(early ? s * 1000 : 500); if (early) await still(); words(); await wait(early ? 350 : 0); }
+    runout = false;
     if (!early) { show(); await wait(700); }
     if (r.winner >= 0) room.spotlight(bestFive([...g.cards[r.winner], ...g.board]));
-  } else if (r.bluffShown > 0) { room.turnUp(r.bluffShown, g.cards[r.bluffShown]); play('flip'); }
-  const winners = r.winners, total = pot(g), n = night; room.setPile(4, 0); play('rake', 0, winners.includes(0) ? 1 : .6); clink(chipsFor(total));
-  winners.forEach(w => room.throwChips(4, w, Math.ceil(chipsFor(total) / winners.length), () => { if (night === n) room.setPile(w, n.stacks[w]); }));
+  } else if (r.bluffShown > 0) room.turnUp(r.bluffShown, g.cards[r.bluffShown]);
+  breathe(); const winners = r.winners, total = pot(g), n = night; room.setPile(4, 0); play('rake', 0, winners.includes(0) ? 1 : .6); clink(chipsFor(total));
+  winners.forEach(w => { if (w) room.gesture(w, 'rake'); }); winners.forEach(w => room.throwChips(4, w, Math.ceil(chipsFor(total) / winners.length), () => { if (night === n) room.setPile(w, n.stacks[w]); }));
   await wait(450); settled = true; hint = ''; for (let i = 0; i < 4; i++) if (!winners.includes(i)) room.setPile(i, night.stacks[i]);
   const lines = [], won = winners.includes(0), first = winners.find(w => w) ?? 0;
   if (r.shown) {
@@ -184,7 +196,12 @@ $('notes').onclick = () => {
 function soundSwitch() { document.querySelectorAll('[data-sound]').forEach(b => { if (b.className === 'icon') b.setAttribute('aria-label', 'Sound'); else b.textContent = `Sound ${sound.on ? 'on' : 'off'}`; b.setAttribute('aria-pressed', sound.on); }); }
 addEventListener('click', e => { if (e.target.closest?.('[data-sound]')) { sound.on = !sound.on; soundSwitch(); } });
 $('leave').onclick = () => { leaving = !leaving; $('leave').textContent = leaving ? 'Leaving' : 'Get up'; story(leaving ? 'You’ll cash out after this hand. Tap again to stay.' : 'You stay.'); };
-$('room').addEventListener('click', () => { if (night?.g && !night.g.over && night.g.folded[0]) { hurry = true; wake?.(); } });
+let knocked = 0;
+$('room').addEventListener('click', e => {
+  if (runout) return wake?.();
+  if (night?.g && !night.g.over && night.g.folded[0]) { hurry = true; room.pace = 2; wake?.(); return; }
+  if (e.timeStamp - knocked < 350) { knocked = 0; quick?.('check'); } else knocked = e.timeStamp;
+});
 
 // How each person plays, in the open: the poker comes first.
 const ABOUT = {
@@ -197,7 +214,7 @@ const ABOUT = {
 // ---------- a night ----------
 async function sitDown(id) {
   const { night: n, fresh } = career.sit(id); night = n; leaving = false; save(); $('leave').textContent = 'Get up'; settled = true; room.clear(); room.up = 0; did.fill(''); backs.fill('');
-  n.people.forEach((w, i) => { if (i) room.seat(i, w); room.setPile(i, n.stacks[i]); }); room.setPile(4, 0); $('where').textContent = career.room.name; room.lobby = false; document.querySelector('header').hidden = false; words();
+  n.people.forEach((w, i) => { if (i) room.seat(i, w); room.setPile(i, n.stacks[i]); }); room.setPile(4, 0); breathe(); $('where').textContent = career.room.name; room.lobby = false; document.querySelector('header').hidden = false; words();
   const t = n.table, tips = fresh.map((w, i) => [w, i, career.tips[w][0]]);
   await dialog(`<div class="in"><h2>${t.name}</h2><p>${t.about}</p>${tips.map(([w, i, k]) => `<div class="note"><canvas id="t${i}"></canvas><p>${VOICES[w].know.replace(/^He holds.*/, 'You’ve cleaned around him for years.')} <b>${PEOPLE[w].name} does this ${KNOW[k]}.</b></p></div>`).join('')}<p class="soft">You sat down with ${money(NIGHT.stack)}. They each brought ${money(NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have. The most anyone can put in one hand is ${money(NIGHT.stakes.limit)}.</p><button class="go">Deal</button></div>`,
     tips.map(([w, i, k]) => [`#t${i}`, w, career.tells[w][k]]), 'low');
@@ -231,9 +248,13 @@ async function lobby() {
 
 // ---------- start ----------
 try { room = openRoom($('room')); } catch (e) { story('This phone couldn’t start the 3D table.'); throw e; }
-let drag = null; const el = $('table'); // drag to lean in your seat
-el.addEventListener('pointerdown', e => { drag = e.clientX; }); addEventListener('pointermove', e => { if (drag !== null) room.lean = Math.max(-1, Math.min(1, (drag - e.clientX) / (innerWidth * .4))); });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; room.lean = 0; });
+// Drag to lean in your seat. Start on your cards instead and you've picked them up: push them away and let go to fold.
+let nth = 0; room.onhear = (what, loud) => play({ deal: nth++ % 2 ? 'deal2' : 'deal', turn: 'flip' }[what] || what, 0, loud); // cards and knuckles are heard when they land, even in slow motion
+let drag = null, held = null; const el = $('table');
+const pushed = e => Math.max(0, Math.min(1, (held.y - e.clientY) / 130));
+el.addEventListener('pointerdown', e => { const b = $('room').getBoundingClientRect(); if (night?.g?.turn === 0 && !night.g.over && quick && room.overMine(e.clientX - b.left, e.clientY - b.top)) held = { x: e.clientX, y: e.clientY }; else drag = e.clientX; });
+addEventListener('pointermove', e => { if (held) return room.hold(pushed(e), (e.clientX - held.x) / 200); if (drag !== null) room.lean = Math.max(-1, Math.min(1, (drag - e.clientX) / (innerWidth * .4))); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (held) { const far = n === 'pointerup' && pushed(e) > .5; held = null; if (!far || !quick?.('fold')) room.hold(null); } drag = null; room.lean = 0; });
 // How often to draw: every picture while something moves, half of them while people sit, and a few a second
 // behind a card you're reading. Fewer pictures keep the phone cool.
 let last = 0;

@@ -50,6 +50,8 @@ and edges.
 - **The truth comes first, then the face.** A player decides what they're doing,
   and the face is picked from that. Never the other way round.
 - What each look means is shuffled for every new career and stays put for that career.
+- **Motion never lies and never hides a look.** Hands, glances and fidgets are the same for everyone and picked at random or by what
+  they're doing in the open. Slow motion slows the cards and chips (`clock` in `room.js`), never the faces (`real`).
 
 ## Don't break the balance
 
