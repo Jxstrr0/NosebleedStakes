@@ -7,7 +7,7 @@ const HOW = {
   blackjack: ['The blackjack table', 'Get closer to 21 than the dealer without going over. Tens and faces are 10, and an ace is 1 or 11. A blackjack, which is an ace and a ten, pays one and a half times your bet.', 'Played well, the house keeps about 50 cents of every $100 bet.'],
   baccarat: ['The baccarat table', 'Two hands get dealt, called the player and the banker. Bet on which one ends closer to nine. Tens and faces are 0, aces are 1, and only the last digit counts, so 15 is 5. Then you just watch.', 'The house keeps about $1 of every $100 bet on the player or the banker, and $14 on a tie.'],
 };
-const FAR = -1.05, NEAR = .3, SIZE = { far: .37, near: .43 }; // where the dealer's cards and yours lie, and how big
+const FAR = -1.05, NEAR = .5, SIZE = { far: .46, near: .56 }; // where the dealer's cards and yours lie, and how big
 const BET = 3;                                             // your bet sits where the person on the right keeps their chips
 const WORDS = { player: 'Player', banker: 'Banker', tie: 'Tie' }, cap = s => s[0].toUpperCase() + s.slice(1);
 
@@ -41,8 +41,8 @@ export function sideTable({ room, buttons, dialog, story, wait, save, dollars, p
       wipe(); story(''); h = deal(career, n); save(); stake();
     }
     const dealer = [], mine = [[], []];
-    const spot = (i, k) => { const two = h.hands.length > 1, at = two ? (i ? .5 : -.5) : 0, cards = h.hands[i].cards.length, gap = two ? .07 : Math.min(.3, 1.3 / cards); return [at + (k - (cards - 1) / 2) * gap, two ? NEAR - .12 + k * step(cards) : NEAR]; };
-    const step = cards => Math.min(.21, .6 / (cards - 1));  // split hands step toward you, so every card still shows
+    const spot = (i, k) => { const two = h.hands.length > 1, at = two ? (i ? .6 : -.6) : 0, cards = h.hands[i].cards.length, gap = two ? .09 : Math.min(.39, 1.7 / cards); return [at + (k - (cards - 1) / 2) * gap, two ? NEAR - .16 + k * step(cards) : NEAR]; };
+    const step = cards => Math.min(.27, .78 / (cards - 1));  // split hands step toward you, so every card still shows
     // Puts down whatever isn't on the table yet, and moves over what is.
     function show() {
       let late = 0;
@@ -50,9 +50,9 @@ export function sideTable({ room, buttons, dialog, story, wait, save, dollars, p
       return late;
     }
     const say = c => { const { total, soft } = count(c); return soft && total < 21 ? `${total - 10} or ${total}` : `${total}`; };
-    const totals = () => h.hands.forEach((x, i) => sum(i + 1, h.hands.length > 1 ? (i ? .5 : -.5) : 0, h.hands.length > 1 ? NEAR - .54 : NEAR + .48, count(x.cards).total > 21 ? `${say(x.cards)}, over` : say(x.cards), !h.over && h.turn === i && h.hands.length > 1 ? 'on' : ''));
-    const late = show(), dx = k => (k - .5) * .42; dealer[0] = room.lay(h.dealer[0], dx(0), FAR, SIZE.far, 0, late); dealer[1] = room.lay(null, dx(1), FAR, SIZE.far, 1, late + .16);
-    await wait((late + .5) * 1000); totals(); sum(0, 0, FAR + .44, say(h.dealer.slice(0, 1)));
+    const totals = () => h.hands.forEach((x, i) => sum(i + 1, h.hands.length > 1 ? (i ? .6 : -.6) : 0, h.hands.length > 1 ? NEAR - .68 : NEAR + .61, count(x.cards).total > 21 ? `${say(x.cards)}, over` : say(x.cards), !h.over && h.turn === i && h.hands.length > 1 ? 'on' : ''));
+    const late = show(), dx = k => (k - .5) * .5; dealer[0] = room.lay(h.dealer[0], dx(0), FAR, SIZE.far, 0, late); dealer[1] = room.lay(null, dx(1), FAR, SIZE.far, 1, late + .16);
+    await wait((late + .5) * 1000); totals(); sum(0, 0, FAR + .52, say(h.dealer.slice(0, 1)));
     while (!h.over) {
       story(h.hands.length > 1 ? `Your ${h.turn ? 'right' : 'left'} hand.` : '');
       const m = await buttons([{ text: 'Stand', value: 'stand' }, { text: 'Hit', kind: 'bet', value: 'hit' }, ...(h.can.double ? [{ text: 'Double', small: `${dollars(h.amount)} more`, value: 'double' }] : []), ...(h.can.split ? [{ text: 'Split', small: `${dollars(h.amount)} more`, value: 'split' }] : [])]);
@@ -61,13 +61,13 @@ export function sideTable({ room, buttons, dialog, story, wait, save, dollars, p
       const s = show(); if (s) await wait(s * 1000 + 250); totals();
     }
     // The dealer turns over the hidden card, then draws.
-    story(''); await wait(350); room.reveal(dealer[1], h.dealer[1]); await wait(550); sum(0, 0, FAR + .44, say(h.dealer.slice(0, 2)));
+    story(''); await wait(350); room.reveal(dealer[1], h.dealer[1]); await wait(550); sum(0, 0, FAR + .52, say(h.dealer.slice(0, 2)));
     for (let k = 2; k < h.dealer.length; k++) {
-      const gap = Math.min(.42, 1.5 / h.dealer.length), at = i => (i - k / 2) * gap; dealer.forEach((g, i) => room.slideTo(g, at(i), FAR, i)); dealer.push(room.lay(h.dealer[k], at(k), FAR, SIZE.far, k)); await wait(700); sum(0, 0, FAR + .44, say(h.dealer.slice(0, k + 1)));
+      const gap = Math.min(.5, 1.8 / h.dealer.length), at = i => (i - k / 2) * gap; dealer.forEach((g, i) => room.slideTo(g, at(i), FAR, i)); dealer.push(room.lay(h.dealer[k], at(k), FAR, SIZE.far, k)); await wait(700); sum(0, 0, FAR + .52, say(h.dealer.slice(0, k + 1)));
     }
     const d = count(h.dealer).total, natural = h.back === 2.5 && h.bets === 1, theirs = d === 21 && h.dealer.length === 2, over = h.hands.every(x => count(x.cards).total > 21);
     h.hands.forEach((x, i) => { const el = sums[i + 1]?.el; if (el && x.back > x.bets) el.classList.add('won'); });
-    sum(0, 0, FAR + .44, `${d}`); settle(h.won, h.back);
+    sum(0, 0, FAR + .52, `${d}`); settle(h.won, h.back);
     story(last = `${natural ? 'Blackjack!' : over ? 'Over 21.' : theirs ? 'The dealer has blackjack.' : d > 21 ? `The dealer goes over with ${d}.` : `The dealer has ${d}.`} ${result(h.won)}`);
     return true;
   }
@@ -83,13 +83,13 @@ export function sideTable({ room, buttons, dialog, story, wait, save, dollars, p
     wipe(); const h = bet(career, on, n); save(); stake(); story(`${dollars(n)} on ${on === 'tie' ? 'a tie' : `the ${on}`}.`);
     const rows = [[h.player, NEAR, SIZE.near, 'Player'], [h.banker, FAR, SIZE.far, 'Banker']], down = [[], []];
     const total = (r, k) => rows[r][0].slice(0, k).reduce((a, c) => a + points(c), 0) % 10;
-    const label = (r, k, kind = '') => sum(r, 0, rows[r][1] + (r ? .44 : .48), `${rows[r][3]}${k ? ` ${total(r, k)}` : ''}`, kind || (on === rows[r][3].toLowerCase() ? 'on' : ''));
+    const label = (r, k, kind = '') => sum(r, 0, rows[r][1] + (r ? .52 : .61), `${rows[r][3]}${k ? ` ${total(r, k)}` : ''}`, kind || (on === rows[r][3].toLowerCase() ? 'on' : ''));
     label(0, 0); label(1, 0);
-    for (let k = 0; k < 2; k++) for (const r of [0, 1]) down[r].push(room.lay(null, (k - .5) * .46, rows[r][1], rows[r][2], k, (k * 2 + r) * .16));
+    for (let k = 0; k < 2; k++) for (const r of [0, 1]) down[r].push(room.lay(null, (k - .5) * .6, rows[r][1], rows[r][2], k, (k * 2 + r) * .16));
     await wait(1100);
     for (const r of [0, 1]) for (let k = 0; k < 2; k++) { room.reveal(down[r][k], rows[r][0][k]); label(r, k + 1); await wait(k ? 700 : 600); }
     for (const r of [0, 1]) if (rows[r][0].length > 2) { // the third card, slowly
-      story(`${rows[r][3]} takes a third card.`); down[r].forEach((g, k) => room.slideTo(g, (k - 1) * .46, rows[r][1], k)); const g = room.lay(null, .46, rows[r][1], rows[r][2], 2); await wait(800); room.reveal(g, rows[r][0][2], true); await wait(900); label(r, 3); await wait(700);
+      story(`${rows[r][3]} takes a third card.`); down[r].forEach((g, k) => room.slideTo(g, (k - 1) * .6, rows[r][1], k)); const g = room.lay(null, .6, rows[r][1], rows[r][2], 2); await wait(800); room.reveal(g, rows[r][0][2], true); await wait(900); label(r, 3); await wait(700);
     }
     for (const r of [0, 1]) if (h.winner === rows[r][3].toLowerCase()) label(r, rows[r][0].length, 'won');
     settle(h.won, h.won >= 0);
