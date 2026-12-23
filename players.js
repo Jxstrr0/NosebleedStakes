@@ -39,27 +39,27 @@ const between = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PEOPLE = {
   dominic: {
     name: 'Dominic', title: 'the big shot',
-    strong: [.60, .72], size: 1.2, trap: 0, looks: ['charm', 'still', 'chips', 'away', 'frown'], showsOff: .6,
+    strong: [.60, .72], size: 1.2, trap: 0, looks: ['charm', 'still', 'chips', 'away', 'up'], showsOff: .6,
     // Bets big with nothing. The more you fold, the more he does it.
     bluffs: (m, v, again) => (again ? .62 : .34) + between(m.folds - .45, -.25, .3) * .5,
     nerve: m => .02 + trust(m) * -.5,
   },
   renata: {
     name: 'Renata', title: 'the careful one',
-    strong: [.62, .74], size: .7, trap: .45, looks: ['chips', 'away', 'press', 'still', 'glasses'], showsOff: 0,
+    strong: [.62, .74], size: .7, trap: .45, looks: ['chips', 'away', 'worry', 'still', 'closed'], showsOff: 0,
     bluffs: () => .02,
     nerve: m => -.10 - trust(m) * .5,
   },
   terry: {
     name: 'Terry', title: 'the copycat',
-    strong: [.60, .72], size: .9, trap: .1, looks: ['stare', 'chips', 'charm', 'press', 'away'], showsOff: .25,
+    strong: [.60, .72], size: .9, trap: .1, looks: ['stare', 'chips', 'charm', 'worry', 'away'], showsOff: .25,
     // Plays the way you've been playing.
     bluffs: (m, v, again) => between(m.heat * (again ? 1.3 : .95), .05, .6),
     nerve: m => -.04 + m.heat * .1 - trust(m) * .5,
   },
   ambrose: {
     name: 'Ambrose', title: 'the boss',
-    strong: [.60, .71], size: 1.1, trap: .2, looks: ['charm', 'still', 'frown', 'away', 'glasses'], showsOff: 0, fakes: .3,
+    strong: [.60, .71], size: 1.1, trap: .2, looks: ['charm', 'still', 'up', 'away', 'closed'], showsOff: 0, fakes: .3,
     // Uses your habits: bluffs people who fold, and stops bluffing people who don't.
     bluffs: (m, v, again) => between((again ? .45 : .27) + (m.folds - .4) * .9, .04, .7),
     // Folds to people who only bet when they have it, calls people who don't.
