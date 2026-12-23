@@ -28,8 +28,9 @@ save keys (`nosebleeds-...`) keep the old word: renaming a key loses careers.
   line or two, so two pieces don't collide.
 - Before merging, bring in the latest `main`, then run `node --test` and play a night in a browser.
 - Old saved careers must still load. Add to the save with a default; don't rename what's there.
-- The "Build Nosebleeds to the fun check" thread owns the playable link and `sound.js`. Tell it
-  when your piece lands and it updates the link.
+- Every merge goes live on `nbs.longlight.games` by itself, so there's no link to update and nobody to tell.
+  An older merge steps aside for a newer one, so a publish with skipped steps is normal.
+- The "Build Nosebleeds to the fun check" thread owns `sound.js` and publishing (`check.yml`).
 
 ## Always
 
