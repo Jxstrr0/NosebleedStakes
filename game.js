@@ -11,7 +11,7 @@ import { ENTRANCE, inOrder } from './flair.js';
 import { sideTable } from './side-table.js';
 import { dailyTable } from './daily-table.js';
 import { sound, play, hush } from './sound.js';
-import { voices, speak, newNight, silence } from './voices.js';
+import { voices, speak, storyLine, newNight, silence } from './voices.js';
 import { openShelf, shelfButton, prize } from './shelf.js';
 import { careers, store, remember, unlocked, pins, KEY } from './careers.js';
 import { habit, watching } from './finals.js';
@@ -462,11 +462,12 @@ async function meetSomeone() {
 async function changeCareer(harder) { const next = await careers(career, { dialog, dollars, met }, harder); if (next !== career) { career = next; chosen = ''; } }
 // Somebody you come across on your way home (rounds.js). The last choice is always to keep walking, and shuts it in one tap.
 async function round(c = career, scene = c.scene) {
-  if (!scene) return; const face = scene.who ? [['#them', scene.who, scene.look]] : [];
+  if (!scene) return; const face = scene.who ? [['#them', scene.who, scene.look]] : []; storyLine(scene.title);
   const i = +await dialog(`<div class="in"><h2>${scene.title}</h2><div class="note">${scene.who ? '<canvas id="them"></canvas>' : ''}<p>${place(c, scene)} ${scene.text}</p></div>${scene.note ? `<p class="scrap">${scene.note}</p>` : ''}
     ${scene.choices.map((p, i) => { const cost = price(c, p), can = afford(c, p); return i === scene.choices.length - 1 ? `<button class="plain" value="${i}">${p.say}</button>` : `<button class="room" value="${i}" ${can ? '' : 'disabled'}>${p.say}<span>${cost ? (cost < 0 ? '+' : '') + dollars(Math.abs(cost)) : ''}</span>${can ? '' : '<small>You can’t spare it tonight</small>'}</button>`; }).join('')}</div>`, face, 'low');
-  const out = choose(c, scene, i); if (c === career) save(); if (!out.text.length && !out.clue) return;
+  const out = choose(c, scene, i); if (c === career) save(); storyLine(out.text[0] || ''); if (!out.text.length && !out.clue) return;
   await dialog(`<div class="in">${out.text.map(t => `<p>${t}</p>`).join('')}${out.clue ? `<div class="note"><canvas id="told"></canvas><p>${out.clue.text}</p></div>` : ''}<button class="go">Go on</button></div>`, out.clue ? [['#told', out.clue.who, c.tells[out.clue.who][out.clue.kind]]] : [], 'low');
+  silence();
 }
 let chosen = ''; // the room marked on the clipboard
 async function lobby() {
