@@ -12,7 +12,7 @@ import { flair } from './flair.js';
 import { casinoTable } from './table.js';
 
 let calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // less motion. The settings page can change it (settings.js)
-const VIEW = { at: [0, 5.9, 4.5], look: [0, .3, .1], wide: .4, tall: .43, middle: -.04 }; // wide, tall: how much has to fit, whatever the screen's shape
+const VIEW = { at: [0, 5.9, 4.5], look: [0, .3, .1], wide: .425, tall: .43, middle: -.04 }; // wide, tall: how much has to fit, whatever the screen's shape
 const TABLE = { rx: 1.98, rz: 1.62, z: .1 }; // half the felt's width and depth. The rail goes around it, see table.js
 // Seat 0 is you, in the middle of the near side. The dealer (HOUSE) is straight across, and the others sit around: the
 // left end, beside the dealer, and the right end. x, z: where they sit, behind the rail with their hands on it. half: half a
