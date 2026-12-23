@@ -4,7 +4,7 @@
 // People remember how you bet from one night to the next.
 //
 // Everything here saves as plain JSON. Dollar amounts and odds are placeholders.
-import { randomFrom, chance } from './rules.js';
+import { randomFrom, chance, score, handKind, bestFive } from './rules.js';
 import { PEOPLE, newTells, newMemory, noticeShow } from './players.js';
 import { Crowd, TABLES, NIGHT } from './crowd.js';
 import { FINALS } from './finals.js';
@@ -39,12 +39,13 @@ export const SPARE_ACE = 12 * 4 + 3;         // the ace of spades
 // The chance of being caught on your first, second, third... crooked move of a night.
 export const CAUGHT = [.01, .02, .06, .15, .4];
 export const SHIFT = { bank: 400 };        // what a shift gets you back up to: two tries at the staff game
+export const KEEP = 3;                      // best hands on the shelf
 export const BAN = 3;                       // nights you're kept out of a room after a second catch
 
 export class Career {
   constructor(seed, save, who = 'cleaner') {
     const start = STARTERS[who];
-    Object.assign(this, { who: 'cleaner', broke: 0, side: null, luck: 0, dealt: 0, endings: [], losses: 0, left: null, rival: null, rested: 0, settled: [] }, save || { v: 1, who, seed, nights: 0, bank: start.bank, best: start.bank, beaten: [], edges: [...start.edges || []], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, visits: {}, taught: who !== 'cleaner', told: [], sitting: null }); // taught, told: the first night's lesson. side, luck, dealt: the side games (side.js). who, broke: starters.js. endings, losses: how it's gone at the top. left: the ending Ambrose walked out of, until he's back
+    Object.assign(this, { who: 'cleaner', broke: 0, side: null, luck: 0, dealt: 0, endings: [], losses: 0, left: null, hands: [], rival: null, rested: 0, settled: [] }, save || { v: 1, who, seed, nights: 0, bank: start.bank, best: start.bank, beaten: [], edges: [...start.edges || []], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, visits: {}, taught: who !== 'cleaner', told: [], sitting: null }); // taught, told: the first night's lesson. side, luck, dealt: the side games (side.js). who, broke: starters.js. endings, losses: how it's gone at the top. left: the ending Ambrose walked out of, until he's back. hands: your three best, for the shelf (shelf.js). rival, rested, settled: rivals.js
     this.random = randomFrom(this.seed + this.nights * 7919 + 1);
     // Tells are shuffled once for each career, so you get to know people but no guide can.
     if (!save) { const r = randomFrom(seed); for (const who of Object.keys(PEOPLE)) { this.tells[who] = newTells(who, r); this.notes[who] = {}; this.you[who] = newMemory(); } }
@@ -137,10 +138,18 @@ export class Career {
     this.watched++; return last;
   }
 
-  afterHand() { this.sitting.chips = this.night.stacks[0]; }
+  // Returns true if you just won with your best hand yet, and it's one worth saying so about.
+  afterHand() {
+    const n = this.night, r = n.outcome; this.sitting.chips = n.stacks[0];
+    if (!r?.winners.includes(0) || r.twin || n.g.board.length < 3) return false;
+    const cards = bestFive([...n.g.cards[0], ...n.g.board]), kind = handKind(score(cards)); if (kind < 2) return false;
+    const mine = { cards, table: this.table, night: this.nights, won: this.dollars(r.change) };
+    this.hands = [...this.hands, mine].sort((a, b) => score(b.cards) - score(a.cards)).slice(0, KEEP); // the same hand twice: the first one stays ahead
+    return this.hands[0] === mine && kind >= 4;
+  }
   // The night is over (or you got up). Returns what it came to.
   finish() {
-    const n = this.night, room = this.room, out = { end: n.end || 'left', chips: n.stacks[0], first: false, opened: [], ban: 0, offer: null, ending: '', how: this.how || (n.outcome?.twin ? 'twin' : null) }, before = this.best;
+    const n = this.night, room = this.room, out = { end: n.end || 'left', table: this.table, chips: n.stacks[0], first: false, opened: [], ban: 0, offer: null, ending: '', how: this.how || (n.outcome?.twin ? 'twin' : null) }, before = this.best;
     if (out.end === 'caught') { this.deeds.caught++;              // first time: what's on the table. Second time: a ban as well
       out.chips = 0; this.caught[room.id] = (this.caught[room.id] || 0) + 1;
       if (this.caught[room.id] >= 2 || this.self.strict) { out.ban = this.self.ban || BAN; this.banned[room.id] = this.nights + out.ban; this.caught[room.id] = 1; }

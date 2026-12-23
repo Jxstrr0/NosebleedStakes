@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<title>Cards and chips</title>
+<meta name="claude:search" content="A picking page for the cards and chips in Nosebleed Stakes, a poker career game. The game's 3D table under one lamp fills the top; below it you switch card faces, change the room's card backs and chips, and play eight card and chip animations beside the ones the game has today.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../">
+<style>
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 500; src: url(vendor/fonts/barlow-semi-condensed-500.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; src: url(vendor/fonts/barlow-semi-condensed-700.woff2) format('woff2'); }
+@font-face { font-family: Limelight; font-weight: 400 700; src: url(vendor/fonts/limelight-400.woff2) format('woff2'); }
+:root { color-scheme: dark; --night: #0c0a10; --ink: #fff0d8; --soft: #cbb5ac; --felt: #124a38; --gold: #ffc857; --plain: #2f2130; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--night); color: var(--ink); font: 500 17px/1.3 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+p, h1 { margin: 0; } [hidden] { display: none !important; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; } :focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+main { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+#stage { position: relative; overflow: hidden; } #room { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; font: 400 34px Limelight, serif; color: var(--gold); }
+#stage button { position: absolute; top: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; background: rgb(12 10 16 / .8); font-weight: 700; } #close { right: 8px; } #sound { left: 8px; }
+#tip { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); padding: 5px 13px; border-radius: 8px; background: rgb(12 10 16 / .9); text-align: center; pointer-events: none; } #tip:empty, #shout:empty { display: none; }
+#shout { position: absolute; left: 0; right: 0; top: 31%; text-align: center; font: 400 clamp(38px, 12vw, 60px)/1 Limelight, serif; color: var(--gold); pointer-events: none; text-shadow: 0 0 1px #0c0a10, 0 3px 0 #0c0a10, 3px 0 0 #0c0a10, -3px 0 0 #0c0a10, 0 -3px 0 #0c0a10, 0 7px 0 #7a3324; animation: shout .28s cubic-bezier(.2, 1.6, .4, 1); } #shout small { display: block; font: 700 24px/1.4 'Barlow Semi Condensed', sans-serif; color: var(--ink); text-shadow: 0 1px 4px #000, 0 0 2px #000; } @keyframes shout { from { transform: scale(1.7); opacity: 0; } }
+#burst { position: absolute; left: 50%; top: 62%; width: 240vmax; height: 240vmax; margin: -120vmax; opacity: 0; pointer-events: none; background: repeating-conic-gradient(rgb(255 200 87 / .8) 0 1.2deg, rgb(0 0 0 / 0) 1.2deg 5deg, rgb(12 10 16 / .85) 5deg 7.4deg, rgb(0 0 0 / 0) 7.4deg 11deg); mask: radial-gradient(circle, rgb(0 0 0 / 0) 150px, #000 260px); -webkit-mask: radial-gradient(circle, rgb(0 0 0 / 0) 150px, #000 260px); } #burst.go { animation: burst .45s ease-out; } @keyframes burst { 0% { opacity: 1; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.25) rotate(2deg); } }
+#warm { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse 90% 60% at 50% 78%, rgb(255 190 80 / .2), rgb(60 20 10 / .06) 60%, rgb(8 5 12 / .4)); } #warm.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #shout { animation: none; } #burst { display: none; } }
+#panel { padding: 8px 12px 14px; display: grid; gap: 9px; width: 100%; max-width: 640px; margin: auto; }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } nav button { min-height: 44px; background: none; border-bottom: 3px solid #4b3340; font-weight: 700; font-size: 18px; color: var(--soft); } nav [aria-pressed=true] { color: var(--gold); border-color: var(--gold); }
+#list { display: flex; gap: 8px; overflow-x: auto; margin: 0 -12px; padding: 0 12px 2px; scrollbar-width: none; }
+#list button { flex: none; width: 104px; padding: 7px 4px 6px; border-radius: 8px; background: var(--felt); font-weight: 700; font-size: 15px; line-height: 1.1; display: grid; justify-items: center; align-content: start; gap: 5px; } #list canvas { width: 92px; height: 74px; } #list [aria-pressed=true], #moves [aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--gold); }
+#moves { display: flex; gap: 7px; overflow-x: auto; margin: 0 -12px; padding: 0 12px 2px; scrollbar-width: none; } #moves button { flex: none; min-height: 48px; padding: 0 14px; border-radius: 8px; background: var(--felt); font-weight: 700; }
+#says { min-height: 66px; } #says b { color: var(--gold); }
+#acts { display: flex; gap: 8px; } #acts button { flex: 1; min-height: 48px; border-radius: 8px; background: var(--plain); font-weight: 700; font-size: 18px; } #acts .go { background: var(--gold); color: #1b1524; }
+#four { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; } #four input { width: 24px; height: 24px; accent-color: var(--gold); }
+dialog { border: 0; padding: 14px; width: min(100vw - 16px, 560px); max-height: calc(100% - 16px); overflow: auto; background: var(--felt); color: var(--ink); border-radius: 12px; } dialog::backdrop { background: rgb(8 6 12 / .75); }
+#big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } #big canvas { width: 100%; display: block; } #big + button { width: 100%; min-height: 48px; margin-top: 14px; border-radius: 8px; background: var(--gold); color: #1b1524; font-weight: 700; }
+h1 { font: 400 26px Limelight, serif; color: var(--gold); margin-bottom: 10px; }
+@media (min-width: 820px) { main { grid-template: 1fr / minmax(0, 1fr) 400px; } #panel { align-self: center; } #list, #moves { flex-wrap: wrap; } }
+@media (max-height: 700px) { #list canvas { height: 56px; width: 70px; } #says { min-height: 44px; font-size: 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="The table"><canvas id="room" role="img" aria-label="The game's poker table"></canvas><div id="warm"></div><div id="burst"></div><p id="shout"></p><p id="loading">Setting the table</p><button id="sound" type="button">Sound on</button><button id="close" type="button">Close up</button><p id="tip" role="status"></p></section>
+  <section id="panel" aria-label="Choices">
+    <nav><button type="button" data-tab="faces">Faces</button><button type="button" data-tab="rooms">Rooms</button><button type="button" data-tab="moves">Moves</button><button type="button" data-tab="wins">Winning</button></nav>
+    <div id="list"></div><div id="moves"></div><p id="says"></p>
+    <label id="four"><input type="checkbox" id="fourbox"> Four suit colours: green clubs, blue diamonds</label>
+    <div id="acts"><button type="button" id="old">How it is today</button><button type="button" id="again" class="go">Play again</button></div>
+  </section>
+</main>
+<dialog id="show"><h1>Close up</h1><div id="big"></div><button type="button">Back to the table</button></dialog>
+<script src="people.js"></script><script src="starters-drawn.js"></script><script src="locals-drawn.js"></script>
+<script type="module">
+import { openRoom } from './room.js';
+import { FACES, ROOMS_LOOK, CARD, paintFace, paintBack } from './deck.js';
+import { play, sound } from './sound.js';
+const $ = id => document.getElementById(id), id = t => 'A23456789TJQK'.indexOf(t[0]) < 0 ? 0 : '23456789TJQKA'.indexOf(t[0]) * 4 + 'cdhs'.indexOf(t[1]);
+await Promise.all(["700 40px 'Barlow Semi Condensed'", "500 17px 'Barlow Semi Condensed'", '400 40px Limelight'].map(f => document.fonts.load(f))).catch(() => {});
+const room = openRoom($('room')), T = room.tricks, style = { face: 'people', four: false, room: 'floor' }; let tab = 'faces', move = 'peel';
+let nth = 0; room.onhear = (what, loud) => play({ deal: nth++ % 2 ? 'deal2' : 'deal', turn: 'flip', slide: 'shove' }[what] || what, 0, loud);
+['renata', 'dominic', 'terry'].forEach((w, i) => room.seat(i + 1, w)); room.lobby = false;
+
+// ---------- the little scenes ----------
+let take = 0, gone = false; const wait = s => { const mine = take; return new Promise(ok => setTimeout(() => { if (mine === take) ok(); }, s * 1000)); }; // a new scene leaves the old one waiting forever, which ends it
+const tip = t => { $('tip').textContent = t; }, STACKS = [252, 250, 260, 240], BOARD = ['Kc', 'As', 'Qd', '7h', 'Tc'].map(id);
+const shout = (t, small = '') => { const el = $('shout'); el.textContent = ''; void el.offsetWidth; el.textContent = t; if (small) { const s = document.createElement('small'); s.textContent = small; el.append(s); } }, burst = () => { const el = $('burst'); el.className = ''; void el.offsetWidth; el.className = 'go'; }, warm = on => { $('warm').className = on ? 'on' : ''; };
+async function count(to, secs) { const mine = take; for (let i = 1; i <= 20; i++) { await wait(secs / 20); if (mine !== take) return; tip(`+$${Math.round(to * (i / 20) ** 1.4)}`); } }
+function set(pot = 0) { take++; tip(''); shout(''); warm(false); room.lamp = 1; room.unpour(); ['renata', 'dominic', 'terry'].forEach((w, i) => { if (gone) room.seat(i + 1, w); }); gone = false; room.pace = 1; room.push = 0; room.clear(); room.undim(); room.dealer(3); STACKS.forEach((s, i) => room.setPile(i, s)); room.setPile(4, pot); room.spotlight([]); $('room').onpointerdown = null; }
+async function lay(mine, board, pot) { set(pot); room.deal([1, 2, 3, 0], mine); room.pace = 6; await wait(.35); room.pace = 1; if (board.length) room.showBoard(board); await wait(.7); }
+const still = () => { set(150); room.deal([1, 2, 3, 0], [id('Js'), id('Qh')]); room.showBoard(BOARD); };
+const last = [id('9h'), id('Kd'), id('4s'), id('9c')];
+const MOVES = {
+  peel: { name: 'Lift the edge', says: 'Your cards stay face down. Drag up on them to roll the edge back, then let go to pick them up. Every hand.', async new() { set(20); room.deal([1, 2, 3, 0], [id('Ah'), id('Ks')]); await wait(.62); T.lieDown(); await wait(.35); tip('Drag up on your cards'); let from = null, touched = false; const c = $('room');
+      c.onpointerdown = e => { if (!room.overMine(...at(e))) return; from = [e.clientX, e.clientY]; touched = true; c.setPointerCapture(e.pointerId); tip(''); }; c.onpointermove = e => { if (from) T.peel((from[1] - e.clientY) / 110, (e.clientX - from[0]) / 160); };
+      c.onpointerup = c.onpointercancel = () => { if (!from) return; from = null; c.onpointerdown = null; T.pickUp(); };
+      await wait(1.6); if (touched) return; T.peelTo(.45, .55); await wait(.95); if (touched) return; T.peelTo(1, .5); await wait(1.1); if (!touched) { c.onpointerdown = null; tip(''); T.pickUp(); } },
+    async old() { set(20); room.deal([1, 2, 3, 0], [id('Ah'), id('Ks')]); } },
+  squeeze: { name: 'The last card', says: 'In an all-in or a big pot, the last card comes to you face down and rolls open. About 3 seconds. A tap would skip it.', async new() { await lay([id('9s'), id('Ks')], last, 280); room.push = .8; T.squeeze(id('Kh')); await wait(4.2); room.push = 0; }, async old() { await lay([id('9s'), id('Ks')], last, 280); room.push = .8; room.showBoard([...last, id('Kh')], true); await wait(2); room.push = 0; } },
+  bets: { name: 'Everyone bets their way', says: 'Renata cuts a neat stack. Dominic splashes the pot. Terry loses one off the edge. Always the same for that person, so it never hints at their cards.', async new() { await lay([id('9s'), id('Ks')], last.slice(0, 3), 60); tip('Renata'); T.bet('neat', 1, 4, 7, () => 130); await wait(2.1); tip('Dominic'); T.bet('splash', 2, 4, 11, () => 230); await wait(2.4); tip('Terry'); T.bet('roll', 3, 4, 4, () => 270); await wait(3.2); tip(''); },
+    async old() { await lay([id('9s'), id('Ks')], last.slice(0, 3), 60); for (const [i, n, w] of [[1, 7, 130], [2, 11, 230], [3, 4, 270]]) { tip(['', 'Renata', 'Dominic', 'Terry'][i]); room.gesture(i, 'bet'); room.throwChips(i, 4, n, () => w); await wait(1.5); } tip(''); } },
+  muck: { name: 'The fold pile', says: 'Folded cards stay in a messy pile until the hand is over, so you can see at a glance who’s out.', async new() { await lay([id('9s'), id('4d')], last.slice(0, 3), 80); for (const i of [1, 3, 0]) { T.muck(i); await wait(.8); } }, async old() { await lay([id('9s'), id('4d')], last.slice(0, 3), 80); for (const i of [1, 3, 0]) { room.fold(i); await wait(.8); } } },
+  crown: { win: true, name: 'The winning five', says: 'At every showdown, the cards that won rise together and the rest go dark. Quick enough to see fifty times.', async new() { await lay([id('Ks'), id('9s')], [...last, id('Kh')], 280); await wait(.3); room.turnUp(2, [id('Ah'), id('4c')]); await wait(1); T.crown(['Kd', 'Kh', 'Ks', '9h', '9c'].map(id)); room.lamp = 1.12; await wait(1.1); tip('Three kings and two nines'); await wait(2); room.lamp = 1; },
+    async old() { await lay([id('Ks'), id('9s')], [...last, id('Kh')], 280); await wait(.3); room.turnUp(0); room.turnUp(2, [id('Ah'), id('4c')]); await wait(1); room.spotlight(['Kd', 'Kh', 'Ks', '9h', '9c'].map(id)); } },
+  small: { win: true, name: 'Small pot', says: 'About a second, with three versions that take turns so it doesn’t wear out. Tap Play again to see the next one.', async new() { await lay([id('Ks'), id('9s')], [id('9h'), id('Kd'), id('4s')], 90); room.setPile(0, 180); await wait(.2); count(90, 1); T.small(() => 252); }, async old() { await lay([id('Ks'), id('9s')], [id('9h'), id('Kd'), id('4s')], 90); room.setPile(0, 180); await wait(.2); room.pushPot([[0, () => 252]]); } },
+  rare: { win: true, name: 'Rare hand', says: 'Each big hand has its own entrance. Play again goes through full house, straight, flush, four of a kind and royal flush.', async new() { const h = RARE[rare++ % RARE.length]; await lay(h.mine.map(id), h.board.map(id), 280); await wait(.4); room.push = .5; burst(); const s = T.crown(h.five.map(id), h.how); room.lamp = 1.2; await wait(h.say); shout(h.name); if (h.how === 'royal') { burst(); warm(true); } await wait(s - h.say + 1.6); room.push = 0; room.lamp = 1; warm(false); }, async old() { const h = RARE[(rare || 1) - 1]; await lay(h.mine.map(id), h.board.map(id), 280); await wait(.4); room.turnUp(0); await wait(.5); room.spotlight(h.five.map(id)); } },
+  big: { win: true, name: 'Big pot', says: 'The lamp takes a knock and swings, the light warms up, and the pot climbs into your stacks chip by chip while the money counts up.', async new() { await lay([id('Ks'), id('9s')], [...last, id('Kh')], 290); room.setPile(0, 60); await wait(.3); warm(true); room.lamp = 1.25; count(290, 2.2); T.big(() => 420); await wait(3.6); warm(false); room.lamp = 1; }, async old() { await lay([id('Ks'), id('9s')], [...last, id('Kh')], 280); room.setPile(0, 60); await wait(.2); room.pushPot([[0, () => 420]]); } },
+  out: { win: true, name: 'Knocking someone out', says: 'Their last chip rolls across the table to you, spins, and drops. Then they get up and go.', async new() { await lay([id('Ks'), id('9s')], [...last, id('Kh')], 0); room.setPile(3, 0); gone = true; await wait(.3); room.look(3, 'lose'); T.knockout(3, () => 260); await wait(2.6); shout('Terry’s out'); await wait(2); shout(''); }, async old() { await lay([id('Ks'), id('9s')], [...last, id('Kh')], 0); room.setPile(3, 0); gone = true; await wait(.5); room.look(3, 'lose'); await wait(.8); room.leave(3); } },
+  table: { win: true, name: 'The table is yours', says: 'You’ve cleaned everyone out. The lamp swings, the deck goes up like a fountain, and the chips rain down.', async new() { set(0); gone = true; for (const i of [1, 2, 3]) { room.setPile(i, 0); room.leave(i); } await wait(.7); room.push = .7; warm(true); room.lamp = 1.25; burst(); T.cleaned(); await wait(1); shout('The table is yours', 'You cleaned them all out'); await wait(3.5); room.push = 0; }, async old() { set(0); gone = true; warm(true); room.push = .7; room.lamp = 1.25; for (const i of [1, 2, 3]) { room.setPile(i, 0); room.leave(i); } room.pour(); } },
+  shuffle: { name: 'A shuffle between hands', says: 'The deck riffles together in the middle, then deals from there. It adds about a second and a half, less if you tap.', async new() { set(0); await wait(.3); T.shuffle(); await wait(1.62); room.deal([1, 2, 3, 0], [id('Ah'), id('Ks')]); }, async old() { set(20); await wait(.3); room.deal([1, 2, 3, 0], [id('Ah'), id('Ks')]); } },
+  riffle: { name: 'Fiddling with chips', says: 'Tap your own chips while they think and you riffle two stacks together. It does nothing but feel good.', async new() { await lay([id('9s'), id('Ks')], last.slice(0, 3), 60); tip('Tap your chips to do it again'); T.riffle(); const c = $('room'); c.onpointerdown = e => { const [x, y] = at(e), [px, py] = room.place(-.95, .1, 1.95); if (Math.hypot(x - px, y - py) < 80) T.riffle(); }; }, old: null },
+};
+const RARE = [
+  { name: 'Full house', how: 'house', say: 1, mine: ['Ks', '9s'], board: ['9h', 'Kd', '4s', '9c', 'Kh'], five: ['Ks', 'Kd', 'Kh', '9s', '9h'] }, { name: 'Straight', how: 'straight', say: .9, mine: ['9s', '8h'], board: ['Th', 'Jc', '4s', 'Qd', '2c'], five: ['8h', '9s', 'Th', 'Jc', 'Qd'] },
+  { name: 'Flush', how: 'flush', say: .7, mine: ['Ah', '8h'], board: ['Kh', '3h', '9c', 'Jh', '4s'], five: ['Ah', 'Kh', 'Jh', '8h', '3h'] }, { name: 'Four of a kind', how: 'quads', say: 1.35, mine: ['Qs', 'Qh'], board: ['Qd', '7c', 'Qc', '2h', '9d'], five: ['Qs', 'Qh', 'Qd', 'Qc', '9d'] },
+  { name: 'Royal flush', how: 'royal', say: .7, mine: ['As', 'Ks'], board: ['Qs', 'Js', '4d', 'Ts', '9h'], five: ['As', 'Ks', 'Qs', 'Js', 'Ts'] }]; let rare = 0;
+const at = e => { const b = $('room').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+function run(old) { const m = MOVES[move]; $('old').hidden = !m.old; $('says').textContent = m.says; (old ? m.old : m.new)(); }
+
+// ---------- the choices ----------
+const two = (c, w, h, a, b) => { const k = h / CARD[1] * .94; for (const [paint, x, turn] of [[a, w * .34, -.07], [b, w * .64, .06]]) { c.save(); c.translate(x, h / 2); c.rotate(turn); c.scale(k, k); c.translate(-CARD[0] / 2, -CARD[1] / 2); const own = document.createElement('canvas'); [own.width, own.height] = CARD; paint(own.getContext('2d')); c.drawImage(own, 0, 0); c.restore(); } };
+const chipTop = (c, look, i, x, y, size) => { const own = document.createElement('canvas'), flat = look.plaque === i; own.width = 256; own.height = flat ? 160 : 256; (flat ? look.slab : look.top)(own.getContext('2d'), look.chips[i]); c.drawImage(own, x - size / 2, y - size / 2 * (flat ? .62 : 1), size, size * (flat ? .62 : 1)); };
+function picture(kind, key) { const el = document.createElement('canvas'), c = el.getContext('2d'); el.width = 276; el.height = 222; if (kind === 'faces') two(c, 276, 222, c => paintFace(c, id('Kd'), { face: key, four: style.four }), c => paintFace(c, id('9s'), { face: key, four: style.four })); else { two(c, 340, 222, c => paintBack(c, { room: key }), () => {}); chipTop(c, ROOMS_LOOK[key], 0, 212, 66, 104); chipTop(c, ROOMS_LOOK[key], ROOMS_LOOK[key].plaque ?? 1, 212, 164, 104); } return el; }
+function fill() {
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab)); const moving = tab === 'moves' || tab === 'wins', set = tab === 'faces' ? FACES : ROOMS_LOOK, key = tab === 'faces' ? 'face' : 'room';
+  $('list').hidden = moving; $('moves').hidden = $('acts').hidden = !moving; $('four').hidden = tab !== 'faces';
+  if (moving) { const from = $('moves').dataset.tab === tab ? $('moves').scrollLeft : 0; $('moves').dataset.tab = tab; $('moves').replaceChildren(...Object.entries(MOVES).filter(([, m]) => !!m.win === (tab === 'wins')).map(([k, m]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = m.name; b.setAttribute('aria-pressed', k === move); b.onclick = () => { move = k; fill(); run(); }; return b; })); $('moves').scrollLeft = from; return; }
+  const was = $('list').scrollLeft; $('list').replaceChildren(...Object.entries(set).map(([k, o]) => { const b = document.createElement('button'); b.type = 'button'; b.append(picture(tab, k), o.name); b.setAttribute('aria-pressed', style[key] === k); b.onclick = () => { style[key] = k; wear(); fill(); }; return b; })); $('list').scrollLeft = was; $('says').textContent = set[style[key]].says;
+}
+function wear() { room.dress(style); room.scenery(style.room === 'nosebleeds'); }
+document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { const was = tab; tab = b.dataset.tab; if (tab === 'moves') move = 'peel'; if (tab === 'wins') { move = 'small'; } fill(); if (tab === 'moves' || tab === 'wins') run(); else if (was === 'moves' || was === 'wins') still(); }; });
+$('fourbox').onchange = e => { style.four = e.target.checked; wear(); fill(); }; $('again').onclick = () => run(); $('old').onclick = () => run(true);
+$('sound').onclick = () => { sound.on = !sound.on; name(); }; const name = () => { $('sound').textContent = sound.on ? 'Sound on' : 'Sound off'; }; name();
+$('close').onclick = () => { const make = (h, fn) => { const el = document.createElement('canvas'); el.width = CARD[0]; el.height = h; fn(el.getContext('2d')); return el; }, look = ROOMS_LOOK[style.room];
+  $('big').replaceChildren(...['As', 'Ks', 'Qh', 'Jd', 'Tc'].map(t => make(CARD[1], c => paintFace(c, id(t), style))), make(CARD[1], c => paintBack(c, style)), ...[0, 1, 2].map(i => make(320, c => chipTop(c, look, i, 160, 160, 300)))); $('show').showModal(); };
+$('show').onclick = e => { if (e.target.closest('button') || e.target === $('show')) $('show').close(); };
+wear(); fill(); still(); $('loading').remove();
+
+// The same pace as the game: every picture while something moves, fewer while nothing does.
+let before = 0; const stopped = new URLSearchParams(location.search).has('stopped'); window.lab = { room, MOVES, style, wear, fill, id };
+function frame(now) { requestAnimationFrame(frame); const gap = now - before; if (document.hidden || room.lost || $('show').open || gap < (room.busy ? 15 : room.acting ? 31 : 64)) return; before = now; room.step(Math.min(.1, gap / 1000), now / 1000); room.draw(); }
+if (!stopped) requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -9,4 +9,4 @@ Nosebleed Stakes is made by Kelbo / Longlight Interactive.
 | 3D library (`vendor/`) | [Three.js](https://threejs.org) 0.180.0 | MIT, in `vendor/three-0.180.0/LICENSE` |
 | Lettering | [Barlow Semi Condensed](https://fonts.google.com/specimen/Barlow+Semi+Condensed) and [Limelight](https://fonts.google.com/specimen/Limelight), from Google Fonts, in `vendor/fonts/` | SIL Open Font Licence, beside the fonts |
 
-The people, the room and the cards are drawn by the game's own code.
+The people, the room, the cards and the trophies are drawn by the game's own code.
