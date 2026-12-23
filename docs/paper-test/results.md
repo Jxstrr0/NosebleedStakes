@@ -63,6 +63,27 @@ hardly fold: you win by betting good hands. At the short fuses the face is worth
 empty. The first try at the short fuses failed: they called so much that waiting for a hand beat outplaying them, so now
 they bet wilder and let go more.
 
+## What the new edges are worth (23 December 2026)
+
+`node sim/career.js edges 600`: big blinds a night for a good player who also reads faces, 600 nights each, give or take about 4.
+The spare ace is from 1,200 nights each, give or take about 3.
+
+| Edge | Staff game | Main floor | High-limit |
+| --- | --- | --- | --- |
+| None | +20 | +21 | +31 |
+| Show them one (only good hands) | +18 | +19 | +30 |
+| Money in your shoe | +20 | +22 | +31 |
+| Trip the breaker | +25, caught 2% | +25, caught 3% | +31, caught 2% |
+| Ace from the dustpan | +20, caught 11% | +22, caught 9% | +27, caught 6% (none: +28) |
+
+None of them is a shortcut, and none is a trap. Every gap is within the noise, so the breaker is the only one that even
+hints at being worth money. The pretend players don't change how they play after showing a hand, so this can't say what
+Show them one is worth to a person who does.
+
+**The spare ace got changed because of this.** At first the cameras could catch the swap, and you were caught whenever two
+aces were shown, even in a hand you lost. It cost about 3 big blinds a night. Now no camera sees it, and the real ace only
+matters if you win the showdown.
+
 ## Side games in a career (22 December 2026)
 
 `node sim/side.js`: 240 real nights at each table, then 4,000 careers a line. Three hands after every night of poker

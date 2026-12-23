@@ -28,7 +28,7 @@ export const EDGES = {
   show: { kind: 'clean', name: 'Show them one', does: 'When everyone lets you have it, turn your cards over. Show a good hand and they’ll believe your next bet. Show a bluff and they’ll start calling.' },
   breaker: { kind: 'crooked', name: 'Trip the breaker', does: 'You know which switch is which. Once a night, the lights go out, the hand is off, and everyone takes their chips back.', each: 1 },
   shoe: { kind: 'clean', name: 'Money in your shoe', does: 'Go broke, and once a night you can buy straight back in. They still have your chips in front of them.', each: 1 },
-  ace: { kind: 'crooked', name: 'Ace from the dustpan', does: 'You swept up a spare ace of spades. Once a night, swap it for your lower card. If the real one gets shown beside it, you’re caught.', each: 1 },
+  ace: { kind: 'crooked', name: 'Ace from the dustpan', does: 'You swept up a spare ace of spades. Once a night, swap it for your lower card. No camera can catch it, but win with it while the real one is showing and everyone will.', each: 1 },
 };
 const PAIRS = [['watch', 'marked'], ['show', 'breaker'], ['trash', 'blind'], ['shoe', 'ace']];
 export const SPARE_ACE = 12 * 4 + 3;         // the ace of spades
@@ -99,8 +99,9 @@ export class Career {
   }
   // Crooked: the lights go out and the hand is off.
   tripBreaker() { if (!this.can('breaker')) return null; if (this.cheat('breaker')) return 'caught'; this.night.callOff(); return 'off'; }
-  // Crooked: the spare ace for your lower card. Returns which card changed, 0 or 1.
-  swapAce() { if (!this.can('ace')) return null; if (this.cheat('ace')) return 'caught'; return this.night.swapIn(SPARE_ACE); }
+  // Crooked: the spare ace for your lower card. Returns which card changed, 0 or 1. It's done under the table, so
+  // the cameras never see it and it doesn't make them look harder. The real ace is the risk.
+  swapAce() { if (!this.can('ace')) return null; this.used.ace = 1; this.deeds.cheats++; return this.night.swapIn(SPARE_ACE); }
   // Clean: you bet, they all let go, and you turn your cards over. Everyone still at the table remembers.
   get canShow() { const n = this.night, r = n?.outcome; return !!(this.has('show') && r && !r.off && !r.shown && r.winner === 0 && n.betOn[0] >= 0 && n.g.board.length && !n.end && this.shownHand !== n.hand && n.sleeve === null); }
   showOne() {
@@ -129,7 +130,7 @@ export class Career {
       if (this.caught[room.id] >= 2) { this.banned[room.id] = this.nights + BAN; out.ban = BAN; this.caught[room.id] = 1; }
     }
     out.won = this.dollars(out.chips) - this.paid;
-    if (out.won > 0 && !this.moves) this.deeds.honest++;
+    if (out.won > 0 && !this.moves && !this.used?.ace) this.deeds.honest++;
     if (out.end === 'won' && !this.beaten.includes(this.table)) {
       this.beaten.push(this.table); out.first = true;
       // A new pair each time. After those run out, a second chance at the ones you passed up.
