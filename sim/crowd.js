@@ -11,15 +11,29 @@ import { Crowd, TABLES } from '../crowd.js';
 const MINDS = ['strong', 'bluff', 'weak', 'medium'];
 const used = new Uint8Array(52), mine = new Array(7), their = new Array(7);
 // Chances against one person who's strong, in the middle, or has nothing.
-function threeWays(cards, board, random, n = 45) {
+// `backs`: what you know about their cards, if you cheated to find out. Either [high, high], ten and up, or { ranks: [r, r] }.
+// Then `odds` says how likely each of the three is now.
+function threeWays(cards, board, random, n = 45, backs = null) {
   used.fill(0); for (const c of cards) used[c] = 1; for (const c of board) used[c] = 1;
-  const draw = () => { let c; do c = Math.floor(random() * 52); while (used[c]); used[c] = 1; return c; }, hands = [];
+  const draw = () => { let c; do c = Math.floor(random() * 52); while (used[c]); used[c] = 1; return c; };
   const early = ([a, b]) => { const x = a >> 2, y = b >> 2; return Math.max(x, y) * 1.6 + Math.min(x, y) * .7 + (x === y ? 14 : 0) + ((a & 3) === (b & 3) ? 1.5 : 0) - Math.min(4, Math.abs(x - y)) * .4; };
-  for (let i = 0; i < n; i++) { const h = [draw(), draw()]; used[h[0]] = used[h[1]] = 0; hands.push({ h, v: board.length ? score([...h, ...board]) : early(h) }); }
-  hands.sort((a, b) => b.v - a.v); mine[5] = cards[0]; mine[6] = cards[1];
-  const share = (a, b) => { let w = 0; for (let i = a; i < b; i++) for (let k = 0; k < 2; k++) { const h = hands[i].h; used[h[0]] = used[h[1]] = 1; their[5] = h[0]; their[6] = h[1]; for (let j = 0; j < 5; j++) mine[j] = their[j] = j < board.length ? board[j] : draw(); const x = score(mine), y = score(their); w += x > y ? 1 : x === y ? .5 : 0; for (let j = board.length; j < 5; j++) used[mine[j]] = 0; used[h[0]] = used[h[1]] = 0; } return w / (b - a) / 2; };
+  const rate = h => board.length ? score([...h, ...board]) : early(h);
+  const deals = Array.from({ length: n }, () => { const h = [draw(), draw()]; used[h[0]] = used[h[1]] = 0; return { h, v: rate(h) }; }).sort((a, b) => b.v - a.v);
+  mine[5] = cards[0]; mine[6] = cards[1];
   const s = Math.round(n * .22), m = Math.round(n * .52);
-  return { strong: share(0, s), medium: share(s, m), nothing: share(m, n) };
+  // My share of the pot against some hands, each played out twice.
+  const share = hands => { let w = 0; for (const { h } of hands) for (let k = 0; k < 2; k++) { used[h[0]] = used[h[1]] = 1; their[5] = h[0]; their[6] = h[1]; for (let j = 0; j < 5; j++) mine[j] = their[j] = j < board.length ? board[j] : draw(); const x = score(mine), y = score(their); w += x > y ? 1 : x === y ? .5 : 0; for (let j = board.length; j < 5; j++) used[mine[j]] = 0; used[h[0]] = used[h[1]] = 0; } return hands.length ? w / hands.length / 2 : .5; };
+  const groups = [deals.slice(0, s), deals.slice(s, m), deals.slice(m)];
+  if (!backs) { const [strong, medium, nothing] = groups.map(share); return { strong, medium, nothing }; }
+  if (backs.ranks) { // you know both ranks, so only the suits are left to guess
+    const [x, y] = backs.ranks, them = [];
+    for (let p = 0; p < 4; p++) for (let q = 0; q < 4; q++) { const h = [x * 4 + p, y * 4 + q]; if (h[0] !== h[1] && !used[h[0]] && !used[h[1]]) them.push({ h, v: rate(h) }); }
+    const e = share(them), place = them.reduce((a, o) => a + deals.filter(d => d.v > o.v).length, 0) / them.length, is = (a, b) => place >= a && place < b ? 1 : .02;
+    return { strong: e, medium: e, nothing: e, odds: { strong: is(0, s), medium: is(s, m), nothing: is(m, n + 1) } };
+  }
+  const highs = ([a, b]) => (a >> 2 >= 8) + (b >> 2 >= 8), fit = groups.map(g => g.filter(d => highs(d.h) === backs[0] + backs[1])), part = k => (fit[k].length + .1) / groups[k].length;
+  const [strong, medium, nothing] = fit.map(f => share(f.slice(0, 24)));
+  return { strong, medium, nothing, odds: { strong: part(0), medium: part(1), nothing: part(2) } };
 }
 
 const cards = (raiseAt, extra) => ({ view, random }) => {
@@ -32,41 +46,47 @@ const cards = (raiseAt, extra) => ({ view, random }) => {
 // position and how each person usually plays. The only difference is whether the face moves that belief.
 const MIX = { strong: .2, bluff: 0, weak: .48, medium: .32 };
 const FOLDS = { strong: .03, medium: .4, weak: .85, bluff: .85 }; // how often each folds to a fair-sized bet
-const thinker = faces => ({ view, random, t, rates, knows }) => {
-  const w = threeWays(view.cards, view.board, random), g = t.g, { can, pot, toCall } = view; let e = 1, gone = 1, callers = 0, soft = 0;
+const thinker = faces => ({ view, random, t, rates, knows, backs }) => {
+  const open = threeWays(view.cards, view.board, random), g = t.g, { can, pot, toCall } = view; let e = 1, gone = 1, callers = 0, soft = 0;
   for (const i of live(g)) {
     if (!i) continue;
-    const last = t.seen[i].at(-1), stale = !last || (last.street < g.street && last.type === 'check'), type = stale ? 'none' : last.type, r = rates[t.people[i]];
+    const w = backs?.[i] ? threeWays(view.cards, view.board, random, 150, backs[i]) : open, last = t.seen[i].at(-1), stale = !last || (last.street < g.street && last.type === 'check'), type = stale ? 'none' : last.type, r = rates[t.people[i]];
     let p = type === 'none' ? { ...MIX } : { ...r[type] };
     if (faces && last && type !== 'none') for (const m of MINDS) p[m] *= knows(i, m, last.look);
+    if (w.odds) { p.strong *= w.odds.strong; p.medium *= w.odds.medium; p.weak *= w.odds.nothing; p.bluff *= w.odds.nothing; }
     const sum = MINDS.reduce((a, m) => a + p[m], 0) || 1; for (const m of MINDS) p[m] /= sum;
     e *= p.strong * w.strong + p.medium * w.medium + (p.weak + p.bluff) * w.nothing;
     const f = !view.street && type === 'none' ? r.early : Math.min(.95, MINDS.reduce((a, m) => a + p[m] * FOLDS[m], 0) * r.late / .54);
     gone *= f; callers += 1 - f; soft += (!view.street ? 1 - r.early : 1 - r.late) / view.foes;
   }
   // The more people a table calls with, the weaker the hands that call you.
-  const a = Math.min(1, .22 / soft), b = Math.min(1 - a, .3 / soft), called = (a * w.strong + b * w.medium + (1 - a - b) * w.nothing) ** Math.max(1, callers);
+  const a = Math.min(1, .22 / soft), b = Math.min(1 - a, .3 / soft), called = (a * open.strong + b * open.medium + (1 - a - b) * open.nothing) ** Math.max(1, callers);
   const worth = b => gone * pot + (1 - gone) * (called * (pot + 2 * b - toCall) - b);
   let best = can.check ? { type: 'check' } : { type: 'fold' }, top = can.check ? e * pot * .85 : 0;
   if (can.call) { const v = (e * (pot + toCall) - toCall) * .95; if (v > top + pot * .02) { top = v; best = { type: 'call' }; } }
   if (can.raise && view.raises < 3) for (const share of [.6, 1]) { const v = worth(toCall + (pot + toCall) * share); if (v > top + pot * .04) { top = v; best = bet(view, share, random); } }
   return best;
 };
-const HEROES = { 'good cards': cards(.45, .02), '  loose': cards(.32, -.02), '  patient': cards(.55, .08), 'habits': thinker(false), 'reads faces': thinker(true), 'learns faces': thinker(true), 'all in': ({ view }) => view.can.raise ? { type: 'raise', to: view.can.raise.max } : { type: view.can.check ? 'check' : 'call' } };
+export const HEROES = { 'good cards': cards(.45, .02), '  loose': cards(.32, -.02), '  patient': cards(.55, .08), 'habits': thinker(false), 'reads faces': thinker(true), 'learns faces': thinker(true), 'all in': ({ view }) => view.can.raise ? { type: 'raise', to: view.can.raise.max } : { type: view.can.check ? 'check' : 'call' } };
 
 // When to get up. The default is to stay for 40 hands, or until someone's cleaned out.
-const PLANS = {
+export const PLANS = {
   stay: t => t.hand >= 40,
   'one lucky hand': t => t.hand >= 40 || t.stacks[0] >= 200 + 40,      // up ten big blinds, gone
   'to the end': t => t.hand >= 150,
   'any win': t => t.hand >= 40 || t.stacks[0] > 200,
   'dodge blinds': t => t.stacks[0] && t.ducked,                         // leaves before the blinds reach them
 };
+// What the learner makes of a look: only what its notes say, plus the true tips it has about each person.
+export const learner = (t, tips = t.people.map(w => w && [w === 'renata' ? 'weak' : 'bluff'])) => (i, m, look) => {
+  if (m === 'medium') return 1 / 6;
+  const n = t.notes[i], tip = tips[i].includes(m), sum = Object.values(n).reduce((a, x) => a + x[m], 0);
+  return ((n[look]?.[m] || 0) + .5 + (tip && look === t.tells[i][m] ? 6 : 0)) / (sum + 3 + (tip ? 6 : 0));
+};
 export function sit(hero, seed, table, rates, count, clear = CLEAR, plan = 'stay') {
   const t = new Crowd(seed, table), random = t.random, tells = t.tells;
   const sure = (i, m, look) => { const base = m === 'medium' ? 1 : 1 - clear, slip = look === '' ? .4 : (tells[i].fidgets.includes(look) ? .25 : 0) + .02; return base * slip + (m !== 'medium' && look === tells[i][m] ? clear : 0); };
-  // The learner only knows what its notes say, plus one true tip about each person.
-  const learnt = (i, m, look) => { const k = m === 'medium' ? null : m, n = t.notes[i], tip = PEOPLE[t.people[i]] === PEOPLE.renata ? 'weak' : 'bluff'; if (!k) return 1 / 6; const sum = Object.values(n).reduce((a, x) => a + x[k], 0); return ((n[look]?.[k] || 0) + .5 + (k === tip && look === tells[i][tip] ? 6 : 0)) / (sum + 3 + (k === tip ? 6 : 0)); };
+  const learnt = learner(t);
   let faced = 0, shown = 0;
   while (!t.end) {
     const g = t.startHand();

@@ -176,6 +176,16 @@ export function openRoom(canvas) {
       moves = moves.filter(v => v.m !== g); g.position.set(x + across * .5, .15 + k * .02 + up * .12, z - up * .6); g.rotation.set(UP + .42 - up * .3, 0, turn - across * .3); g.bend[0] = up * .18; }); shadows();
   }
   function overMine(x, y) { if (low || !hands[0].length || !hands[0][0].visible) return false; const [ax, ay] = place(-.45, .15, .75), [bx, by] = place(.48, .15, 1.38); return x > ax && x < bx && y > ay && y < by; }
+  // One card at a time, for the side games. A null id lies face down until `reveal`. `n` is its place in the pile.
+  function lay(id, x, z, size, n = 0, wait = 0) {
+    const g = card(id); g.scale.setScalar(size); order(g, 3 + n); board.push(g); g.home = [x, .012 + n * .004, z]; g.visible = false; after(wait, () => { g.visible = true; hear('deal'); });
+    move(g, { p: g.home, r: [id == null ? DOWN : UP, 0, 0] }, .32, wait, .3); return g;
+  }
+  function reveal(g, id, slow) { // slow: a corner comes up first
+    const over = () => { hear('turn'); g.front.material.map = cardFace(id); g.shows = id; move(g, { p: g.home, r: [UP, 0, 0], ease: 'soft' }, .34, 0, .26); };
+    if (slow) move(g, { bend: [0, -.5], ease: 'soft' }, .5, 0, 0, over); else over();
+  }
+  function slideTo(g, x, z, n) { order(g, 3 + n); g.home = [x, .012 + n * .004, z]; move(g, { p: g.home, r: [g.shows == null ? DOWN : UP, 0, 0] }, .3); }
   function turnUp(seat, cards) { // stands their cards up so you can read them. Yours slide up beside the board
     hear('turn', .8); const [x, z] = SEATS[seat].show; if (!seat) {
       low = true; board.forEach(g => move(g, { p: [g.position.x, .012, -.14] }, .4)); return hands[0].forEach((g, k) => move(g, { p: [x + (k ? .2 : -.2), .06, z], r: [UP + .15, 0, 0], s: .38 }, .4)); }
@@ -385,7 +395,7 @@ export function openRoom(canvas) {
   const draw = () => { if (lost) return; if (renderer.shadowMap.needsUpdate) layChips(); renderer.render(scene, camera); };
   shadows();
   return {
-    knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, fold, hold, overMine, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
+    knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
     turnUp, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, step, draw,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
     set lean(x) { leanTo = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
