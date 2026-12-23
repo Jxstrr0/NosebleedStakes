@@ -95,6 +95,7 @@ Kelbo picked this on 23 December 2026, from three. You're the night cleaner, so 
 - **Tape** for people's names and money, your own money, and edges. Tap someone, or their tape, for your notes on them.
 - **Order slips** for your move, torn along the top and running off the bottom of the screen: grey folds, green checks or calls, yellow bets. How much to bet is one slip with the sizes side by side, so your cards still show above it.
 - **A notebook** with a page for each person, **a clipboard** for the rooms, and **a taped-up page** for anything else you read.
+- **The title screen** is the empty table: the game's name in the lamp's light, and order slips off the same pad at the bottom, bottom right in a wide window. Yellow is the one to press. Nothing new moves there, so the phone stays cool.
 - **Chalk** on the felt for the pot and what you have.
 - **Handwriting** (Covered By Your Grace) is for short things: names, money, a word or two. Whole sentences stay in Barlow Semi Condensed. Limelight is only for the game's name.
 - Paper is a dim `--sheet`, not white, so it doesn't glare in a dark room. On paper the colour variables turn to ink, so `--gold` is a red pen.
