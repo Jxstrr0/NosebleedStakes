@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { choices, randomFrom } from '../rules.js';
-import { Career, ROOMS, EDGES, START, BAN } from '../career.js';
+import { Career, ROOMS, EDGES, START, BAN, SPARE_ACE } from '../career.js';
+import { PEOPLE, newMemory, noticeShow } from '../players.js';
+import { TABLES, TEMPER } from '../crowd.js';
 
 // Plays a night with random but legal moves.
 function playNight(c, room, random, wild = .3, crooked = false) {
@@ -61,7 +63,7 @@ test('the backs only ever say high or low, and only with the edge', () => {
 test('closing the page mid-night keeps your chips', () => {
   const c = new Career(3); c.sit('staff'); c.night.startHand(); c.sitting.chips = 260;
   assert.equal(new Career(0, c.save()).bank, START.bank - 200 + 260);
-  assert.ok(Object.keys(EDGES).length === 4);
+  assert.ok(Object.values(EDGES).every(e => e.name && e.does && ['clean', 'crooked'].includes(e.kind)));
 });
 
 test('people remember how you bet, from night to night, and only those who saw it', () => {
@@ -83,4 +85,65 @@ test('rooms open when you have earned enough, and stay open', () => {
 
 test('reputation: honest nights and passing up a cheat count one way, cheating and getting caught the other', () => {
   const c = new Career(1); c.take('watch'); assert.equal(c.reputation, 3); c.take('marked'); c.sit('staff'); c.night.startHand(); if (!c.night.g.over) c.readBacks(); assert.ok(c.reputation < 3);
+});
+
+// Sits down with the edges you ask for, at the start of a hand where it's your turn.
+function yourTurn(seed, ...edges) {
+  for (let s = seed; ; s++) { const c = new Career(s); edges.forEach(e => c.take(e)); c.sit('staff'); const g = c.night.startHand(); while (!g.over && g.turn) c.night.theirs(); if (!g.over) return c; }
+}
+
+test('tables take turns in a room, and each one is beaten by itself', () => {
+  const c = new Career(8), seen = [];
+  for (let i = 0; i < 4; i++) { c.bank = 900; seen.push(c.tableFor(ROOMS[0])); c.sit('staff'); assert.deepEqual(c.night.people.slice(1), TABLES[seen[i]].people); c.night.stacks[0] = 620; c.night.end = 'won'; const out = c.finish(); assert.equal(out.first, i < 2); if (out.offer) c.take(out.offer[0]); }
+  assert.deepEqual(seen, ['regulars', 'late', 'regulars', 'late']); assert.deepEqual(c.beaten, ['regulars', 'late']);
+  for (const r of ROOMS) for (const t of r.tables) for (const w of TABLES[t].people) assert.ok(PEOPLE[w], w);
+});
+
+test('a new pair of edges for each table, then a second chance at the ones you passed up', () => {
+  const c = new Career(3), got = [];
+  for (const [room, n] of [['staff', 2], ['floor', 2], ['limit', 2]]) for (let i = 0; i < n; i++) { c.bank = c.best = 9000; c.sit(room); c.night.end = 'won'; const o = c.finish().offer; assert.deepEqual(o.map(e => EDGES[e].kind), ['clean', 'crooked']); assert.ok(!o.some(e => c.has(e))); c.take(o[i]); got.push(o[i]); }
+  assert.equal(new Set(got).size, 6);
+});
+
+test('a career saved before the new tables and people still loads', () => {
+  const old = new Career(4).save(); delete old.visits; old.beaten = ['staff']; for (const w of ['dot', 'marcel', 'odette', 'penny']) { delete old.tells[w]; delete old.notes[w]; delete old.you[w]; }
+  const c = new Career(0, old); assert.deepEqual(c.beaten, ['regulars']); assert.ok(c.tells.dot.bluff && c.you.penny);
+  assert.deepEqual(new Career(0, old).tells, c.tells); c.sit('staff');
+});
+
+test('the breaker: the hand never happened, once a night', () => {
+  const c = yourTurn(5, 'breaker', 'blind'), n = c.night, before = [...n.before]; assert.equal(c.tripBreaker(), 'off');
+  assert.deepEqual(n.stacks, before); assert.ok(n.g.over && !n.end); assert.equal(n.outcome.change, 0); c.afterHand();
+  n.startHand(); assert.equal(c.tripBreaker(), null);
+});
+
+test('the spare ace: takes your lower card, and gives you away only if two are shown', () => {
+  let safe = 0, twin = 0;
+  for (let s = 1; s < 400; s++) {
+    const c = yourTurn(s * 50, 'ace', 'blind'), n = c.night, was = [...n.g.cards[0]], k = c.swapAce(); if (k === null) { assert.ok(was.includes(SPARE_ACE) || n.g.board.includes(SPARE_ACE)); continue; }
+    assert.equal(n.g.cards[0][k], SPARE_ACE); assert.ok(was[k] >> 2 <= was[1 - k] >> 2);
+    while (!n.g.over) { if (n.g.turn) n.theirs(); else n.yours({ type: choices(n.g).check ? 'check' : 'call' }); }
+    const two = n.g.result.shown && [...n.g.board, ...n.g.cards.filter((h, i) => i && !n.g.folded[i]).flat()].includes(SPARE_ACE);
+    assert.equal(n.end === 'caught', two); if (!two) { safe++; continue; }
+    twin++; const out = c.finish(); assert.equal(out.how, 'twin'); assert.equal(out.chips, 0);
+  }
+  assert.ok(safe > 100 && twin > 10, `${safe} ${twin}`);
+});
+
+test('money in your shoe: one more buy-in, once a night, and the sums still work', () => {
+  const c = new Career(6); c.take('shoe'); c.bank = 700; c.sit('staff'); c.night.startHand(); c.night.stacks[0] = 0; c.night.end = 'broke';
+  assert.ok(c.buyBack()); assert.equal(c.bank, 300); assert.equal(c.night.end, null); assert.equal(c.night.stacks[0], 200);
+  c.night.end = 'broke'; assert.ok(!c.canBuyBack); c.night.end = 'left'; const out = c.finish(); assert.equal(out.won, -200); assert.equal(c.bank, 500);
+});
+
+test('showing a good hand makes them believe you, and showing a bluff makes them call', () => {
+  const good = newMemory(), bluff = newMemory(), was = newMemory(); noticeShow(good, true); noticeShow(bluff, false);
+  assert.ok(good.heat < was.heat && good.honest > was.honest); assert.ok(bluff.heat > was.heat && bluff.honest < was.honest);
+  for (const w of ['renata', 'marcel', 'odette', 'penny']) assert.ok(PEOPLE[w].nerve(good) < PEOPLE[w].nerve(bluff), w);
+});
+
+test('a hothead who loses a real pot is angry for a few hands, then cools off', () => {
+  let c, n, seat = 0, tries = 0;
+  do { c = new Career(100 + tries++); c.visits.staff = 1; c.sit('staff'); n = c.night; for (let h = 0; h < 25 && !n.end && !seat; h++) { const g = n.startHand(); while (!g.over) g.turn ? n.theirs() : n.yours({ type: choices(g).check ? 'check' : 'call' }); seat = n.outcome.angry[0] || 0; } } while (!seat);
+  assert.equal(n.people[seat], 'marcel'); assert.ok(n.before[seat] - n.stacks[seat] >= TEMPER.pot); assert.equal(n.angry[seat], TEMPER.hands);
 });

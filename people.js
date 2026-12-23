@@ -97,6 +97,25 @@ const CAST = {
     hairFront: [[-.92, -.05, .02], [-.92, -.05, .02], [-1.04, -.6, .05], [-.86, -1.16, .1], [-.36, -1.52, .15], [.3, -1.54, .15], [.86, -1.2, .1], [1.04, -.6, .05], [.92, -.05, .02], [.92, -.05, .02], [.88, -.5, .15], [.72, -.9, .3], [.34, -1.06, .4], [.12, -.94, .45], [.12, -.94, .45], [-.1, -1.08, .45], [-.5, -1.02, .38], [-.78, -.78, .25], [-.86, -.45, .15]],
     strands: [[[.12, -1.0, .45], [.2, -1.25, .35], [.1, -1.48, .2]], [[.4, -1.08, .4], [.55, -1.26, .28], [.5, -1.44, .18]], [[-.4, -1.04, .4], [-.5, -1.25, .28], [-.4, -1.46, .18]]],
   },
+  coats: {
+    name: 'Dot', skin: '#eec0a4', blush: '#e27c72', hair: '#b9a3c4', eye: '#4f7d8c', lidRest: .12, eyeW: .22, browW: .05, noseW: 1.02, jaw: .84, chin: .4, len: 1.2, neck: .46, lip: '#d2476a', sw: 1.72, lashes: true, old: true, earrings: true, glasses: '#e0567a',
+    hairBack: [[-1.0, .1, -.3], [-1.26, -.3, -.2], [-1.24, -.9, -.2], [-.86, -1.4, -.1], [.86, -1.4, -.1], [1.24, -.9, -.2], [1.26, -.3, -.2], [1.0, .1, -.3], [.6, .3, -.5], [-.6, .3, -.5]],
+    hairFront: [[-.92, .06, .05], [-.92, .06, .05], [-1.2, -.14, .05], [-1.28, -.56, .05], [-1.1, -.98, .1], [-.7, -1.4, .12], [0, -1.56, .15], [.7, -1.4, .12], [1.1, -.98, .1], [1.28, -.56, .05], [1.2, -.14, .05], [.92, .06, .05], [.92, .06, .05], [.86, -.36, .2], [.66, -.66, .34], [.4, -.72, .42], [.2, -.92, .45], [0, -.8, .47], [-.24, -.92, .45], [-.44, -.72, .42], [-.68, -.66, .34], [-.86, -.36, .2]],
+    bun: [[-.4, -1.45, -.1], [-.56, -1.72, -.1], [-.4, -2.04, -.1], [0, -2.18, -.1], [.4, -2.04, -.1], [.56, -1.72, -.1], [.4, -1.45, -.1]],
+    strands: [[[-.36, -1.46, .15], [-.1, -1.62, .1], [.36, -1.46, .15]], [[-.9, -.98, .2], [-.72, -.8, .3], [-.86, -.6, .25]], [[.9, -.98, .2], [.72, -.8, .3], [.86, -.6, .25]], [[-.2, -1.9, 0], [.05, -1.75, 0], [.25, -1.92, 0]]],
+  },
+  cook: {
+    name: 'Marcel', skin: '#e3a582', blush: '#d6503c', hair: '#8c3a22', eye: '#54713f', lidRest: .1, eyeW: .185, browW: .135, noseW: 1.3, jaw: .95, chin: .56, len: 1.24, neck: .72, lip: '#a9584a', sw: 2.2, bigMoustache: true, scarf: '#c5283d',
+    hairBack: [[-.92, .16, -.2], [-1.04, -.2, -.2], [-1.0, -.56, -.2], [-.8, -.7, -.2], [.8, -.7, -.2], [1.0, -.56, -.2], [1.04, -.2, -.2], [.92, .16, -.2]],
+    hairFront: [[-.9, .1, .04], [-.9, .1, .04], [-.99, -.26, .05], [-.94, -.62, .08], [-.94, -.62, .08], [-.84, -.5, .16], [-.83, -.2, .14], [-.83, -.2, .14]],
+    strands: [], twoSided: true,
+  },
+  allin: {
+    name: 'Odette', skin: '#7d4a34', blush: '#8f3b3b', hair: '#efe3c6', eye: '#a8782c', lidRest: .2, eyeW: .225, browW: .062, noseW: 1, jaw: .72, chin: .28, len: 1.3, neck: .38, lip: '#c22f4a', sw: 1.6, lashes: true, hoops: true,
+    hairBack: [[-.9, -.2, -.2], [-.98, -.7, -.2], [-.66, -1.26, -.1], [0, -1.42, 0], [.66, -1.3, -.1], [.98, -.7, -.2], [.9, -.2, -.2], [.5, 0, -.5], [-.5, 0, -.5]],
+    hairFront: [[-.9, -.3, .04], [-.9, -.3, .04], [-.97, -.7, .06], [-.8, -1.14, .1], [-.4, -1.4, .15], [.2, -1.62, .18], [.72, -1.52, .15], [1.04, -1.1, .1], [.98, -.66, .06], [.9, -.3, .04], [.9, -.3, .04], [.84, -.66, .2], [.56, -.86, .36], [.1, -.9, .46], [-.4, -1.04, .4], [-.72, -.86, .26], [-.85, -.6, .16]],
+    strands: [[[-.5, -1.1, .3], [.1, -1.3, .3], [.7, -1.2, .2]], [[-.2, -1.0, .42], [.3, -1.08, .4], [.86, -.92, .2]]],
+  },
   dealer: { // the house dealer at the side games
     name: 'The dealer', skin: '#8a5638', blush: '#7c3c34', hair: '#241c26', eye: '#4a3222', lidRest: .1, eyeW: .215, browW: .07, noseW: 1, jaw: .76, chin: .34, len: 1.28, neck: .46, lip: '#8a4a42', lashes: true,
     hairBack: [[-.93, -.1, -.3], [-1.02, -.7, -.2], [-.66, -1.3, -.1], [0, -1.46, 0], [.66, -1.3, -.1], [1.02, -.7, -.2], [.93, -.1, -.3], [.6, .2, -.5], [-.6, .2, -.5]],
@@ -134,6 +153,7 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
   const face = [[0, -1.24, .3], [.6, -1.06, .2], [.86, -.6, .1], [.89, -.1, .05], [.86, .3, .05], [k.jaw, .74, .1], [k.chin, len - .1, .22], [0, len, .28],
     [-k.chin, len - .1, .22], [-k.jaw, .74, .1], [-.86, .3, .05], [-.89, -.1, .05], [-.86, -.6, .1], [-.6, -1.06, .2]];
   g.fill(k.hairBack, hairSh); g.line(k.hairBack, hairInk, W, true);
+  if (k.bun) { g.fill(k.bun, hair); g.clip(k.bun, () => g.shade([[-1, -1.72, 0], [0, -1.8, 0], [1, -1.72, 0], [1, -1, 0], [-1, -1, 0]], hair, hairSh, 0, -.12)); g.line(k.bun, hairInk, W, true); }
   if (k.hat) hatBack(g, L, W);
   body(g, who, k, L, { skin, sh, ink, W }, P, t);
 
@@ -144,6 +164,7 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
     if (k.earrings) { g.fill([[1.0, .44, .06], [1.05, .56, .06], [1.0, .68, .06], [.95, .56, .06]].map(([x, y, z]) => [x * d * .93, y + .1, z]), d > 0 ? '#c98a2e' : '#ffd76a'); }
   }
 
+  if (k.hoops) for (const d of [-1, 1]) g.line([[1.0, .34, .04], [1.14, .5, .04], [1.0, .68, .04], [.88, .5, .04]].map(([x, y, z]) => [x * d, y, z]), d > 0 ? '#c98a2e' : '#ffcf5a', .05, true);
   // the head: one flat colour, one hard shadow
   g.fill(face, skin);
   g.clip(face, () => {
@@ -175,10 +196,11 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
   if (P.smile > .3 || P.smirk > .4) for (const d of [-1, 1]) if (P.smile > .3 || d < 0) g.brush([[.25 * d, .42, .55], [.41 * d, .56, .46], [.42 * d, .72, .43]], mix(ink, sh, .35), .026);
   if (P.browIn > .5) g.brush([[-.045, -.4, .55], [-.06, -.3, .56], [-.045, -.22, .56]], ink, .025), g.brush([[.05, -.4, .55], [.07, -.3, .56], [.05, -.22, .56]], ink, .025);
 
-  mouth(g, k, P, { skin, sh, ink });
+  mouth(g, k, P, { skin, sh, ink, hairSh });
   eyes(g, k, P, { skin, sh, ink, hair, hairSh, L, W, s, who });
 
   // hair over the top
+  if (k.twoSided) { const o = flip(k.hairFront); g.fill(o, hair); g.line(o, hairInk, W, true); } // short at the sides, bare on top
   g.fill(k.hairFront, hair);
   g.clip(k.hairFront, () => {
     if (topLit) g.shade([[-1.4, -.72, 0], [-.8, -.9, .2], [0, -.98, .4], [.8, -.9, .2], [1.4, -.72, 0], [1.4, 1.2, 0], [-1.4, 1.2, 0]], hair, hairSh, 0, -.14);
@@ -198,7 +220,9 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   });
   const lid = k.hat || k.capHat;
-  if (topLit) rim(k.hairFront, k.hairFront.filter(p => p[1] < -1.0 && p[2] < .3));
+  if (topLit && lid) ; // the brim keeps the lamp off
+  else if (topLit && k.twoSided) rim(face, [[-.6, -1.06, .2], [0, -1.24, .3], [.6, -1.06, .2]]); // a bare head catches the lamp
+  else if (topLit) rim(k.hairFront, k.hairFront.filter(p => p[1] < -1.0 && p[2] < .3));
   else if (who === 'careful') rim(k.hairFront, [[.4, -1.5, .15], [1.0, -1.0, .12], [1.13, -.3, .1], [1.1, .4, .05], [.88, .8, .02]]);
   else {
     if (!lid) rim(k.hairFront, [[.4, -1.56, .1], [.86, -1.2, .1], [1.05, -.66, .05], [.95, -.12, .05]]);
@@ -239,6 +263,7 @@ function mouth(g, k, P, o) {
     }
   }
   if (!k.lashes) g.brush([[-.12, bot[1] + .11, .52], [0, bot[1] + .135, .52], [.13, bot[1] + .11, .52]], o.sh, .05, .1, .1);
+  if (k.bigMoustache) for (const d of [-1, 1]) { const f = [[0, .5, .62], [.18 * d, .5, .58], [.42 * d, .58 - up, .48], [.6 * d, .8 - up, .38], [.6 * d, .8 - up, .38], [.4 * d, .8 - up * .8, .48], [.16 * d, .7, .56], [0, .64, .62]]; g.both(f, d > 0 ? o.hairSh || '#5e2a20' : k.hair, o.ink, .02); }
   if (k.moustache) for (const d of [-1, 1]) g.fill([[0, .53, .6], [.14 * d, .54, .57], [.33 * d, .64 - up, .48], [.46 * d, .57 - up - .05, .42], [.46 * d, .57 - up - .05, .42], [.32 * d, .72 - up * .7, .48], [.12 * d, .66, .56], [0, .62, .6]], d > 0 ? '#251d24' : '#4b3b3f');
   if (k.goatee) for (const d of [-1, 1]) g.fill([[0, .53, .6], [.16 * d, .55, .56], [.32 * d, .7 - up, .48], [.33 * d, .85 - up, .46], [.26 * d, .78 - up * .7, .5], [.12 * d, .65, .57], [0, .62, .6]], d > 0 ? '#9d9bb8' : '#e6e9ef');
 }
@@ -347,6 +372,19 @@ function body(head, who, k, L, o, P, t) {
     two(torso(1.46, .44), '#26313a', R);
     two([[-n, 1.44, .05], [0, 2.0, .05], [n, 1.44, .05], [.46, 2.3, .05], [.2, 4.6, .05], [-.2, 4.6, .05], [-.46, 2.3, .05]], '#e9e6df', [[.1, 1.3, 0], [.08, 4.6, 0], [2, 4.6, 0], [2, 1.3, 0]]);
     lapel(-1, '#33424d'); lapel(1, '#33424d'); g.both([[-.12, 1.88, .12], [.12, 1.88, .12], [.08, 2.06, .12], [.18, 3.4, .12], [0, 3.7, .12], [-.18, 3.4, .12], [-.08, 2.06, .12]], '#2f8f7f', '#0c2b2b', W);
+  } else if (who === 'coats') { // a pink cardigan, a cream blouse and a name badge
+    two(torso(1.5, .42), '#b8586f', R);
+    two([[-n, 1.44, .05], [0, 1.9, .05], [n, 1.44, .05], [.52, 2.3, .05], [.3, 4.6, .05], [-.3, 4.6, .05], [-.52, 2.3, .05]], '#f3e7d2', R); lapel(-1, '#cc6c82'); lapel(1, '#cc6c82');
+    for (let i = 0; i < 6; i++) { const a = i / 5 * Math.PI; g.both([[-.05, -.05], [.05, -.05], [.05, .05], [-.05, .05]].map(([x, y]) => [Math.cos(a) * .5 + x, 1.62 + Math.sin(a) * .4 + y, .14]), '#fff6e2', '#6b4a3a', W * .7); }
+    g.both([[-1.16, 2.36, .1], [-1.16, 2.36, .1], [-.66, 2.4, .1], [-.66, 2.4, .1], [-.67, 2.62, .1], [-.67, 2.62, .1], [-1.17, 2.58, .1], [-1.17, 2.58, .1]], '#e0a53c', '#4a2c1c', W);
+  } else if (who === 'cook') { // kitchen whites and a red neckerchief
+    two(torso(1.36, .4), '#e9e2d4', R); g.line([[.36, 1.9, .1], [.42, 2.6, .1], [.4, 4.6, .1]], '#5a4a48', W);
+    for (const y of [2.3, 2.75, 3.2]) for (const x of [-.36, .2]) g.both([[-.06, 0], [0, -.06], [.06, 0], [0, .06]].map(([a, b]) => [x + a, y + b, .12]), '#4a3a40', '#1b1524', W * .5);
+    two([[-n - .1, 1.2, .1], [0, 1.5, .16], [n + .1, 1.2, .1], [n + .26, 1.6, .1], [0, 2.04, .16], [-n - .26, 1.6, .1]], k.scarf, R); g.both([[-.1, 1.86, .16], [.12, 1.84, .16], [.3, 2.36, .16], [.04, 2.2, .16], [-.22, 2.4, .16]], k.scarf, '#4a1020', W);
+  } else if (who === 'allin') { // a high-collared black jacket with gold edges
+    two(torso(1.44, .42), '#2a2436', R);
+    for (const d of [-1, 1]) g.both([[.06, 2.1, .12], [.06, 2.1, .12], [n + .04, 1.16, .1], [n + .04, 1.16, .1], [n + .34, 1.3, .1], [n + .34, 1.3, .1], [n + .3, 1.9, .1], [.1, 2.5, .12]].map(([x, y, z]) => [x * d, y, z]), '#3b3350', '#0c0a10', W);
+    for (const d of [-1, 1]) g.line([[.06 * d, 2.12, .13], [(n + .04) * d, 1.18, .11]], '#ffcf5a', .04); g.line([[0, 2.2, .13], [0, 4.6, .13]], '#e0a53c', .045);
   } else {
     two(torso(1.4, .38), '#2c3f66', R); lapel(-1, '#38507f'); lapel(1, '#38507f');
     g.both([[-1.05, 2.5, .1], [-.85, 2.6, .1], [-.66, 2.5, .1], [-.7, 2.85, .1], [-.85, 3.0, .1], [-1.02, 2.85, .1]], '#ffd15c', '#5a3d08', W);
@@ -358,9 +396,9 @@ function body(head, who, k, L, o, P, t) {
 }
 function hatBack() {}
 function hatFront(g, L, W) { // a neat flat-brimmed hat
-  const crown = [[-.86, -.86, .1], [-.86, -.86, .1], [-.82, -1.5, 0], [-.6, -1.78, 0], [0, -1.7, 0], [.6, -1.78, 0], [.82, -1.5, 0], [.86, -.86, .1], [.86, -.86, .1], [0, -.74, .5]], col = '#33424d', s = mul(col, L.shade), i = mix(s, L.dark, .7);
-  g.fill(crown, col); g.clip(crown, () => { g.fill([[.25, -2, 0], [.36, -.6, 0], [2, -.6, 0], [2, -2, 0]], s); g.fill([[-1, -1.08, .2], [0, -.96, .5], [1, -1.08, .2], [1, -.7, .2], [0, -.6, .5], [-1, -.7, .2]], '#2f8f7f'); }); g.line(crown, i, W, true);
-  const brim = [[-1.42, -.8, .1], [-.7, -.98, .3], [0, -.92, .5], [.7, -.98, .3], [1.42, -.8, .1], [.8, -.66, .5], [0, -.58, .72], [-.8, -.66, .5]]; g.fill(brim, col); g.clip(brim, () => g.fill([[.2, -1.2, .4], [.3, -.4, .4], [2, -.4, 0], [2, -1.2, 0]], s)); g.line(brim, i, W, true);
+  const crown = [[-.86, -.86, .1], [-.86, -.86, .1], [-.82, -1.5, 0], [-.6, -1.78, 0], [0, -1.7, 0], [.6, -1.78, 0], [.82, -1.5, 0], [.86, -.86, .1], [.86, -.86, .1], [0, -.74, .5]], under = g.st.light === 'top', col = under ? '#4a5f6b' : '#33424d', s = mul(col, L.shade), i = mix(s, L.dark, .7);
+  g.fill(crown, col); g.clip(crown, () => { g.fill(under ? [[-1, -1.38, 0], [0, -1.3, 0], [1, -1.38, 0], [1, -.5, 0], [-1, -.5, 0]] : [[.25, -2, 0], [.36, -.6, 0], [2, -.6, 0], [2, -2, 0]], s); g.fill([[-1, -1.08, .2], [0, -.96, .5], [1, -1.08, .2], [1, -.7, .2], [0, -.6, .5], [-1, -.7, .2]], '#2f8f7f'); }); g.line(crown, i, W, true);
+  const brim = [[-1.42, -.8, .1], [-.7, -.98, .3], [0, -.92, .5], [.7, -.98, .3], [1.42, -.8, .1], [.8, -.66, .5], [0, -.58, .72], [-.8, -.66, .5]]; g.fill(brim, col); if (!under) g.clip(brim, () => g.fill([[.2, -1.2, .4], [.3, -.4, .4], [2, -.4, 0], [2, -1.2, 0]], s)); g.line(brim, i, W, true);
 }
 function capFront(g, L, W) {
   const col = '#22335a', s = mul(col, L.shade), i = mix(s, L.dark, .7);
@@ -386,7 +424,7 @@ function underLamp(g, len, skin, sh) {
 // Drawn in the same measurements as the body, so the two sheets line up.
 // pose.hands moves them: [[out, down], [out, down]], left hand on the screen first, and the forearm follows.
 // pose.drum lifts the fingertips one after another.
-const SLEEVE = { bigshot: ['#c79a62', '#fff3df'], careful: ['#5d6e67', '#e8dcc8'], drunk: ['#3f5c8a', '#fff3df'], mentor: ['#3a2b55', '#fff3df'], dealer: ['#ece6da', '#fff3df'] };
+const SLEEVE = { bigshot: ['#c79a62', '#fff3df'], careful: ['#5d6e67', '#e8dcc8'], drunk: ['#3f5c8a', '#fff3df'], mentor: ['#3a2b55', '#fff3df'], dealer: ['#ece6da', '#fff3df'], collector: ['#26313a', '#e9e6df'], coats: ['#b8586f', '#f3e7d2'], cook: ['#e9e2d4', '#cfc4b2'], allin: ['#2a2436', '#e0a53c'] };
 function arms(ctx, who, cx, cy, s, pose, light) {
   const L = Object.assign({}, NIGHT, light), st = L.style || STYLE, k = { ...CAST[who], ...(st.cast && st.cast[who]) }, P = { ...REST, ...pose }, topLit = st.light === 'top';
   const g = new Pen(ctx, cx - P.yaw * .1 * s, cy, s, { yaw: P.yaw * .25, st }), W = .024 * st.ink, sw = shoulders(who, k), big = k.hand || 1, c = ctx;

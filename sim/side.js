@@ -20,7 +20,7 @@ function career(seed, nights, plan) {
     for (const r of ROOMS) if (c.best >= r.opens) at[r.id] ??= c.nights;
     if (at.nosebleeds !== undefined) break;
     if (c.stuck) { c.shift(); shifts++; continue; }
-    const room = ROOMS.filter(r => !c.shut(r)).at(-1), list = nights[room.table], n = list[Math.floor(random() * list.length)];
+    const room = ROOMS.filter(r => !c.shut(r)).at(-1), list = nights[c.tableFor(room)], n = list[Math.floor(random() * list.length)];
     c.sit(room.id); c.night.stacks[0] = n.chips; c.night.end = n.won ? 'won' : n.chips ? 'left' : 'broke'; c.finish();
     if (plan) for (let can; (can = visit(c));) side += gamble(c, can, plan);
   }
@@ -34,7 +34,7 @@ function gamble(c, can, [on, size]) {
 const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
 
 if (isMainThread) {
-  const n = +process.argv[2] || 240, careers = +process.argv[3] || 4000, tables = [...new Set(ROOMS.map(r => r.table).filter(Boolean))];
+  const n = +process.argv[2] || 240, careers = +process.argv[3] || 4000, tables = [...new Set(ROOMS.flatMap(r => r.tables))];
   const jobs = HEROES.flatMap(hero => tables.map(table => ({ hero, table, n }))), nights = {};
   await Promise.all(jobs.map(j => new Promise((ok, no) => new Worker(fileURLToPath(import.meta.url), { workerData: j }).on('message', m => { (nights[j.hero] ??= {})[j.table] = m; ok(); }).on('error', no))));
   console.log(`${n} nights at each table, ${careers} careers a line, watched for up to ${LONG} nights. Give or take about ${(100 / Math.sqrt(careers)).toFixed(1)} points.`);

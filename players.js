@@ -28,6 +28,12 @@ export function noticeCards(memory, hadIt) {
   memory.shown++;
 }
 
+// Call when you turn your cards over on purpose after they all let go. It sticks more than a showdown does.
+export function noticeShow(memory, hadIt) {
+  noticeCards(memory, hadIt);
+  memory.heat += ((hadIt ? 0 : .8) - memory.heat) * .45; // "always has it", or "bets with anything"
+}
+
 // ---------- the cast ----------
 
 const between = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -37,6 +43,8 @@ const between = (v, a, b) => Math.max(a, Math.min(b, v));
 // nerve    how much worse than the odds they'll still call (below zero = folds easily)
 // joins    how good two cards must be to play at a full table (one on one they play nearly everything)
 // trap     how often they hide a great hand by checking
+// tip      the one true look you know from years of watching them: 'bluff' unless it says otherwise
+// hot      what changes while they're angry
 export const PEOPLE = {
   dominic: {
     name: 'Dominic', title: 'the big shot', joins: .47,
@@ -47,7 +55,7 @@ export const PEOPLE = {
   },
   renata: {
     name: 'Renata', title: 'the careful one', joins: .58,
-    strong: [.62, .74], size: .7, trap: .45, looks: ['chips', 'away', 'worry', 'still', 'closed'], showsOff: 0,
+    strong: [.62, .74], size: .7, trap: .45, tip: 'weak', looks: ['chips', 'away', 'worry', 'still', 'closed'], showsOff: 0,
     bluffs: () => .02,
     nerve: m => -.10 - trust(m) * .5,
   },
@@ -66,6 +74,35 @@ export const PEOPLE = {
     // Folds to people who only bet when they have it, calls people who don't.
     nerve: m => between((.6 - m.honest) * .25, -.08, .08) - trust(m) * .7,
   },
+  dot: {
+    name: 'Dot', title: 'the coat check', joins: .36, tip: 'strong',
+    strong: [.66, .76], size: .5, trap: 0, looks: ['charm', 'worry', 'up', 'chips', 'closed'], showsOff: 0,
+    // Came to see cards. Hardly ever lets go, whatever you've been doing, and hardly ever bluffs.
+    bluffs: () => .03,
+    nerve: () => .16,
+  },
+  marcel: {
+    name: 'Marcel', title: 'the cook', joins: .54,
+    strong: [.61, .73], size: .8, trap: 0, looks: ['stare', 'still', 'away', 'worry', 'up'], showsOff: .3,
+    bluffs: () => .1,
+    nerve: m => -.05 - trust(m) * .5,
+    // Lose him a real pot and he plays like this for a few hands. crowd.js keeps track of his temper.
+    hot: { joins: .34, strong: [.55, .64], size: 1.3, bluffs: () => .6, nerve: () => .1 },
+  },
+  odette: {
+    name: 'Odette', title: 'all or nothing', joins: .55,
+    strong: [.62, .72], size: [.9, 99], trap: 0, looks: ['still', 'charm', 'closed', 'stare', 'chips'], showsOff: .4,
+    // After the flop she bets everything or she doesn't bet.
+    bluffs: (m, v) => v.street ? .2 : .12,
+    nerve: m => -.04 - trust(m) * .5,
+  },
+  penny: {
+    name: 'Mr. Penny', title: 'the patient one', joins: .53,
+    strong: [.62, .72], size: .55, trap: .9, tip: 'strong', looks: ['away', 'closed', 'charm', 'chips', 'worry'], showsOff: 0,
+    // Backwards: checks when he has it, and makes small bets when he doesn't.
+    bluffs: () => .42,
+    nerve: m => -.05 - trust(m) * .5,
+  },
 };
 
 // Bet rarely and they believe you. Bet all the time and they stop.
@@ -74,9 +111,10 @@ const trust = m => between(.24 - .6 * m.heat, 0, .24);
 // ---------- deciding ----------
 
 // Returns { type, to, mind }. `view` is from viewFor(). `story` is a small object kept for one hand.
-// `mood` is what the table itself does to people, see tables.js.
+// `mood` is what the table itself does to people, see TABLES in crowd.js. `mood.hot` means this person is angry.
 export function decide(who, view, memory, story, random, tries = 70, mood = {}) {
-  const p = PEOPLE[who], can = view.can, late = view.street > 0;
+  const can = view.can, late = view.street > 0;
+  const p = mood.hot && PEOPLE[who].hot ? { ...PEOPLE[who], ...PEOPLE[who].hot } : PEOPLE[who], share = Array.isArray(p.size) ? p.size[late ? 1 : 0] : p.size;
   const extra = view.foes - 1, full = view.seated > 2; // more than one person to beat
   const good = chance(view.cards, view.board, random, tries);
   const odds = view.toCall / (view.pot + view.toCall);
@@ -85,8 +123,8 @@ export function decide(who, view, memory, story, random, tries = 70, mood = {}) 
 
   if (has) {
     // Hiding a great hand: check now, spring it when you bet.
-    if (late && can.check && view.street < 3 && !story.trapped && random() < p.trap) { story.trapped = true; return { type: 'check', mind: 'strong' }; }
-    if (can.raise && (calm || good > .9)) return { ...bet(view, p.size, random), mind: 'strong' };
+    if (late && can.check && view.street < 3 && !story.trapped && random() < p.trap + (mood.trap ?? 0)) { story.trapped = true; return { type: 'check', mind: 'strong' }; }
+    if (can.raise && (calm || good > .9)) return { ...bet(view, share, random), mind: 'strong' };
     return { type: can.check ? 'check' : 'call', mind: 'strong' };
   }
   // Betting with nothing. Someone who fired once with nothing will often fire again.
@@ -95,7 +133,7 @@ export function decide(who, view, memory, story, random, tries = 70, mood = {}) 
   const dare = p.bluffs(memory, view, story.bluffing) * (can.check ? 1 : .35) * (mood.bluffs ?? 1) * .72 ** extra;
   if (nothing && can.raise && view.raises < (view.street ? 1 : 2) && random() < dare) {
     story.bluffing = true;
-    return { ...bet(view, p.size, random), mind: 'bluff' };
+    return { ...bet(view, share, random), mind: 'bluff' };
   }
   story.bluffing = false;
   if (can.check) return { type: 'check', mind: nothing ? 'weak' : 'medium' };

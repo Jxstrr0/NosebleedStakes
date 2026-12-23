@@ -78,7 +78,7 @@ export const PLANS = {
   'dodge blinds': t => t.stacks[0] && t.ducked,                         // leaves before the blinds reach them
 };
 // What the learner makes of a look: only what its notes say, plus the true tips it has about each person.
-export const learner = (t, tips = t.people.map(w => w && [w === 'renata' ? 'weak' : 'bluff'])) => (i, m, look) => {
+export const learner = (t, tips = t.people.map(w => w && [PEOPLE[w].tip ?? 'bluff'])) => (i, m, look) => {
   if (m === 'medium') return 1 / 6;
   const n = t.notes[i], tip = tips[i].includes(m), sum = Object.values(n).reduce((a, x) => a + x[m], 0);
   return ((n[look]?.[m] || 0) + .5 + (tip && look === t.tells[i][m] ? 6 : 0)) / (sum + 3 + (tip ? 6 : 0));

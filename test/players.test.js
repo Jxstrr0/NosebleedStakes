@@ -8,7 +8,7 @@ const cast = Object.keys(PEOPLE);
 test('they never cheat: change your cards and the rest of the deck, and they do the same thing', () => {
   const random = randomFrom(3);
   for (let k = 0; k < 600; k++) {
-    const who = cast[k % 4], deck = shuffled(random), g = deal({ stacks: [120, 120], dealer: k % 2, deck });
+    const who = cast[k % cast.length], deck = shuffled(random), g = deal({ stacks: [120, 120], dealer: k % 2, deck });
     const check = () => {
       const seen = new Set([...g.cards[1], ...g.board]), rest = shuffled(random).filter(c => !seen.has(c));
       const other = { ...g, cards: [[rest[0], rest[1]], g.cards[1]], deck: rest.slice(2) };
@@ -72,4 +72,18 @@ test('they notice: people who always fold get bluffed more by Dominic, and betti
     return n / 1500;
   };
   assert.ok(calls(shover) > calls(newMemory()) + .1);
+});
+
+// A new person has to be a new problem: each one does something nobody else does.
+test('the newer people each play their own way', () => {
+  const run = (who, street, act, mood = {}, n = 1500) => {
+    const random = randomFrom(17), out = []; for (let k = 0; k < n; k++) { const g = deal({ stacks: [140, 140], dealer: 0, deck: shuffled(random) }); play(g, { type: 'call' }); if (street) play(g, { type: 'check' }); act?.(g); if (g.turn !== 1) { play(g, { type: 'check' }); } if (!g.over && g.turn === 1) out.push([decide(who, viewFor(g, 1), newMemory(), {}, random, 50, mood), g]); } return out;
+  };
+  const share = (list, f) => list.filter(f).length / list.length;
+  const calls = who => { const random = randomFrom(23); let n = 0, all = 0; for (let k = 0; k < 1500; k++) { const g = deal({ stacks: [140, 140], dealer: 1, deck: shuffled(random) }); play(g, { type: 'call' }); play(g, { type: 'check' }); play(g, { type: 'raise', to: 12 }); if (g.turn !== 1) continue; all++; n += decide(who, viewFor(g, 1), newMemory(), {}, random).type !== 'fold'; } return n / all; };
+  assert.ok(calls('dot') > calls('renata') + .2 && calls('dot') > calls('terry') + .1, `Dot hardly ever lets go ${calls('dot')}`);
+  const late = who => run(who, 1), traps = who => { const l = late(who).filter(([a]) => a.mind === 'strong'); return share(l, ([a]) => a.type === 'check'); };
+  assert.ok(traps('penny') > .8 && traps('penny') > traps('renata') + .2, 'Mr. Penny checks his good hands');
+  assert.ok(share(late('odette').filter(([a]) => a.type === 'raise'), ([a, g]) => a.to === choices(g).raise.max) === 1, 'Odette bets it all or nothing');
+  const bluffs = mood => share(run('marcel', 1, null, mood), ([a]) => a.mind === 'bluff'); assert.ok(bluffs({ hot: true }) > bluffs({}) * 3, 'Marcel goes wild when he is angry');
 });
