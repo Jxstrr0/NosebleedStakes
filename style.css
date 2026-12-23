@@ -18,7 +18,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 #game { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 #table { position: relative; overflow: hidden; }
-#room { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#room { transition: filter .12s; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+#room.dark { filter: brightness(.05); }
 
 /* big moments: the dark closes in around the lamp, and an ink burst that leaves the face in the middle clear */
 #dark, #flash { position: absolute; pointer-events: none; }
@@ -58,6 +60,7 @@ header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26p
 #moves .fold { background: var(--fold); } #moves .quiet { background: none; box-shadow: inset 0 0 0 2px var(--line); }
 #moves .edge { grid-row: 1; grid-column: 1 / span 3; min-height: 44px; font-size: 16px; background: none; box-shadow: inset 0 0 0 2px var(--brass); color: var(--gold); }
 #moves:has(.edge) button:not(.edge) { grid-row: 2; }
+#moves.list { grid-auto-flow: row; } #moves.list .edge { grid-row: auto; }
 #moves button:active { transform: translateY(2px); } #moves button:disabled { opacity: .35; }
 
 /* cards you read */

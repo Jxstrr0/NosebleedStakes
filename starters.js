@@ -9,6 +9,7 @@
 //   clean    never takes a crooked edge
 //   faces    how often people's true look shows (the usual is CLEAR in players.js), and how big it is
 //   fame     the least anyone thinks you bet, from 0 to 1. High means they won't believe you
+// An edge's name (marked, ace) gives this person's own words for it.
 // `meet` says when you run into them during a career, which unlocks them for good on this phone.
 export const STARTERS = {
   cleaner: {
@@ -25,6 +26,7 @@ export const STARTERS = {
     meet: c => c.beaten.length > 0,
     hello: 'You play like you’ve watched a lot of hands. I dealt most of them.',
     marked: 'You can still feel a high card by its back, one hand at a time. Every look after your free one is a risk.',
+    ace: 'You kept an ace of spades from your last shift. Once a night, swap it for your lower card. If the real one gets shown beside it, you’re caught.',
   },
   priest: {
     name: 'The priest', drawn: 'priest', bank: 400, clean: true, faces: { clear: .97, size: 1.3 },
@@ -44,5 +46,6 @@ export const STARTERS = {
     meet: c => c.best >= 4000,
     hello: 'High-limit, already? They threw me out of there. Best night of my life.',
     marked: 'You got to the cards before you got here. The backs tell you high from low, one hand at a time. Every look is a risk.',
+    ace: 'There’s an ace of spades in your sleeve. There always was. Once a night, swap it for your lower card. If the real one gets shown beside it, you’re caught.',
   },
 };

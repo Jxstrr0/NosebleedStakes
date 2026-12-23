@@ -30,7 +30,7 @@ test('everyone can play a career, save it, and never get stuck', () => {
   }
 });
 test('the dealer reads one hand a night for free, and after that needs marked cards with security watching', () => {
-  const c = seat('dealer'); c.random = () => 0; assert.equal(c.danger, -1);
+  const c = seat('dealer'); c.random = () => 0; assert.ok(c.canRead);
   assert.ok(Array.isArray(c.readBacks())); assert.equal(c.deeds.cheats, 0); assert.equal(c.readBacks(), null);
   c.take('marked'); assert.equal(CAUGHT[c.danger], CAUGHT[2]); assert.equal(c.readBacks(), 'caught');
   assert.equal(c.finish().ban, 3); assert.equal(c.shut(ROOMS[0]), 'banned');

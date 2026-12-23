@@ -11,7 +11,7 @@ export const LOOKS = {
   closed: { does: 'closed both eyes', name: 'Closes both eyes', pose: { lid: 1, pitch: .36, brow: .5, press: .5 } },
 };
 
-// Who is who in people.js, and how they talk. {} is filled in by the game.
+// Who is who in people.js, and how they talk. {} is filled in by the game. `hot` is what they say when they lose their temper.
 export const VOICES = {
   dealer: { drawn: 'dealer', they: 'they', their: 'their', them: 'them' }, // deals the side games, and never plays poker
   dominic: { drawn: 'bigshot', they: 'he', their: 'his', them: 'him', hello: 'The cleaner? Sit, sit. This will be fun.', win: ['Pay the man. Oh wait, that’s me.', 'You’ll get used to it.'], lose: ['Fine. Enjoy it.', 'Beginner’s luck.'], show: 'Look at that. Nothing!', know: 'You’ve emptied his ashtray for years.' },
@@ -19,4 +19,8 @@ export const VOICES = {
   terry: { drawn: 'drunk', they: 'he', their: 'his', them: 'him', hello: 'I’ll have whatever you’re having.', win: ['Learned that from you.', 'Ha! Did I do it right?'], lose: ['Good one. I’m stealing that.', 'Again, again.'], show: 'Had nothing. Like you, right?', know: 'You’ve called him more cabs than you can count.' },
   ambrose: { drawn: 'mentor', they: 'he', their: 'his', them: 'him', hello: 'I wondered when you’d put the mop down.', win: ['I’ve been watching you all night.', 'You told me what to do.'], lose: ['Better.', 'Now you’re playing.'], know: 'He holds a fake look a little too long.',
     habits: { honest: 'You only bet when you have it.', folds: 'You let go too easily.', wild: 'Nobody has it every time.', quiet: 'So quiet. When you bet, I’ll believe you.' } },
+  dot: { drawn: 'coats', they: 'she', their: 'her', them: 'her', hello: 'Oh good, somebody new to look at.', win: ['Well, I had to see it!', 'Would you look at that.'], lose: ['Worth it to see them.', 'Oh, those are lovely.'], know: 'She’s hung up your jacket every night since you started.' },
+  marcel: { drawn: 'cook', they: 'he', their: 'his', them: 'him', hello: 'Kitchen’s closed. Deal.', win: ['Order up.', 'That’s how it’s done.'], lose: ['Unbelievable.', 'With THAT?'], show: 'I had garbage! Garbage!', hot: 'Again. Deal. Now.', know: 'You’ve swept up a lot of his broken plates.' },
+  odette: { drawn: 'allin', they: 'she', their: 'her', them: 'her', hello: 'I don’t do small.', win: ['All of it, please.', 'You could have said no.'], lose: ['Easy come.', 'Good. I was getting bored.'], show: 'Nothing at all. Wasn’t it fun?', know: 'You’ve seen her leave with everything, and with nothing.' },
+  penny: { drawn: 'collector', they: 'he', their: 'his', them: 'him', hello: 'Take your time. I do.', win: ['I was hoping you’d bet.', 'Thank you. That’s the exact amount.'], lose: ['I’ll make a note of it.', 'It comes around.'], know: 'He counts his change twice. You’ve watched him do it.' },
 };

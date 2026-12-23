@@ -191,6 +191,7 @@ export function openRoom(canvas) {
       low = true; board.forEach(g => move(g, { p: [g.position.x, .012, -.14] }, .4)); return hands[0].forEach((g, k) => move(g, { p: [x + (k ? .2 : -.2), .06, z], r: [UP + .15, 0, 0], s: .38 }, .4)); }
     sitters[seat].shown = true; hands[seat].forEach((g, k) => { g.visible = true; g.front.material.map = cardFace(cards[k]); g.shows = cards[k]; order(g, 4 + k); move(g, { p: [x + (k ? .185 : -.185), .27, z], r: [UP + 1.02, 0, k ? -.04 : .04], s: .36 }, .45, k * .1, .25); });
   }
+  function swapMine(k, id) { const g = hands[0][k]; g.front.material.map = cardFace(id); g.shows = id; } // a different card in your own hand
   const spotlight = ids => { for (const g of [...hands.flat(), ...board]) if (g.shows != null) { const on = ids.includes(g.shows), v = moves.find(v => v.m === g), at = v?.p1 || g.position; tint(g, on ? 1 : .42); if (on) move(g, { p: [at.x, at.y + .05, at.z], r: v?.r1, s: v?.s1 }, .25); } };
 
   // ---------- chips ----------
@@ -277,11 +278,11 @@ export function openRoom(canvas) {
     const s = SEATS[seat], body = sheet(H), arms = onFelt(sheet(ARM[seat] * S, 24)); body.renderOrder = -10 + n * 3; arms.renderOrder = body.renderOrder + 1;
     const under = seat === 2 ? [] : [-1, 1].map(d => { const m = add(new THREE.CircleGeometry(.5, 40), flat(P.under), s.x + .56 * d, .008, s.z + .16, { rx: -Math.PI / 2 }); m.scale.set(1.15, .34, 1); m.renderOrder = body.renderOrder - 1; return m; });
     body.scale.set(WIDE * s.half, 6.2 * s.half, 1); body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z);
-    sitters[seat] = { seat: s, body, arms, under, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, act: null, fidget: 6 + n * 5 };
+    sitters[seat] = { seat: s, body, arms, under, flush: 0, who: null, pose: { ...People.REST, yaw: s.yaw }, look: '', until: 0, blink: 1 + n, drawn: -1, due: 0, dim: 0, shade: 0, act: null, fidget: 6 + n * 5 };
     for (const m of [body, arms, ...under]) m.visible = false;
   });
   function seat(i, who) { // who: a name from players.js, or null for an empty chair
-    const p = sitters[i]; p.who = who && VOICES[who].drawn; p.look = ''; p.until = 0; p.dim = 0; p.drawn = -1; p.act = null; p.left = 0; p.body.position.z = p.seat.z; p.body.material.opacity = p.arms.material.opacity = 1; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
+    const p = sitters[i]; p.who = who && VOICES[who].drawn; p.look = ''; p.until = 0; p.flush = 0; p.dim = 0; p.drawn = -1; p.act = null; p.left = 0; p.body.position.z = p.seat.z; p.body.material.opacity = p.arms.material.opacity = 1; for (const m of [p.body, p.arms, ...p.under]) m.visible = !!who; if (!who) return;
     drawArms(p);
   }
   // Out of money: they push back from the light and are gone. Nobody waits for them.
@@ -323,7 +324,7 @@ export function openRoom(canvas) {
   let frank = 1; const sized = pose => frank === 1 ? pose : Object.fromEntries(Object.entries(pose).map(([k, v]) => [k, v * frank])); // how big their looks are, for the player you are
   function act(p, i, dt) {
     if (p.left) { going(p, i); if (!p.who) return; }
-    const on = real < p.until, L = LOOKS[p.look], frozen = on && L?.frozen, base = { ...People.REST, yaw: p.seat.yaw, ex: p.seat.yaw * 1.4 }, target = on ? { ...base, ...(L ? sized(L.pose) : REACT[p.look]) } : base;
+    const on = real < p.until, L = LOOKS[p.look], frozen = on && L?.frozen, base = { ...People.REST, flush: p.flush, yaw: p.seat.yaw, ex: p.seat.yaw * 1.4 }, target = on ? { ...base, ...(L ? sized(L.pose) : REACT[p.look]) } : base;
     if (on && p.look === 'away' && p.seat.x < -.1) { target.yaw *= -1; target.ex *= -1; }  // away from the table, whichever side it's on
     if (!on) { // between looks: a glance at their own cards, at the board, at whoever's turn it is
       const to = real < watchUntil ? watching : null, side = to > 0 && to !== i ? Math.sign(SEATS[to].x - p.seat.x) : 0;
@@ -402,7 +403,7 @@ export function openRoom(canvas) {
   shadows();
   return {
     knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
-    turnUp, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, step, draw,
+    turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, step, draw,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
     set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
     get moving() { return moves.length > 0 || later.length > 0; },

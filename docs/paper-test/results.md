@@ -48,6 +48,21 @@ Reading faces came out ahead at all three, but at any one table the gap is close
 who outplays people made about 10 big blinds a night by staying up to 40 hands, 4 by leaving once ten up, 1 by leaving after any win, and 1
 by leaving before the blinds reached them. Someone who only waits for cards loses either way.
 
+## Three more tables (22 December 2026)
+
+200 nights each, played until someone's cleaned out (400 for the short fuses). Big blinds a night, and how often they clean the table out.
+
+| Table | Waits for good cards | Outplays people, ignores faces | Also reads faces |
+| --- | --- | --- | --- |
+| The late shift | +9, 29% | +35, 56% | +35, 56% |
+| The short fuses | +2, 26% | +24, 46% | +45, 62% |
+| The waiting room | −2, 14% | +39, 51% | +51, 62% |
+
+Each asks for something different. At the late shift faces are worth nothing, because Dot and company hardly bluff and
+hardly fold: you win by betting good hands. At the short fuses the face is worth the most, because so many big bets are
+empty. The first try at the short fuses failed: they called so much that waiting for a hand beat outplaying them, so now
+they bet wilder and let go more.
+
 ## Side games in a career (22 December 2026)
 
 `node sim/side.js`: 240 real nights at each table, then 4,000 careers a line. Three hands after every night of poker

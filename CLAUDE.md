@@ -65,7 +65,7 @@ tests and the pretend players after any change to `players.js`.
 | --- | --- |
 | `rules.js` | Cards, betting, showdown, odds, and `viewFor()` |
 | `players.js` | The people: how they play, their looks, what they notice about you |
-| `crowd.js` | One night at a full table, and how each table plays (`TABLES`) |
+| `crowd.js` | One night at a full table, how each table plays (`TABLES`), and who loses their temper |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
 | `starters.js`, `starters-drawn.js` | Who you can be: how each changes the game, when you meet them, and their pictures |
 | `side.js`, `blackjack.js` | The side games on your way out: baccarat and the blackjack rules, which room has which, and the limits that keep them from beating poker as a way up |
@@ -77,6 +77,6 @@ tests and the pretend players after any change to `players.js`.
 | `room.js`, `paint.js` | The 3D table, and the colours and light of the look Kelbo picked |
 | `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; `sim/side.js` for whether side games change a career; `node sim/career.js` for whole careers and `node sim/career.js edges` for what each edge is worth (run it after changing rooms, tables, edges or money; new edges need a line in its `USES`); characters are in it too, as `dealer`, `priest` and `legend`; results in `docs/paper-test/results.md` |
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
-| `test/` | `node --test` runs everything, about half a minute |
+| `test/` | `test/table-*.test.js` holds each table to the balance rules; a new table needs one. `node --test` runs everything, about half a minute |
 
 To play it here: `python3 -m http.server` in this folder, then open the page. Hold the table with two fingers for a second to see how fast it is running. Seats go you, left, across, right, which is the order people act in.
