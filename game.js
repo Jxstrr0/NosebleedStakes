@@ -45,11 +45,11 @@ const tags = [null, 1, 2, 3].map(i => { if (!i) return null; const el = document
 const put = (el, [x, y]) => { if (Math.abs(el.x - x) < .4 && Math.abs(el.y - y) < .4) return; el.x = x; el.y = y; el.style.left = `${x}px`; el.style.top = `${y}px`; }; // a shift too small to see isn't worth laying the page out again
 const wide = new Map(), measure = new ResizeObserver(list => list.forEach(e => wide.set(e.target, e.target.offsetWidth))); [...tags.slice(1), $('pot'), $('have')].forEach(el => measure.observe(el)); // measured only when they change: asking every picture is slow
 const inside = (el, [x, y]) => { const half = (wide.get(el) || 0) / 2 + 4; return [Math.max(half, Math.min($('table').clientWidth - half, x)), y]; }; // never off the side of the screen
-const have = () => room.place(-1.02, .05, upright.matches ? 2.12 : 1.6); // your money, just in front of your chips
+const have = () => room.words('have'); // your money, just in front of your chips
 function pin() { // keep the words where the people are
   tags.forEach((el, i) => { if (el && !el.hidden) put(el, inside(el, room.chest(i))); });
   const el = $('pot'), low = room.words('board')[1], tall = upright.matches && innerHeight > 700; // chalked between the board and your cards where there's room, or else to the left, under the board
-  put(el, inside(el, tall ? [room.place(0, 0, .42)[0], low + 38] : [room.words('pot')[0], Math.max(room.words('pot')[1], low + 38)])); put($('mine'), room.words('mine')); put($('have'), inside($('have'), have()));
+  put(el, inside(el, tall ? room.words('pot') : [room.words('pot')[0], Math.max(room.words('pot')[1], low + 38)])); put($('mine'), room.words('mine')); put($('have'), inside($('have'), have()));
 }
 function tell(seat, text, bet) { did[seat] = text ? `<em class="${bet ? 'bet' : ''}">${text}</em>` : ''; }
 let settled = true; // false while a finished hand is still being shown, so the money doesn't give it away
@@ -295,10 +295,10 @@ function remark() {
 // ---------- short scenes ----------
 // Plays on the real table with only Ambrose sitting there. Tap Go on to hurry it, or skip the lot.
 async function scene(beats) {
-  room.clear(); room.undim(); room.dealer(-1); room.watch({ camera: 0, guard: '' }); for (let i = 0; i < 5; i++) room.setPile(i, 0); for (let i = 1; i < 4; i++) { room.seat(i, i === 2 ? 'ambrose' : null); tags[i].hidden = true; }
+  room.clear(); room.undim(); room.dealer(-1); room.watch({ camera: 0, guard: '' }); for (let i = 0; i < 5; i++) room.setPile(i, 0); for (let i = 1; i < 4; i++) { room.seat(i, null); tags[i].hidden = true; } room.seat(room.HOUSE, 'ambrose');
   $('pot').innerHTML = $('have').innerHTML = $('mine').innerHTML = ''; $('says').hidden = true; document.querySelector('header').hidden = true;
   for (const b of beats) {
-    room.mood(b); if (b.empty) room.seat(2, null); if (b.look) room.look(2, b.look); story(b.text);
+    room.mood(b); if (b.empty) room.seat(room.HOUSE, null); if (b.look) room.look(room.HOUSE, b.look); story(b.text);
     const last = b === beats.at(-1), tap = buttons([...last ? [] : [{ text: 'Skip', kind: 'quiet', value: 'skip' }], { text: 'Go on', kind: 'next', value: 'on' }]);
     if (await (last ? tap : Promise.race([tap, wait(2600 + b.text.length * 22)])) === 'skip') break;
   }
@@ -363,7 +363,7 @@ async function sitDown(id) {
   room.scenery(!!final); room.mood({}, true); room.lobby = false;
   if (final && !career.told.includes('up')) { career.told.push('up'); save(); await scene([...ARRIVE[final], WHO(career.who === 'cleaner')]); room.mood({}); }
   room.watch(watching(career));
-  room.frank = career.self.faces?.size ?? 1; n.people.forEach((w, i) => { if (i) room.seat(i, w); room.setPile(i, n.stacks[i]); }); room.setPile(4, 0); breathe(); $('where').textContent = career.room.name; goalLine(); document.querySelector('header').hidden = false; words();
+  room.frank = career.self.faces?.size ?? 1; n.people.forEach((w, i) => { if (i) room.seat(i, w); room.setPile(i, n.stacks[i]); }); room.seat(room.HOUSE, 'dealer'); room.setPile(4, 0); breathe(); $('where').textContent = career.room.name; goalLine(); document.querySelector('header').hidden = false; words();
   const t = n.table, goal = career.goal, staff = staffLine(career.standing, id), tips = learning() ? [] : fresh.map((w, i) => [w, i, career.tips[w][0]]); // the first night, looks can wait until somebody bets
   const theirs = tips.find(([w]) => w === t.rival); // a rival you've never sat with: one card for both
   const back = n.people.includes('ambrose') ? BACK[career.left] : ''; if (back) { career.left = ''; save(); }
@@ -383,7 +383,7 @@ async function endOfNight() {
   await dialog(`<div class="in"><h1>${out.ending ? end.title : title}</h1>${out.ending ? `<p>${end.after}</p>` : ''}${lost}<p>${text}${out.tip ? ` The night crew pays you ${dollars(out.tip)} for tonight’s goal.` : ''} You have ${dollars(career.bank)}.</p>${out.first ? prize(career, out.table) : ''}${out.opened.map(r => `<p><b>${r.name}</b> will have you now.</p>`).join('')}<button class="go">${out.ending ? 'Keep playing' : 'Go on'}</button></div>`);
   if (out.rival) { const { who, learned } = out.rival, [title, text] = rivalNews(out.rival, PEOPLE[who].name, VOICES[who], KNOW); await dialog(`<div class="in"><h2>${title}</h2><div class="note"><canvas id="rival"></canvas><p>${text}</p></div><button class="go">Go on</button></div>`, [['#rival', who, learned ? career.tells[who][learned] : '']], 'low'); }
   if (out.offer) { const e = await dialog(`<div class="in"><h2>You beat this table</h2><p>${out.offer.length > 1 ? 'Pick one thing to keep. Clean or crooked, people will remember.' : 'Something to keep.'}</p>${out.offer.map(k => `<button class="room" value="${k}">${EDGES[k].name}<span>${EDGES[k].kind === 'clean' ? 'Clean' : 'Crooked'}</span><small>${career.self[k] || EDGES[k].does}</small></button>`).join('')}</div>`); career.take(e); save(); }
-  night = null; lightsUp(); room.lobby = true; room.scenery(false); room.mood({}); room.watch({ camera: 0, guard: '' }); room.clear(); for (let i = 0; i < 5; i++) room.setPile(i, 0); for (let i = 1; i < 4; i++) { room.seat(i, null); tags[i].hidden = true; } $('pot').innerHTML = $('have').innerHTML = $('mine').innerHTML = $('moves').innerHTML = ''; story(''); document.querySelector('header').hidden = true;
+  night = null; lightsUp(); room.lobby = true; room.scenery(false); room.mood({}); room.watch({ camera: 0, guard: '' }); room.clear(); for (let i = 0; i < 5; i++) room.setPile(i, 0); for (let i = 1; i < 4; i++) { room.seat(i, null); tags[i].hidden = true; } room.seat(room.HOUSE, null); $('pot').innerHTML = $('have').innerHTML = $('mine').innerHTML = $('moves').innerHTML = ''; story(''); document.querySelector('header').hidden = true;
 }
 
 // ---------- between nights ----------

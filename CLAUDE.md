@@ -87,9 +87,9 @@ tests and the pretend players after any change to `players.js`.
 | `sound.js`, `sounds/` | Cards, chips, the room and the lounge band, with an on/off switch. Credits in `CREDITS.md` |
 | `deck.js`, `flair.js` | How the cards and chips look (faces, and a back and chips for each room), and the showpiece card, chip and win moves. Kelbo picked the faces "After dark" (`dark`) and a set of backs and chips for each room, 23 December 2026, and all six moves plus wins that grow with the win. How each person bets is in `HOW` (a new person needs a line, or they cut a neat stack). A place on the felt comes from `SEATS`, `POT`, `BOARD` and `HERE` in `room.js`, never a fixed number, because the table changes shape. See them all in `art-styles/cards.html` |
 | `room.js`, `paint.js` | The 3D room, where everything sits, and the colours and light of the look Kelbo picked |
-| `table.js` | The table itself: a long casino shape with a padded rail. Its size is `TABLE` in `room.js` |
+| `table.js` | The table itself: a long casino shape, its long side facing you, with a padded rail. Its size is `TABLE` in `room.js` |
 | `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; `sim/side.js` for whether side games change a career; `node sim/career.js` for whole careers and `node sim/career.js edges` for what each edge is worth (run it after changing rooms, tables, edges or money; new edges need a line in its `USES`); characters are in it too, as `dealer`, `priest` and `legend`; results in `docs/paper-test/results.md` |
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
 | `test/` | `test/table-*.test.js` holds each table to the balance rules; a new table needs one. `node --test` runs everything, about half a minute |
 
-To play it here: `python3 -m http.server` in this folder, then open the page. Hold the table with two fingers for a second to see how fast it is running. Seats go you, left, across, right, which is the order people act in.
+To play it here: `python3 -m http.server` in this folder, then open the page. Hold the table with two fingers for a second to see how fast it is running. Seats go you, left, across, right, which is the order people act in. Seat 4 in `room.js` is the dealer (`HOUSE`), who only gives out cards.
