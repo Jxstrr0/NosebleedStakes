@@ -18,7 +18,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 #game { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 #table { position: relative; overflow: hidden; }
-#room { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#room { transition: filter .12s; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+#room.dark { filter: brightness(.05); }
 
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: env(safe-area-inset-top) 10px 0; background: linear-gradient(rgb(12 10 16 / .9), rgb(12 10 16 / 0)); }
 header button { background: none; border: 0; min-height: 48px; padding: 0 6px; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000; }
@@ -49,6 +51,7 @@ header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26p
 #moves .fold { background: var(--fold); } #moves .quiet { background: none; box-shadow: inset 0 0 0 2px var(--line); }
 #moves .edge { grid-row: 1; grid-column: 1 / -1; min-height: 44px; font-size: 16px; background: none; box-shadow: inset 0 0 0 2px var(--brass); color: var(--gold); }
 #moves:has(.edge) button:not(.edge) { grid-row: 2; }
+#moves.list { grid-auto-flow: row; } #moves.list .edge { grid-row: auto; }
 #moves button:active { transform: translateY(2px); } #moves button:disabled { opacity: .35; }
 
 /* cards you read */

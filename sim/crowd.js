@@ -66,7 +66,7 @@ export function sit(hero, seed, table, rates, count, clear = CLEAR, plan = 'stay
   const t = new Crowd(seed, table), random = t.random, tells = t.tells;
   const sure = (i, m, look) => { const base = m === 'medium' ? 1 : 1 - clear, slip = look === '' ? .4 : (tells[i].fidgets.includes(look) ? .25 : 0) + .02; return base * slip + (m !== 'medium' && look === tells[i][m] ? clear : 0); };
   // The learner only knows what its notes say, plus one true tip about each person.
-  const learnt = (i, m, look) => { const k = m === 'medium' ? null : m, n = t.notes[i], tip = PEOPLE[t.people[i]] === PEOPLE.renata ? 'weak' : 'bluff'; if (!k) return 1 / 6; const sum = Object.values(n).reduce((a, x) => a + x[k], 0); return ((n[look]?.[k] || 0) + .5 + (k === tip && look === tells[i][tip] ? 6 : 0)) / (sum + 3 + (k === tip ? 6 : 0)); };
+  const learnt = (i, m, look) => { const k = m === 'medium' ? null : m, n = t.notes[i], tip = PEOPLE[t.people[i]].tip ?? 'bluff'; if (!k) return 1 / 6; const sum = Object.values(n).reduce((a, x) => a + x[k], 0); return ((n[look]?.[k] || 0) + .5 + (k === tip && look === tells[i][tip] ? 6 : 0)) / (sum + 3 + (k === tip ? 6 : 0)); };
   let faced = 0, shown = 0;
   while (!t.end) {
     const g = t.startHand();
