@@ -170,9 +170,10 @@ export const CLEAR = .85; // how often the true look shows
 
 // What shows on their face for a given mind: { look, long }. look is '' for a plain face.
 // `long` marks a look held a little too long, which is how Ambrose's fakes give themselves away.
-export function showFace(who, mind, tells, random, clear = CLEAR) {
+// `fakes` is how often they fake one, if the table changes that.
+export function showFace(who, mind, tells, random, clear = CLEAR, fakes = PEOPLE[who].fakes) {
   const p = PEOPLE[who], fidget = () => tells.fidgets[Math.floor(random() * tells.fidgets.length)];
-  if (p.fakes && (mind === 'bluff' || mind === 'strong') && random() < p.fakes)
+  if (fakes && (mind === 'bluff' || mind === 'strong') && random() < fakes)
     return { look: tells[mind === 'bluff' ? 'strong' : 'bluff'], long: true };
   if (mind !== 'medium' && random() < clear) return { look: tells[mind], long: false };
   const x = random(); // the rest of the time: a fidget, a plain face, or now and then the wrong look

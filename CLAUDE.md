@@ -3,7 +3,7 @@
 Nosebleeds is a poker career game by Kelbo (Longlight Interactive): real hold'em at a
 full table, and you win by outplaying the people there. Poker first, people second.
 The plan is `docs/handoff.md`, then `docs/design-update-1.md`, then
-`docs/design-update-2.md`. The later one wins, and update 2 changes a lot. Read all three first. What Kelbo decided is settled;
+`docs/design-update-2.md`, and `docs/the-top.md` for the last room and the endings. The later one wins, and update 2 changes a lot. Read them all first. What Kelbo decided is settled;
 everything else is a suggestion.
 
 You play the night cleaner, who has watched these tables for years. Only the cleaner
@@ -69,6 +69,8 @@ tests and the pretend players after any change to `players.js`.
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
 | `side.js`, `blackjack.js` | The side games on your way out: baccarat and the blackjack rules, which room has which, and the limits that keep them from beating poker as a way up |
 | `side-table.js` | The side games on screen |
+| `finals.js`, `story.js` | The top of the career: the three final tables, what reputation shows, and the words of the short scenes |
+| `penthouse.js` | The nosebleeds scenery, the camera and the guard, for `room.js` |
 | `looks.js` | How each look moves the face, and everything people say |
 | `people.js` | Draws the people, lit by the lamp |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |

@@ -214,7 +214,7 @@ function person(ctx, who, cx, cy, s, pose, light, t = 0) {
 
   // light from the big screens catches the edges, inside the outline
   const rk = st.rim ?? 1;
-  const rim = (shape, pts) => rk && g.clip(shape, () => {
+  const rim = (shape, pts) => rk && pts.length && g.clip(shape, () => {
     c.globalCompositeOperation = 'lighter'; c.strokeStyle = L.rim; c.beginPath(); g.trace(pts);
     c.globalAlpha = .13 * Math.min(1, rk); c.lineWidth = .3 * s; c.stroke(); c.globalAlpha = .7; c.lineWidth = .07 * s * rk; c.stroke();
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
