@@ -78,6 +78,7 @@ tests and the pretend players after any change to `players.js`.
 | `twists.js`, `careers.js` | Harder careers after an ending: what each twist changes, and the two saves (the one you're playing, and the one waiting). A twist changes a copy of the table in `Career.seated()`. `node sim/career.js 24 60 good+bus` tries one; a new twist must still get a good player to the top |
 | `rounds.js` | The story between nights: short scenes on your way home, who trusts you, and how each choice comes back at a table. Add a scene to `SCENES`; its last choice is always to walk past. Clues come from the career, never from the cards. `?scenes` on the end of the address reads through them all without touching your career |
 | `goals.js` | A small goal each night, what it pays, and which tables each one suits |
+| `nights.js` | Special nights: when they come and how each changes a table's rules. `node sim/nights.js 300 raid` checks one is still good poker (about 2 minutes); written up in `docs/special-nights.md` |
 | `finals.js`, `story.js` | The top of the career: the three final tables, what reputation shows, and the words of the short scenes |
 | `shelf.js` | The trophy shelf in the lobby: one trophy for every table (a new table needs one, and a test checks), and your three best hands. Trophies are read from `career.beaten`, never saved |
 | `penthouse.js` | The nosebleeds scenery, the camera and the guard, for `room.js` |

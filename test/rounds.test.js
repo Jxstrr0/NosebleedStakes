@@ -86,6 +86,11 @@ test('time alone with the cards gives one unseen look at the backs, on the next 
   c.night.end = 'left'; c.finish(); c.sit('staff'); assert.equal(c.reads, 0);
 });
 
+test('tell the police about the game, and they come', () => {
+  const c = known(), s = SCENES.find(s => s.id === 'police'); assert.ok(s.when(c)); choose(c, s, 1); c.nights++;
+  assert.equal(c.special.next, 'raid'); assert.ok(!s.when(c)); assert.ok(c.sittable.some(r => c.seated(r).night === 'raid'));
+});
+
 test('a camera turned away hides one crooked move, on the next night only', () => {
   const c = known(); c.edges = ['marked']; choose(c, SCENES.find(s => s.id === 'monitors'), 1); c.sit('staff'); assert.equal(c.danger, -1); c.night.end = 'left'; c.finish(); c.sit('staff'); assert.equal(c.danger, 0);
 });

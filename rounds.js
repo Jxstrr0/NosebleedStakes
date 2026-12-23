@@ -189,6 +189,12 @@ export const SCENES = [
       { say: 'Tape it shut and sign for it', rep: 2, gives: forgiven, then: 'The floor manager finds your name on it in the morning. She’s never had anyone do that before.' },
       { say: 'Take your time with it', rep: -4, gives: c => { c.rounds.reads = 1; return '<b>The next night you play, you can read the backs of one hand, and nobody will see.</b>'; }, then: 'A thumbnail here, a thumbnail there. It’s quiet work.' },
       { say: 'Turn the light off' }] },
+  { id: 'police', place: 'step', title: 'A car with its lights off', when: c => c.nights >= 4 && !c.special.next,
+    text: 'There’s a policeman in it, eating a sandwich. He rolls the window down and asks which night the big game is. He asks it nicely.',
+    choices: [
+      { say: 'Say you’ve never heard of one', rep: 1, gives: forgiven, then: 'He looks at you, and at the building, and finishes his sandwich. By morning everybody inside has heard what you said.' },
+      { say: 'Tell him', cost: -2, rep: -4, gives: c => { c.book('raid'); return '<b>The police are coming.</b> You’ll hear which room before you sit down.'; }, then: 'He writes it on his napkin, and folds some money into yours.' },
+      { say: 'Wish him a quiet night' }] },
   { id: 'nametag', who: 'ambrose', look: 'still', place: 'stores', title: 'An old name tag', note: 'AMBROSE. NIGHTS.', when: c => c.told.includes('up'),
     text: 'There’s a name tag at the back of the shelf. When you turn around, Ambrose is in the doorway. He hasn’t been down here in years.',
     choices: [

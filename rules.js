@@ -217,6 +217,8 @@ function settle(g) {
 // Pays out, side pots included.
 function finish(g) {
   const left = live(g), shown = left.length > 1, n = g.put.length;
+  // Someone nearly out of chips can win when everyone else folds, with less in than the others' antes. What they couldn't match goes back.
+  const most = Math.max(...left.map(i => g.put[i])); g.put.forEach((p, i) => { if (g.folded[i] && p > most) { g.put[i] = most; g.stacks[i] += p - most; } });
   // Chips nobody matched go back first, so the pot shown is the pot won.
   const sorted = [...g.put].sort((a, b) => b - a), back = sorted[0] - sorted[1], big = g.put.indexOf(sorted[0]);
   if (back) { g.put[big] -= back; g.stacks[big] += back; }

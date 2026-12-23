@@ -232,3 +232,9 @@ test('odds against several people', () => {
   assert.ok(Math.abs(R.chance(hand('As Ah'), [], R.randomFrom(1), 20000, 3) - .64) < .012);
   assert.ok(Math.abs(R.trueOdds(hand('As Ah'), [hand('Kd Kc'), hand('Qd Qc')], []) - .67) < .02);
 });
+
+test('win with less in than the antes and nobody’s chips disappear', () => {
+  const g = R.deal({ stacks: [2, 159, 466, 173], dealer: 2, deck: R.shuffled(R.randomFrom(1)), house: { small: 8, big: 16, ante: 4, limit: 320 } });
+  while (!g.over) R.play(g, { type: 'fold' });
+  assert.deepEqual(g.stacks, [8, 157, 464, 171]);
+});

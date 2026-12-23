@@ -27,5 +27,5 @@ and "Nobody else gets a story" in `the-top.md`. The poker still comes first.
 All three play the same honest poker. So the scenes decide who you become, not how rich you get.
 
 It's all in `rounds.js`. Kelbo read the first seven and picked "Keep it like these seven"
-(23 December 2026), so new ones match them: short, dry, and a choice you might regret. There are 24 in all, and a long career sees about 14. To read them, open
+(23 December 2026), so new ones match them: short, dry, and a choice you might regret. There are 25 in all, and a long career sees about 14. To read them, open
 the game with `?scenes` on the end of the address.
