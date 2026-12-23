@@ -1,78 +1,62 @@
-/* The plain table. One night-time palette on purpose: it's a casino after dark. */
+/* One night-time palette on purpose: it's a casino after dark. The room's own paint is in paint.js. */
 :root {
-  --room: #170f24; --wall: #3a1838; --felt: #0f4d4a; --felt-dark: #0a3534; --rail: #6e2b2a;
-  --ink: #fff3df; --soft: #d3bfc9; --gold: #ffc857; --go: #ff5d5d; --paper: #fffaf0; --red: #c5283d; --black: #1b1524;
+  --night: #0c0a10; --panel: #1f1520; --line: #4b3340; --ink: #fff0d8; --soft: #cbb5ac; --felt: #124a38;
+  --gold: #ffc857; --brass: #e0a53c; --fold: #6b2430; --plain: #3b2a3a; --paper: #fffaf0; --black: #1b1524;
   color-scheme: dark;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--room); color: var(--ink); font: 500 17px/1.35 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+body { margin: 0; background: var(--night); color: var(--ink); font: 500 17px/1.35 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
-#game { height: 100dvh; max-width: 520px; margin: auto; display: grid; grid-template-rows: auto minmax(150px, 1fr) auto auto auto; }
+#game { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+#table { position: relative; overflow: hidden; }
+#room { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 
-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 10px; background: var(--room); }
-header button { background: none; border: 0; min-height: 44px; padding: 0 4px; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
-#where { font-weight: 700; text-align: center; font-size: 15px; }
+header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: env(safe-area-inset-top) 10px 0; background: linear-gradient(rgb(12 10 16 / .9), rgb(12 10 16 / 0)); }
+header button { background: none; border: 0; min-height: 48px; padding: 0 6px; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+#where { flex: 1; text-align: center; font-size: 15px; color: var(--soft); }
 
-/* the person */
-#stage { position: relative; overflow: hidden; background: radial-gradient(circle at 24% 12%, #8c3550 0, transparent 46%), radial-gradient(circle at 92% 40%, #155e6b 0, transparent 40%), linear-gradient(#2b1433, var(--wall)); }
-#face { position: absolute; inset: 0; width: 100%; height: 100%; }
-#them { position: absolute; left: 10px; bottom: 8px; display: grid; gap: 4px; justify-items: start; }
-#them p { background: rgb(23 15 36 / .82); padding: 2px 8px; border-radius: 4px; font-size: 15px; display: flex; gap: 8px; }
-#says { position: absolute; top: 10px; left: 10px; max-width: 46%; background: var(--paper); color: var(--black); padding: 7px 11px; border-radius: 12px 12px 12px 2px; font-size: 16px; line-height: 1.2; }
-#theirMove { position: absolute; right: 10px; bottom: 10px; background: var(--gold); color: var(--black); font-weight: 700; font-size: 20px; padding: 5px 12px; border-radius: 4px; }
-#theirMove.quiet { background: var(--soft); }
+/* names, across each person's chest */
+.tag { position: absolute; transform: translate(-50%, -50%); min-width: 78px; padding: 2px 8px 3px; border-radius: 6px; background: rgb(12 10 16 / .86); text-align: center; line-height: 1.15; font-size: 15px; pointer-events: none; }
+.tag b { display: block; font-size: 16px; } .tag i { font-style: normal; color: var(--gold); }
+.tag em { display: block; font-style: normal; font-weight: 700; font-size: 17px; margin: 2px -8px -3px; padding: 1px 6px 2px; background: var(--soft); color: var(--black); border-radius: 0 0 6px 6px; }
+.tag em.bet { background: var(--gold); } .tag em:empty { display: none; }
+.tag.turn { outline: 2px solid var(--gold); } .tag.out { opacity: .6; } .tag small { display: block; color: #ff9d8a; font-size: 14px; }
 
-/* the table */
-#felt { background: var(--felt); border-top: 10px solid var(--rail); padding: 8px 10px 6px; display: grid; justify-items: center; gap: 6px; }
-#pot { font-weight: 700; font-size: 19px; color: var(--gold); }
-#story { height: 70px; display: grid; align-content: center; text-align: center; font-size: 17px; line-height: 1.3; text-wrap: balance; }
+#pot, #mine { position: absolute; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #06180f; pointer-events: none; }
+#pot { font-size: 21px; color: var(--gold); transform: translate(-50%, -100%); white-space: nowrap; text-align: center; } #mine { font-size: 18px; } #mine small, #pot small { display: block; font-size: 15px; font-weight: 500; color: var(--ink); }
+#says { position: absolute; max-width: 190px; transform: translate(-50%, -100%); background: var(--paper); color: var(--black); padding: 6px 11px; border-radius: 12px; font-size: 16px; line-height: 1.2; pointer-events: none; }
+#story { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 16px), 480px); padding: 6px 14px; border-radius: 8px; background: rgb(12 10 16 / .92); text-align: center; text-wrap: balance; pointer-events: none; }
+#story:empty { display: none; } #story b { color: var(--gold); }
 
-.cards { display: flex; gap: 6px; }
-.c { width: clamp(46px, 15vw, 62px); aspect-ratio: 5 / 7; border-radius: 6px; background: var(--paper); color: var(--black); display: grid; place-content: center; justify-items: center; line-height: .95; font-weight: 700; font-size: 25px; box-shadow: 0 2px 0 rgb(0 0 0 / .35); }
-.c span { font-size: 23px; }
-.c.red { color: var(--red); }
-.c.gap { background: var(--felt-dark); box-shadow: none; }
-.c.back { background: repeating-linear-gradient(45deg, #8d2440 0 5px, #a9304f 5px 10px); border: 3px solid var(--paper); }
-.c.won { outline: 3px solid var(--gold); }
-.c.new { animation: land .22s ease-out; }
-.small .c { width: 42px; font-size: 18px; border-radius: 5px; } .small .c span { font-size: 17px; }
-@keyframes land { from { transform: translateY(-18px) rotate(-5deg); opacity: 0; } }
-
-/* you */
-#you { background: var(--felt); padding: 2px 12px 10px; display: flex; align-items: center; gap: 14px; }
-#you .c { width: clamp(56px, 18vw, 74px); font-size: 32px; } #you .c span { font-size: 29px; }
-#you p { display: grid; } #yourChips { font-size: 23px; line-height: 1.15; } #yourHand { color: var(--gold); } #yourIn { color: #b8d6d0; font-size: 15px; }
-
-#moves { background: var(--room); padding: 10px 10px 14px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 82px; }
-#moves button, dialog .go { min-height: 58px; border: 0; border-radius: 8px; font-weight: 700; font-size: 19px; line-height: 1.1; background: #4a3358; color: var(--ink); padding: 4px 6px; }
-#moves button small { display: block; font-size: 15px; font-weight: 500; }
+/* your move */
+#moves { width: 100%; max-width: 520px; margin: auto; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 76px; }
+#moves button, dialog .go { min-height: 58px; border: 0; border-radius: 8px; font-weight: 700; font-size: 19px; line-height: 1.1; background: var(--plain); padding: 4px 6px; }
+#moves small { display: block; font-size: 15px; font-weight: 500; }
 #moves .bet, #moves .next, dialog .go { background: var(--gold); color: var(--black); }
-#moves .fold { background: #6b2437; }
-#moves button:active { transform: translateY(2px); }
-#moves button:disabled { opacity: .35; }
-#moves .wait { place-self: center; color: var(--soft); }
+#moves .fold { background: var(--fold); } #moves .quiet { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+#moves .edge { grid-row: 1; grid-column: 1 / -1; min-height: 44px; font-size: 16px; background: none; box-shadow: inset 0 0 0 2px var(--brass); color: var(--gold); }
+#moves:has(.edge) button:not(.edge) { grid-row: 2; }
+#moves button:active { transform: translateY(2px); } #moves button:disabled { opacity: .35; }
 
-/* cards you read: start, sit down, notes, help, the end */
-dialog { border: 0; padding: 0; margin: auto; width: min(100vw - 20px, 480px); max-width: none; max-height: calc(100dvh - 20px); overflow: auto; background: #271838; color: var(--ink); border-radius: 12px; }
-dialog::backdrop { background: rgb(10 5 18 / .72); }
-dialog canvas.big { display: block; width: 100%; height: 210px; background: radial-gradient(circle at 25% 10%, #a03c58 0, transparent 55%), linear-gradient(#2b1433, #45203f); }
+/* cards you read */
+dialog { border: 0; padding: 0; margin: auto; width: min(100vw - 20px, 460px); max-width: none; max-height: calc(100dvh - 20px); overflow: auto; background: var(--panel); color: var(--ink); border-radius: 12px; }
+dialog::backdrop { background: rgb(8 6 12 / .6); }
+dialog.low { margin-bottom: calc(10px + env(safe-area-inset-bottom)); } dialog.low::backdrop { background: linear-gradient(rgb(8 6 12 / .1), rgb(8 6 12 / .75)); }
 .in { padding: 16px 18px 18px; display: grid; gap: 12px; }
 h1, h2 { font-family: Limelight, Georgia, serif; font-weight: 400; margin: 0; line-height: 1.05; }
-h1 { font-size: 44px; color: var(--gold); } h2 { font-size: 30px; }
-dialog ol, dialog ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-dialog .plain { min-height: 48px; border: 2px solid #6d5580; background: none; border-radius: 8px; font-weight: 700; }
-.pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.tip { background: var(--felt); padding: 10px 12px; border-radius: 8px; display: flex; gap: 12px; align-items: center; }
-.tip canvas, .note canvas { flex: none; width: 76px; height: 76px; border-radius: 8px; background: linear-gradient(#2b1433, #45203f); }
-.note { display: flex; gap: 12px; align-items: center; }
-.soft { color: var(--soft); }
-table { border-collapse: collapse; width: 100%; } td { padding: 5px 0; border-top: 1px solid #4a3358; vertical-align: top; } td + td { text-align: right; white-space: nowrap; font-weight: 700; } td small { display: block; color: var(--soft); font-size: 15px; } i { font-style: normal; color: #ff8c8c; }
+h1 { font-size: 44px; color: var(--gold); } h2 { font-size: 29px; }
+dialog .plain { min-height: 48px; border: 2px solid var(--line); background: none; border-radius: 8px; font-weight: 700; }
+.soft { color: var(--soft); } .in b { color: var(--gold); }
+.note { display: flex; gap: 12px; align-items: center; } .note canvas { flex: none; width: 84px; height: 84px; border-radius: 8px; background: #38202c; }
+.room { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; text-align: left; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--felt); font-weight: 700; font-size: 19px; line-height: 1.2; }
+.room span { font-size: 16px; color: var(--gold); text-align: right; } .room small { grid-column: 1 / -1; font-size: 15px; font-weight: 500; } .room:disabled { background: #2b1d2a; color: var(--soft); cursor: default; } .room:disabled span { color: inherit; }
+.bank { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .bank strong { font-size: 26px; color: var(--gold); }
+table { border-collapse: collapse; width: 100%; } td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; } td + td { text-align: right; white-space: nowrap; font-weight: 700; } td small { display: block; color: var(--soft); font-size: 15px; }
 
-/* short phones: trim, never scroll the table */
-@media (max-height: 640px) { .c { width: clamp(40px, 12vw, 50px); font-size: 21px; } #you .c { width: 52px; font-size: 26px; } #story { height: 63px; font-size: 16px; } #moves { padding-block: 6px 8px; min-height: 68px; } #moves button { min-height: 52px; } }
-@media (prefers-reduced-motion: reduce) { .c.new { animation: none; } }
+/* short phones */
+@media (max-height: 640px) { .note canvas { width: 66px; height: 66px; } .in { padding: 12px 16px 14px; gap: 9px; } h1 { font-size: 38px; } #story { font-size: 16px; line-height: 1.25; } }

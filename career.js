@@ -33,7 +33,7 @@ export const BAN = 3;                       // nights you're kept out of a room 
 
 export class Career {
   constructor(seed, save) {
-    Object.assign(this, save || { v: 1, seed, nights: 0, bank: START.bank, best: START.bank, beaten: [], edges: [], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, sitting: null });
+    Object.assign(this, save || { v: 1, seed, nights: 0, bank: START.bank, best: START.bank, beaten: [], edges: [], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, taught: false, told: [], sitting: null }); // taught, told: the first night's lesson
     this.random = randomFrom(this.seed + this.nights * 7919 + 1);
     // Tells are shuffled once for each career, so you get to know people but no guide can.
     if (!save) { const r = randomFrom(seed); for (const who of Object.keys(PEOPLE)) { this.tells[who] = newTells(who, r); this.notes[who] = {}; this.you[who] = newMemory(); } }
