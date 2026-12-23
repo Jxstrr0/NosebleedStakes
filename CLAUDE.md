@@ -76,6 +76,7 @@ tests and the pretend players after any change to `players.js`.
 | `side.js`, `blackjack.js` | The side games on your way out: baccarat and the blackjack rules, which room has which, and the limits that keep them from beating poker as a way up |
 | `side-table.js` | The side games on screen |
 | `twists.js`, `careers.js` | Harder careers after an ending: what each twist changes, and the two saves (the one you're playing, and the one waiting). A twist changes a copy of the table in `Career.seated()`. `node sim/career.js 24 60 good+bus` tries one; a new twist must still get a good player to the top |
+| `rounds.js` | The story between nights: short scenes on your way home, who trusts you, and how each choice comes back at a table. Add a scene to `SCENES`; its last choice is always to walk past. Clues come from the career, never from the cards. `?scenes` on the end of the address reads through them all without touching your career |
 | `goals.js` | A small goal each night, what it pays, and which tables each one suits |
 | `finals.js`, `story.js` | The top of the career: the three final tables, what reputation shows, and the words of the short scenes |
 | `shelf.js` | The trophy shelf in the lobby: one trophy for every table (a new table needs one, and a test checks), and your three best hands. Trophies are read from `career.beaten`, never saved |
@@ -86,7 +87,7 @@ tests and the pretend players after any change to `players.js`.
 | `locals-drawn.js` | Draws Lorne and Tanner, the Prairie regulars |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
 | `style.css` | How the words, buttons and menus look: "The cleaner's pockets", picked by Kelbo on 23 December 2026. Tape for names, order slips for your move, a notebook, a clipboard. Handwriting is for short things only. Anything put inside a page (`.in`) should use the colour variables, which turn to ink on paper there. Written up in `docs/art-style.md` |
-| `sound.js`, `sounds/` | Cards, chips, the room and the lounge band, with an on/off switch. Credits in `CREDITS.md` |
+| `sound.js`, `sounds/` | Cards, chips, big moments, the room and the lounge band, with an on/off switch. Common sounds have several versions (`SEVERAL`). Credits in `CREDITS.md` |
 | `deck.js`, `flair.js` | How the cards and chips look (faces, and a back and chips for each room), and the showpiece card, chip and win moves. Kelbo picked the faces "After dark" (`dark`) and a set of backs and chips for each room, 23 December 2026, and all six moves plus wins that grow with the win. How each person bets is in `HOW` (a new person needs a line, or they cut a neat stack). A place on the felt comes from `SEATS`, `POT`, `BOARD` and `HERE` in `room.js`, never a fixed number, because the table changes shape. See them all in `art-styles/cards.html` |
 | `room.js`, `paint.js` | The 3D room, where everything sits, and the colours and light of the look Kelbo picked |
 | `table.js` | The table itself: a long casino shape, its long side facing you, with a padded rail. Its size is `TABLE` in `room.js` |

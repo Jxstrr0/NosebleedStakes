@@ -13,6 +13,7 @@ Claude's suggestions, so change them freely. They're in `twists.js`.
 - **Nobody cheats.** No twist changes the cards or lets anyone see more. They only change how people play, how long you have, or what you start with.
 - **All four characters can play every twist.** The legend starts Empty pockets without the marked cards.
 - **The final tables keep their own ways of lying,** and wait for you, because what they say about themselves has to stay true. Grudges do follow you up, except Ambrose's.
+- **What happens between nights comes first.** If somebody owes you a different night (`rounds.js`), they put their grudge aside for that one.
 - **With Empty pockets you can hardly cheat,** so the crooked ending is all but out of reach.
 
 ## Your old career is safe

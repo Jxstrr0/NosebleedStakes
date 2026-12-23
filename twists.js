@@ -18,7 +18,7 @@ export const TWISTS = {
     name: 'Everyone holds a grudge', pin: 'A guest list, all crossed off',
     does: 'All of them play you the way they’d play for revenge. Clean someone out yourself and it’s settled with them, one person a night.',
     play: 'What you know about them is out of date. Tap a face to see how each one has changed.',
-    table: (t, c, top) => ({ ...t, grudges: t.people.filter(w => !c.settled.includes(w) && !(top && w === 'ambrose')) }), // upstairs, Ambrose’s table already says how much he fakes
+    table: (t, c, top) => ({ ...t, grudges: t.people.filter(w => !c.settled.includes(w) && !c.rounds.due[w] && !(top && w === 'ambrose')) }), // upstairs, Ambrose’s table already says how much he fakes. And something from between nights (rounds.js) takes someone’s mind off it for one night
   },
   masks: {
     name: 'They’ve been practising', downstairs: true, pin: 'A very straight face',

@@ -5,6 +5,7 @@ import { deal, play, viewFor, shuffled, randomFrom, chance, trueOdds, live, pot 
 import { PEOPLE, CLEAR, decide, showFace, newTells, newMemory, noticeMove, noticeCards, showsBluff } from './players.js';
 import { FINALS } from './finals.js';
 import { GRUDGES, REVENGE } from './rivals.js';
+import { turnNow } from './rounds.js';
 
 // The tables are the bosses. People are listed from your left to your right, which is the order they act in.
 // Each has its own mood, which changes how everyone at it plays.
@@ -64,9 +65,9 @@ export class Crowd {
 
   yours(move) { this.watch(0, move.type, viewFor(this.g, 0)); play(this.g, move); this.sync(); }
   after(who) { return !!who && (who === this.table.rival || !!this.table.grudges?.includes(who)); } // is this person here for you?
-  // The table's mood, and what's personal: a temper, or a grudge while you're in the hand.
+  // The table's mood, and what's personal: a temper, a grudge while you're in the hand, or something from between nights.
   moodOf(seat) {
-    const who = this.people[seat], { mood } = this.table, change = this.after(who) && !this.g.folded[0] ? GRUDGES[who].changes : null;
+    const who = this.people[seat], { mood } = this.table, change = this.after(who) && !this.g.folded[0] ? GRUDGES[who].changes : turnNow(this.table, who, this.g.lastBettor === 0);
     return { ...mood, hot: !!this.angry[seat], ...change && { grudge: change, fakes: change.fakes ?? mood.fakes } };
   }
   // One of theirs. The truth first, then the face.
@@ -74,7 +75,7 @@ export class Crowd {
     const g = this.g, seat = g.turn, who = this.people[seat], view = viewFor(g, seat);
     // They think about whoever bet, or else about the next person still in.
     const about = view.facingBet ? view.bettor : live(g).find(i => i !== seat);
-    const mood = this.moodOf(seat), you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, mood), face = showFace(who, a.mind, this.tells[seat], this.random, this.clear, mood.fakes);
+    const mood = this.moodOf(seat), you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, mood), face = showFace(who, a.mind, this.tells[seat], this.random, mood.grudge?.clear ?? this.clear, mood.fakes);
     this.seen[seat].push({ mind: a.mind, look: face.look, long: face.long, type: a.type, street: g.street });
     this.faces[seat] = face; this.watch(seat, a.type, view); play(g, a); this.sync();
     return { seat, type: a.type, to: a.to, mind: a.mind, face };
