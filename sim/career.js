@@ -49,8 +49,9 @@ const PLAYERS = {
   legend: { as: 'legend', plays: 'learns faces', eyes: .8, takes: 'crooked', cheats: 2, rolls: 2 },
   'patient legend': { as: 'legend', plays: '  patient', eyes: 0, takes: 'clean', rolls: 1 },
   'one lucky hand': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'lucky' },
+  'goal and go': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'goal' },
 };
-const PLANS = { stay: t => t.hand >= 40, lucky: t => t.hand >= 40 || t.stacks[0] >= 240 };
+const PLANS = { stay: t => t.hand >= 40, lucky: t => t.hand >= 40 || t.stacks[0] >= 240, goal: (t, c) => t.hand >= 40 || c.goal?.done };
 
 // How a pretend player uses each edge. `act` runs before each of their moves: { c: career, t: night, view, me }.
 // me.backs[seat] = { ranks: [12, 7] } or [high, high] tells the brain what someone's holding. me.missed holds the looks they didn't catch.
@@ -91,7 +92,7 @@ function playNight(c, room, player, rates) {
     }
     if (t.end === 'caught') break;
     c.afterHand(); for (const e of c.edges) USES[e]?.after?.({ c, t, me });
-    if (!t.end && PLANS[player.leaves || 'stay'](t)) t.cashOut();
+    if (!t.end && PLANS[player.leaves || 'stay'](t, c)) t.cashOut();
   }
   return { hands: t.hand, chips: t.stacks[0], ...c.finish() };
 }
@@ -100,12 +101,13 @@ function playNight(c, room, player, rates) {
 export function live(player, seed, nights, rates) {
   const c = new Career(seed, null, player.as), last = ROOMS.at(-1), log = { opened: Object.fromEntries(ROOMS.filter(r => r.opens <= c.best).map(r => [r.id, { nights: 0, hands: 0 }])), hands: 0, shifts: 0, drops: 0, dry: 0, rooms: {}, caught: 0, nights: 0, bank: 0 }; let peak = c.best, since = 0, was = 0;
   while (c.nights < nights) {
+    c.taught = c.nights > 0; // goals start after the first night. Nobody here tries for them: this is how often they happen anyway
     if (c.stuck) { c.shift(); log.shifts++; log.dry = Math.max(log.dry, ++since); continue; }
     const open = ROOMS.filter(r => !c.shut(r) && (!player.only || r.id === player.only)), room = open.findLast(r => c.bank >= r.buyIn * player.rolls) || open[0];
     if (!room) { c.nights++; continue; }                                    // banned from the only room they want
     if (ROOMS.indexOf(room) < was) log.drops++; was = ROOMS.indexOf(room);
-    const out = playNight(c, room, player, rates), s = log.rooms[room.id] ??= { nights: 0, up: 0, sq: 0, won: 0, broke: 0 }, bb = out.won / room.buyIn * 50;
-    log.hands += out.hands; s.nights++; s.up += bb; s.sq += bb * bb; s.won += out.end === 'won'; s.broke += out.end === 'broke'; log.caught += out.end === 'caught';
+    const out = playNight(c, room, player, rates), s = log.rooms[room.id] ??= { nights: 0, up: 0, sq: 0, won: 0, broke: 0, goals: 0 }, bb = out.won / room.buyIn * 50;
+    log.hands += out.hands; s.nights++; s.up += bb; s.sq += bb * bb; s.won += out.end === 'won'; s.broke += out.end === 'broke'; s.goals += out.tip > 0; log.caught += out.end === 'caught';
     for (const r of out.opened) log.opened[r.id] = { nights: c.nights, hands: log.hands };
     const pick = player.takes && out.offer?.find(e => EDGES[e].kind === player.takes); if (pick) c.take(pick);
     if (c.best > peak) { peak = c.best; since = 0; } else log.dry = Math.max(log.dry, ++since); // nights in a row without a new high
@@ -129,7 +131,7 @@ const at = (list, q) => { const s = [...list].sort((a, b) => a - b); return s[Ma
 const pct = x => `${Math.round(x * 100)}%`;
 export function report(name, logs, nights) {
   const n = logs.length, reach = r => { const all = logs.map(l => l.opened[r.id]?.nights ?? Infinity), show = q => { const v = at(all, q); return v === Infinity ? `${nights}+` : v; }; return `${r.id} ${pct(all.filter(x => x < Infinity).length / n)} (${show(.1)} / ${show(.5)} / ${show(.9)})`; };
-  const rooms = ROOMS.map(r => { const s = { nights: 0, up: 0, sq: 0, won: 0, broke: 0 }; for (const l of logs) for (const k in s) s[k] += l.rooms[r.id]?.[k] || 0; if (s.nights < 30) return ''; const m = s.up / s.nights; return `${r.id} ${m < 0 ? '' : '+'}${m.toFixed(1)}±${(1.96 * Math.sqrt((s.sq / s.nights - m * m) / s.nights)).toFixed(1)} won ${pct(s.won / s.nights)} broke ${pct(s.broke / s.nights)}`; }).filter(Boolean);
+  const rooms = ROOMS.map(r => { const s = { nights: 0, up: 0, sq: 0, won: 0, broke: 0, goals: 0 }; for (const l of logs) for (const k in s) s[k] += l.rooms[r.id]?.[k] || 0; if (s.nights < 30) return ''; const m = s.up / s.nights; return `${r.id} ${m < 0 ? '' : '+'}${m.toFixed(1)}±${(1.96 * Math.sqrt((s.sq / s.nights - m * m) / s.nights)).toFixed(1)} won ${pct(s.won / s.nights)} broke ${pct(s.broke / s.nights)} goal ${pct(s.goals / s.nights)}`; }).filter(Boolean);
   const avg = k => logs.reduce((a, l) => a + l[k], 0) / n;
   return `${name}\n  opens     ${ROOMS.filter(r => r.opens).map(reach).join('   ')}\n  a night   ${rooms.join('   ')}\n  feel      ${(avg('hands') / avg('nights')).toFixed(0)} hands a night, longest run without a new high ${at(logs.map(l => l.dry), .5)} nights (worst tenth ${at(logs.map(l => l.dry), .9)}), drops a room ${avg('drops').toFixed(1)}, shifts ${avg('shifts').toFixed(1)}, caught ${avg('caught').toFixed(1)}`;
 }

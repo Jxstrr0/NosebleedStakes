@@ -41,6 +41,11 @@ header .icon, .chip.icon { width: 46px; padding: 0; flex: none; } .icon svg { di
 .icon .waves, .icon .cross { fill: none; } [aria-pressed=true] .cross, [aria-pressed=false] .waves { display: none; }
 #where { flex: 1; text-align: center; font-size: 15px; line-height: 1.1; color: var(--soft); }
 
+/* tonight's goal: a chalked line under the top buttons, and a handwritten one under each room on the clipboard */
+#goal { position: absolute; left: 50%; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); padding: 3px 12px; background: rgb(24 16 26 / .8); color: #fbf7e6; font: var(--hand); font-size: 23px; white-space: nowrap; pointer-events: none; }
+#goal.done { background: var(--slip); color: var(--black); } header[hidden] + #goal { display: none; }
+.room .goal { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; margin-top: 5px; font: var(--hand); font-size: 23px; } .room .goal b { flex: none; font-weight: 400; }
+
 /* strips of tape: a name and money across each person's chest, and your own money by your chips. Tap a person's for your notes */
 .tape { position: relative; display: inline-block; z-index: 0; padding: 5px 13px 4px; font: var(--hand); color: var(--black); white-space: nowrap; }
 .tape::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tape); clip-path: var(--ends); }
@@ -156,5 +161,5 @@ dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; paddin
   .tape, .tag em, #mine, .sum { font-size: max(24px, 3vh); } #pot { font-size: max(33px, 4vh); } #says { font-size: max(17px, 2.2vh); }
   dialog.notes { margin: auto auto 0 24px; width: 420px; max-height: 70dvh; }
   .desk { width: min(100%, 1240px); grid-template: 1fr auto / minmax(0, 1fr) min(440px, 46vw); column-gap: 40px; padding: 24px 40px; }
-  .desk h1 { font-size: min(92px, 8.4vw); text-align: left; align-self: end; padding: 0; width: min-content; } .clip { grid-area: 1 / 2 / 3 / 3; align-self: center; } .chips { align-self: start; margin-bottom: 26vh; } .chips .chip { flex: none; padding: 0 16px; }
+  .desk h1 { font-size: min(92px, 8.4vw); text-align: left; align-self: end; padding: 0; width: min-content; } .clip { grid-area: 1 / 2 / 3 / 3; align-self: center; } .chips { align-self: start; margin-bottom: 26vh; } .chips .chip:not(.icon) { flex: none; padding: 0 16px; }
 }
