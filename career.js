@@ -108,7 +108,7 @@ export class Career {
     for (const w of people) this.tips[w] ??= this.hard.strangers ? [] : [PEOPLE[w].tip ?? 'bluff'];
     if (this.has('trash')) for (const w of people) if (this.tips[w].length < 2) this.tips[w].push(this.tips[w][0] === 'strong' ? 'weak' : 'strong');
     this.night = new Crowd(Math.floor(this.random() * 2 ** 31), table, { tells: people.map(w => this.tells[w]), notes: people.map(w => this.notes[w]), you: people.map(w => this.you[w]), clear: this.self.faces?.clear, fame: this.self.fame });
-    this.moves = 0; this.watched = 0; this.used = {}; this.how = null; this.reads = this.self.reads || 0; this.free = this.rounds.unseen; this.rounds.unseen = 0;
+    this.moves = 0; this.watched = 0; this.used = {}; this.how = null; this.reads = (this.self.reads || 0) + (this.rounds.reads || 0); this.free = this.rounds.unseen; this.rounds.unseen = this.rounds.reads = 0;
     return { night: this.night, fresh };
   }
   dollars(chips) { return chips * this.room.buyIn / NIGHT.stack; }
