@@ -432,6 +432,7 @@ export function openRoom(canvas) {
   const tricks = flair({ SEATS, CHIP, UP, DOWN, BOARD, MINE, move, run, after, hear, card, order, tint, gesture, shadows, hands: () => hands, board: () => board, piles, coming, spot, slot, chip, join, fresh: drop, calm, swing, shake, leave, pour });
   // Puts a style on: { face, four, room }. Cards already on the table change where they lie.
   function dress(style) {
+    if (Object.entries(style).every(([k, v]) => wearing[k] === v)) return;
     wearing = { ...wearing, ...style }; const old = [...Object.values(faces), cardBack]; faces = {}; cardBack = picture(...CARD, c => paintBack(c, wearing));
     for (const g of pack) { g.front.material.map = g.shows == null ? cardBack : cardFace(g.shows); g.rear.material.map = cardBack; } old.forEach(t => t.dispose());
     plaque = dressChips(); heaps.forEach((h, i) => { h.geometry = rims[i].geometry = i === plaque ? slab : geo; }); shadows();
