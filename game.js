@@ -10,7 +10,7 @@ import { openRoom, portrait } from './room.js';
 import { sideTable } from './side-table.js';
 import { sound, play } from './sound.js';
 import { habit, watching } from './finals.js';
-import { ARRIVE, WHO, lostLine, ENDINGS, staffLine } from './story.js';
+import { ARRIVE, WHO, lostLine, ENDINGS, staffLine, BACK } from './story.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), KEY = 'nosebleeds-career';
 const pick = list => list[Math.floor(Math.random() * list.length)], cap = s => s[0].toUpperCase() + s.slice(1), dollars = n => '$' + Math.round(n).toLocaleString('en-CA');
@@ -304,7 +304,8 @@ async function sitDown(id) {
   room.watch(watching(career));
   room.frank = career.self.faces?.size ?? 1; n.people.forEach((w, i) => { if (i) room.seat(i, w); room.setPile(i, n.stacks[i]); }); room.setPile(4, 0); breathe(); $('where').textContent = career.room.name; document.querySelector('header').hidden = false; words();
   const t = n.table, staff = staffLine(career.standing, id), tips = learning() ? [] : fresh.map((w, i) => [w, i, career.tips[w][0]]); // the first night, looks can wait until somebody bets
-  await dialog(`<div class="in"><h2>${t.name}</h2>${staff ? `<p class="soft">${staff}</p>` : ''}<p>${t.about}</p>${tips.map(([w, i, k]) => knownLook(w, k, `t${i}`, career.self.know && (i ? '' : career.self.know))).join('')}<p class="soft">You sat down with ${money(NIGHT.stack)}. They each brought ${money(t.brings ?? NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have. The most anyone can put in one hand is ${money(NIGHT.stakes.limit)}.</p><button class="go">Deal</button></div>`,
+  const back = n.people.includes('ambrose') ? BACK[career.left] : ''; if (back) { career.left = ''; save(); }
+  await dialog(`<div class="in"><h2>${t.name}</h2>${back ? `<p>${back}</p>` : ''}${staff ? `<p class="soft">${staff}</p>` : ''}<p>${t.about}</p>${tips.map(([w, i, k]) => knownLook(w, k, `t${i}`, career.self.know && (i ? '' : career.self.know))).join('')}<p class="soft">You sat down with ${money(NIGHT.stack)}. They each brought ${money(t.brings ?? NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have. The most anyone can put in one hand is ${money(NIGHT.stakes.limit)}.</p><button class="go">Deal</button></div>`,
     tips.map(([w, i, k]) => [`#t${i}`, w, career.tells[w][k]]), 'low');
   while (!n.end) { await hand(); if (leaving) n.cashOut(); }
   await endOfNight();

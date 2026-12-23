@@ -11,6 +11,8 @@ Kelbo's answers, 22 December 2026 (evening, Saskatchewan time).
 | How does the story move on when you lose upstairs? | Ambrose tells you a bit more about his own first nights up there. |
 | What happens to Ambrose when you win? | It depends on your reputation. Clean: he hands you the keys and leaves at sunrise. Crooked: he stays the name on the door while you run it. In between: he leaves without a word. |
 
+After an ending where he leaves, he comes back as a regular, with one line the next time he sits down (Kelbo, 22 December 2026).
+
 Nobody else gets a story.
 
 ## How it's built (Claude's choices, change freely)

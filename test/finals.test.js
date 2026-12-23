@@ -52,3 +52,13 @@ test('every scene has words, and looks that exist', () => {
 test('the camera matches the real odds of being caught, whoever you are', () => {
   const c = new Career(3, null, 'dealer'); c.bank = c.best = 20000; c.sit('nosebleeds'); assert.equal(watching(c).camera, 1); // security already knows the dealer
 });
+
+test('after an ending where he leaves, Ambrose is due a line, and only then', () => {
+  for (const [ending, due] of [['clean', 'clean'], ['between', 'between'], ['crooked', '']]) {
+    const c = new Career(5), old = { ...c.save(), endings: [ending] }; delete old.left;
+    assert.equal(new Career(5, old).left, due);                          // a career saved before he could come back
+    assert.equal(new Career(5, { ...old, left: '' }).left, '');          // said once
+    Object.assign(c, { bank: 9000, best: 9000 }); c.deeds.honest = ending === 'clean' ? 9 : 0; c.deeds.cheats = ending === 'crooked' ? 9 : 0;
+    c.sit('nosebleeds'); c.night.stacks = [620, 0, 0, 0]; c.night.end = 'won'; c.finish(); assert.equal(c.left, due);
+  }
+});

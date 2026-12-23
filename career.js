@@ -43,17 +43,18 @@ export const BAN = 3;                       // nights you're kept out of a room 
 export class Career {
   constructor(seed, save, who = 'cleaner') {
     const start = STARTERS[who];
-    Object.assign(this, { who: 'cleaner', broke: 0, side: null, luck: 0, dealt: 0, endings: [], losses: 0 }, save || { v: 1, who, seed, nights: 0, bank: start.bank, best: start.bank, beaten: [], edges: [...start.edges || []], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, visits: {}, taught: who !== 'cleaner', told: [], sitting: null }); // taught, told: the first night's lesson. side, luck, dealt: the side games (side.js). who, broke: starters.js. endings, losses: how it's gone at the top
+    Object.assign(this, { who: 'cleaner', broke: 0, side: null, luck: 0, dealt: 0, endings: [], losses: 0, left: null }, save || { v: 1, who, seed, nights: 0, bank: start.bank, best: start.bank, beaten: [], edges: [...start.edges || []], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, visits: {}, taught: who !== 'cleaner', told: [], sitting: null }); // taught, told: the first night's lesson. side, luck, dealt: the side games (side.js). who, broke: starters.js. endings, losses: how it's gone at the top. left: the ending Ambrose walked out of, until he's back
     this.random = randomFrom(this.seed + this.nights * 7919 + 1);
     // Tells are shuffled once for each career, so you get to know people but no guide can.
     if (!save) { const r = randomFrom(seed); for (const who of Object.keys(PEOPLE)) { this.tells[who] = newTells(who, r); this.notes[who] = {}; this.you[who] = newMemory(); } }
     // Careers saved before there were more tables and people. A room had one table then.
-    this.visits ??= {}; this.beaten = this.beaten.map(b => ROOMS.find(r => r.id === b)?.tables[0] ?? b);
+    this.left ??= this.walkedOut(this.endings.at(-1)); this.visits ??= {}; this.beaten = this.beaten.map(b => ROOMS.find(r => r.id === b)?.tables[0] ?? b);
     const late = randomFrom(this.seed + 5); for (const who of Object.keys(PEOPLE)) if (!this.tells[who]) { this.tells[who] = newTells(who, late); this.notes[who] = {}; this.you[who] = newMemory(); }
     if (this.sitting) this.stand(this.sitting.chips); // closed the page mid-night: you walked away with your chips
   }
   save() { const { random, night, room, table, ...rest } = this; return JSON.parse(JSON.stringify(rest)); }
   get final() { return FINALS[this.table] ? this.table : ''; } // which final table you're at tonight, if any
+  walkedOut(ending) { return ending === 'clean' || ending === 'between' ? ending : ''; } // at the crooked ending he stays on
   has(edge) { return this.edges.includes(edge); }
   get self() { return STARTERS[this.who]; }
 
@@ -147,7 +148,7 @@ export class Career {
       const pair = PAIRS.find(p => !p.some(e => this.has(e))) || (again.every(Boolean) || this.self.clean ? again : []), offer = pair.filter(e => e && (!this.self.clean || EDGES[e].kind === 'clean'));
       out.offer = offer.length ? offer : null;
     }
-    if (this.final && out.end === 'won') { out.ending = this.final; if (!this.endings.includes(this.final)) this.endings.push(this.final); } else if (this.final && out.won < 0) this.losses++;
+    if (this.final && out.end === 'won') { out.ending = this.final; this.left = this.walkedOut(this.final); if (!this.endings.includes(this.final)) this.endings.push(this.final); } else if (this.final && out.won < 0) this.losses++;
     if (out.end === 'broke') this.broke++;
     this.stand(out.chips); this.side = out.end === 'caught' ? null : { room: room.id, hands: 0 };
     out.opened = ROOMS.filter(r => r.opens > before && r.opens <= this.best);
