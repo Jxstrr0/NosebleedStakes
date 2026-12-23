@@ -33,6 +33,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .broke #dark { opacity: 1; transition-duration: 1.4s; background: radial-gradient(ellipse 60% 26% at 50% 66%, rgb(8 5 12 / .1) 20%, rgb(8 5 12 / .93)); }
 #flash { width: 240vmax; height: 240vmax; margin: -120vmax; opacity: 0; background: repeating-conic-gradient(rgb(255 200 87 / .85) 0 1.2deg, rgb(0 0 0 / 0) 1.2deg 5deg, rgb(12 10 16 / .9) 5deg 7.4deg, rgb(0 0 0 / 0) 7.4deg 11deg); mask: radial-gradient(circle, rgb(0 0 0 / 0) 118px, #000 230px); -webkit-mask: radial-gradient(circle, rgb(0 0 0 / 0) 118px, #000 230px); }
 #flash.go { animation: burst .42s ease-out; } @keyframes burst { 0% { opacity: 1; transform: scale(.8); } 60% { opacity: .8; } 100% { opacity: 0; transform: scale(1.25) rotate(2deg); } }
+/* the name of a rare hand, or the money counting up */
+#shout { position: absolute; inset: 73% 0 auto; z-index: 1; text-align: center; font: 400 clamp(38px, 12vw, 60px)/1 Limelight, Georgia, serif; color: var(--gold); pointer-events: none; text-shadow: 3px 0 0 var(--night), -3px 0 0 var(--night), 0 -3px 0 var(--night), 0 3px 0 var(--night), 0 7px 0 #7a3324; animation: shout .28s cubic-bezier(.2, 1.6, .4, 1); }
+#shout:empty { display: none; } @keyframes shout { from { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #shout { animation: none; } }
 @media (prefers-reduced-motion: reduce) { #flash { display: none; } }
 
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: calc(8px + env(safe-area-inset-top)) 10px 0; background: linear-gradient(rgb(12 10 16 / .8), rgb(12 10 16 / 0)); }
