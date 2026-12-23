@@ -85,16 +85,16 @@ hand. At blackjack it keeps 0.49% from someone who plays well (4 million hands, 
 
 ## Starting characters (22 December 2026)
 
-`node sim/career.js 40 80 "good,dealer,priest,legend,patient legend,waits for cards"`: 40 careers each, up to 80
+`node sim/career.js 40 80 "good,dealer,priest,legend,patient legend"`: 40 careers each, up to 80
 nights, the same good player as each character. With 40 careers, a gap under about 15 points means little.
 
 | | High-limit room by | Nosebleeds by | Gets there in 80 nights | A night: staff / floor / limit |
 | --- | --- | --- | --- | --- |
-| Cleaner | night 28 | night 38 | 88% | +19 / +16 / +28 |
-| Dealer | night 37 | night 41 | 98% | +14 / +19 / +32 |
-| Priest | night 25 | night 36 | 90% | +17 / +18 / +33 |
-| Legend | night 19 | night 47 | 73% | +11 / +11 / +21 |
-| Legend, only waits for cards | night 11 | 80+ | 5% | −1 / +10 / −8 |
+| Cleaner | night 22 | night 31 | 98% | +19 / +25 / +32 |
+| Dealer | night 26 | night 36 | 90% | +15 / +21 / +28 |
+| Priest | night 24 | night 36 | 100% | +19 / +24 / +29 |
+| Legend | night 16 | night 45 | 78% | +11 / +13 / +19 |
+| Legend, only waits for cards | night 15 | 80+ | 5% | +3 / +7 / −4 |
 
-The legend gets a fast start and a hard finish, caught about four times in a career. Money doesn't replace playing well:
+The legend gets a fast start and a hard finish, caught about five times in a career. Money doesn't replace playing well:
 waiting for cards still gets nowhere. The dealer and the priest come out close to the cleaner.
