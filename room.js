@@ -89,7 +89,7 @@ export function openRoom(canvas) {
     for (const x of [-8.85, -5.3, -1.75, 1.75, 5.3, 8.85]) {
       const p = new THREE.Path(); p.moveTo(x - 1.25, .3); p.lineTo(x + 1.25, .3); p.lineTo(x + 1.25, 3.9); p.absarc(x, 3.9, 1.25, 0, Math.PI); p.lineTo(x - 1.25, .3); s.holes.push(p);
       const line = [new THREE.Vector3(x + 1.25, .3, 0), ...Array.from({ length: 17 }, (_, i) => new THREE.Vector3(x + Math.cos(i / 16 * Math.PI) * 1.25, 3.9 + Math.sin(i / 16 * Math.PI) * 1.25, 0)), new THREE.Vector3(x - 1.25, .3, 0)];
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line, false, 'catmullrom', .1), 60, .09, 6), trim, 0, 0, back + .3);
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line, false, 'catmullrom', .1), 60, .09, 6), trim, 0, 0, back + .3).far = Math.abs(x) > 4;
       add(new THREE.BoxGeometry(.06, 4.9, .06), trim, x + Math.sign(x) * .1, 2.7, back + .1); for (const y of [1.6, 2.9]) add(new THREE.BoxGeometry(2.5, .05, .05), trim, x, y, back + .1);
     }
     add(new THREE.ShapeGeometry(s, 24), toon(P.wall), 0, 0, back); add(new THREE.PlaneGeometry(9, 9), flat('#ffffff', { map: city }), 0, 2.6, back - 2.5); for (const d of [-9, 9]) add(new THREE.PlaneGeometry(9, 9), flat('#ffffff', { map: city }), d, 2.6, back - 2.5);
@@ -112,6 +112,7 @@ export function openRoom(canvas) {
   }
   // Everything so far is the casino downstairs. The nosebleeds swaps it for the top floor.
   const casino = new THREE.Group(); casino.add(...scene.children.filter(m => !m.isLight && m !== lamp.target)); scene.add(casino);
+  const far = casino.children.filter(m => m.far || Math.abs(m.position.x) > 4); // only drawn in a wide window
   const tools = { add, toon, flat, picture, scene }, eyes = watchers(tools); let upstairs = null; // the top floor is only built once you get there
   const hung = new THREE.Group(); hung.position.set(0, 7.4, -3.3); scene.add(hung);
   { // the lamp, and its beam behind the people. It hangs from `hung`, so it can swing
@@ -321,7 +322,7 @@ export function openRoom(canvas) {
   // The window has a new shape: move the table and everybody at it. Waits until nothing is sliding.
   let shaped = -1, shape = 0;
   function reshape() {
-    shaped = shape; for (const k in WIDE) blend(PLACES[k], UPRIGHT[k], WIDE[k], shape); fitTable(); eye.set(...VIEW.at); eyes.wide = shape;
+    shaped = shape; for (const k in WIDE) blend(PLACES[k], UPRIGHT[k], WIDE[k], shape); fitTable(); eye.set(...VIEW.at); eyes.wide = shape; for (const m of far) m.visible = shape > 0;
     for (const p of sitters) if (p) { const s = p.seat; p.body.scale.set(SHEET * s.half, 6.2 * s.half, 1); p.body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z); p.under.forEach((m, i) => m.position.set(s.x + (i ? .56 : -.56), .008, s.z + .16)); }
     piles.forEach((list, pile) => list.forEach((m, i) => { const at = spot(pile, i); m.position.set(at.x, at.y, at.z); }));
     hands.forEach((hand, i) => hand.forEach((g, k) => { const s = SEATS[i], up = i ? sitters[i].shown : low; if (up) { g.position.x = s.show[0] + (k ? 1 : -1) * (i ? .185 : .24); g.position.z = s.show[1]; } else { [g.position.x, g.position.z] = s.cards[k]; if (!i) g.scale.setScalar(MINE); } }));
