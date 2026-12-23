@@ -78,6 +78,17 @@ once nothing is sliding. So never write a seat or table position as a fixed numb
 - Each person is two flat sheets: the body behind, arms in front. The arms sheet slides along the line of sight, so the two line up. If the camera moves, place it again.
 - Draw back to front: Dominic, then Renata, then Terry.
 
+## Words, buttons and menus: "The cleaner's pockets"
+
+Kelbo picked this on 23 December 2026, from three. You're the night cleaner, so everything you read or press is something you'd carry:
+
+- **Tape** for people's names and money, your own money, and edges. Tap someone, or their tape, for your notes on them.
+- **Order slips** for your move, torn along the top and running off the bottom of the screen: grey folds, green checks or calls, yellow bets. How much to bet is one slip with the sizes side by side, so your cards still show above it.
+- **A notebook** with a page for each person, **a clipboard** for the rooms, and **a taped-up page** for anything else you read.
+- **Chalk** on the felt for the pot and what you have.
+- **Handwriting** (Covered By Your Grace) is for short things: names, money, a word or two. Whole sentences stay in Barlow Semi Condensed. Limelight is only for the game's name.
+- Paper is a dim `--sheet`, not white, so it doesn't glare in a dark room. On paper the colour variables turn to ink, so `--gold` is a red pen.
+
 ## Not tested yet
 
 These are still pictures from a phone-sized browser. Speed on a real iPhone, moving faces and leaning the camera are

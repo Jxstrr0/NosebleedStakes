@@ -82,6 +82,7 @@ tests and the pretend players after any change to `players.js`.
 | `people.js` | Draws the people, lit by the lamp |
 | `locals-drawn.js` | Draws Lorne and Tanner, the Prairie regulars |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
+| `style.css` | How the words, buttons and menus look: "The cleaner's pockets", picked by Kelbo on 23 December 2026. Tape for names, order slips for your move, a notebook, a clipboard. Handwriting is for short things only. Anything put inside a page (`.in`) should use the colour variables, which turn to ink on paper there. Written up in `docs/art-style.md` |
 | `sound.js`, `sounds/` | Cards, chips, the room and the lounge band, with an on/off switch. Credits in `CREDITS.md` |
 | `deck.js`, `flair.js` | How the cards and chips look (faces, and a back and chips for each room), and the showpiece card, chip and win moves. Kelbo picked the faces "After dark" (`dark`) and a set of backs and chips for each room, 23 December 2026, and all six moves plus wins that grow with the win. How each person bets is in `HOW` (a new person needs a line, or they cut a neat stack). A place on the felt comes from `SEATS`, `POT`, `BOARD` and `HERE` in `room.js`, never a fixed number, because the table changes shape. See them all in `art-styles/cards.html` |
 | `room.js`, `paint.js` | The 3D table, and the colours and light of the look Kelbo picked |
