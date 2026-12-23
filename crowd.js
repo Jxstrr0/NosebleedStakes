@@ -2,7 +2,8 @@
 // It ends when you clean them all out (you've beaten the table), go broke, or cash out, which you can
 // do after any hand. What the others brought is the most a table can pay.
 import { deal, play, viewFor, shuffled, randomFrom, chance, trueOdds, live, pot } from './rules.js';
-import { PEOPLE, decide, showFace, CLEAR, newTells, newMemory, noticeMove, noticeCards, showsBluff } from './players.js';
+import { PEOPLE, CLEAR, decide, showFace, newTells, newMemory, noticeMove, noticeCards, showsBluff } from './players.js';
+import { FINALS } from './finals.js';
 
 // The tables are the bosses. People are listed from your left to your right, which is the order they act in.
 // Each has its own mood, which changes how everyone at it plays.
@@ -22,6 +23,7 @@ export const TABLES = {
     about: 'Big bets and short tempers, and a lot of it is nothing. Look at the face before you let go.' },
   waiting: { name: 'The waiting room', people: ['renata', 'penny', 'odette'], mood: { trap: .35, respect: .12 },
     about: 'A check here can be a trap. Don’t bet into it for the sake of it. Take the free card and see.' },
+  ...FINALS,
 };
 export const NIGHT = { stack: 200, theirs: 140, leaves: 24, stakes: { small: 2, big: 4, ante: 1, limit: 80 } }; // you bring 50 big blinds, they bring 35, and at most 20 go in one hand. Anyone down to 6 calls it a night
 
@@ -30,7 +32,7 @@ export const TEMPER = { pot: 20, hands: 3 }; // losing this many chips in a hand
 export class Crowd {
   constructor(seed, table = TABLES.regulars, o = {}) {
     this.random = randomFrom(seed); this.table = table; this.people = [null, ...table.people];
-    this.stacks = [o.stack ?? NIGHT.stack, ...table.people.map(() => NIGHT.theirs)];
+    this.stacks = [o.stack ?? NIGHT.stack, ...table.people.map(() => table.brings ?? NIGHT.theirs)];
     // Everyone watches everyone. How the others play is common knowledge, one memory per seat. What they
     // think of you is their own, and it comes back with them the next night.
     this.you = [null, ...(o.you ?? table.people.map(() => newMemory()))];
@@ -58,8 +60,8 @@ export class Crowd {
     const g = this.g, seat = g.turn, who = this.people[seat], view = viewFor(g, seat);
     // They think about whoever bet, or else about the next person still in.
     const about = view.facingBet ? view.bettor : live(g).find(i => i !== seat);
-    const you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, this.angry[seat] ? { ...this.table.mood, hot: true } : this.table.mood), face = showFace(who, a.mind, this.tells[seat], this.random, this.clear);
-    this.seen[seat].push({ mind: a.mind, look: face.look, type: a.type, street: g.street });
+    const you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, this.angry[seat] ? { ...this.table.mood, hot: true } : this.table.mood), face = showFace(who, a.mind, this.tells[seat], this.random, this.clear, this.table.mood.fakes);
+    this.seen[seat].push({ mind: a.mind, look: face.look, long: face.long, type: a.type, street: g.street });
     this.faces[seat] = face; this.watch(seat, a.type, view); play(g, a); this.sync();
     return { seat, type: a.type, to: a.to, mind: a.mind, face };
   }
@@ -83,13 +85,13 @@ export class Crowd {
   // What happened, and what you could honestly have learned from it.
   finish() {
     const { g } = this, r = g.result, out = { ...r, change: g.stacks[0] - this.before[0], lessons: [], odds: null, bluffShown: -1, busted: [], angry: [], twin: false };
-    const learn = (seat, s) => { this.note(seat, s.look, s.mind); if (s.look) out.lessons.push({ seat, look: s.look, mind: s.mind }); };
+    const learn = (seat, s) => { if (!s.long) this.note(seat, s.look, s.mind); if (s.look) out.lessons.push({ seat, look: s.look, mind: s.mind, fake: !!s.long }); };
     const lastBet = seat => this.seen[seat].findLast(s => s.type === 'raise');
     for (let i = 0; i < this.people.length; i++) {
       if (r.shown && !g.folded[i] && this.betOn[i] >= 0) { const real = chance(g.cards[i], g.board, this.random, 60) > .55; for (const m of this.about(i)) noticeCards(m, real); }
       if (!i || !g.cards[i].length) continue;
       const b = lastBet(i);
-      if (r.shown && !g.folded[i]) { for (const s of this.seen[i]) if (s.mind !== 'medium' && s !== b) this.note(i, s.look, s.mind); if (b) learn(i, b); }
+      if (r.shown && !g.folded[i]) { for (const s of this.seen[i]) if (s.mind !== 'medium' && s !== b && !s.long) this.note(i, s.look, s.mind); if (b) learn(i, b); }
       else if (g.folded[i]) { const s = this.seen[i].at(-2); if (s?.type === 'check') learn(i, { ...s, mind: 'weak' }); } // checked, then let it go
       else if (!r.shown && b?.mind === 'bluff' && g.put[0] > 0 && showsBluff(this.people[i], this.random)) { out.bluffShown = i; learn(i, b); }
 

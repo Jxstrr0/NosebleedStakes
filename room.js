@@ -7,6 +7,7 @@ import * as THREE from './vendor/three-0.180.0/three.module.min.js';
 import { PAINT as P, LAMP } from './paint.js';
 import { LOOKS, VOICES } from './looks.js';
 import { RANKS } from './rules.js';
+import { penthouse, watchers } from './penthouse.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const VIEW = { at: [0, 3.5, 4.75], look: [0, .72, -1.5], wide: .222, tall: .385, middle: .035 }; // wide, tall: how much has to fit, whatever the screen's shape
@@ -84,6 +85,9 @@ export function openRoom(canvas) {
     add(new THREE.BoxGeometry(.95, 2.7, .7), toon(P.slot), 0, 1, 0, { to: g }); add(new THREE.PlaneGeometry(.78, .78), flat(P.screen, { map: reel(i + 1) }), 0, 1.6, .36, { to: g });
     add(new THREE.CylinderGeometry(.47, .47, .7, 20, 1, false, -Math.PI / 2, Math.PI), flat(P.brass), 0, 2.35, 0, { to: g, rx: -Math.PI / 2, ink: .025 });
   }
+  // Everything so far is the casino downstairs. The nosebleeds swaps it for the top floor.
+  const casino = new THREE.Group(); casino.add(...scene.children.filter(m => !m.isLight && m !== lamp.target)); scene.add(casino);
+  const tools = { add, toon, flat, picture, scene }, eyes = watchers(tools); let upstairs = null; // the top floor is only built once you get there
   { // the lamp, and its beam behind the people
     const y = 3.4, z = -3.3; add(new THREE.CylinderGeometry(.02, .02, 4, 6), trim, 0, y + 2, z);
     add(lathe([[.12, .5], [.2, .42], [.62, .1], [.98, -.1], [1, -.16]]), toon(P.shade, { side: THREE.DoubleSide }), 0, y, z, { ink: .025 });
@@ -261,7 +265,7 @@ export function openRoom(canvas) {
   function unpour() { poured.forEach(lift); poured = []; }
   const button = add(new THREE.CylinderGeometry(.1, .1, .03, 28), [toon('#e8dcc8'), toon('#ffffff', { map: picture(128, 128, c => { c.fillStyle = P.ink; c.fillRect(0, 0, 128, 128); c.fillStyle = P.card; c.beginPath(); c.arc(64, 64, 57, 0, 7); c.fill(); c.fillStyle = P.black; c.font = '700 84px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(64, 68); c.rotate(-Math.PI / 2); c.fillText('D', 0, 0); }) }), toon('#e8dcc8')], 0, .016, 0, { cast: true });
   button.rotation.y = Math.PI / 2; button.visible = false;
-  const dealer = seat => { button.visible = true; const [x, z] = SEATS[seat].button; move(button, { p: [x, .016, z] }, .4, 0, .1); };
+  const dealer = seat => { button.visible = seat >= 0; if (seat < 0) return; const [x, z] = SEATS[seat].button; move(button, { p: [x, .016, z] }, .4, 0, .1); };
 
   // ---------- the people ----------
   const WIDE = 5.5, W = S * WIDE, H = S * 6.2, CY = S * 2.05, ARM = [0, 4.4, 5.6, 4.4], ARMTOP = 1.65, // the arms only need the bottom of the picture, and room below it to reach
@@ -341,7 +345,7 @@ export function openRoom(canvas) {
     // which move less than a dot in that time. New drawings are the hottest thing the phone does here.
     const changing = on || real > p.blink - .05 || !p.last || Object.keys(p.pose).some(k => Math.abs(p.pose[k] - p.last[k]) > .03);
     p.due = real - p.drawn - (changing ? .033 : .35); p.frozen = frozen;
-    p.shade += (p.dim - p.shade) * (1 - Math.exp(-dt * 6)); const k = 1 - p.shade * .55; p.body.material.color.setScalar(k); p.arms.material.color.setScalar(k);
+    p.shade += (p.dim - p.shade) * (1 - Math.exp(-dt * 6)); const k = (1 - p.shade * .55) * (.3 + .7 * p.bright); p.body.material.color.setScalar(k); p.arms.material.color.setScalar(k);
     // The arms sheet slides along the line of sight, so it still lines up with the body.
     const at = p.body.position, near = 1 - .62 / eye.distanceTo(at); v.copy(at); v.y -= (ARMTOP + ARM[i] / 2 - 1.05) * p.seat.half; v.sub(camera.position).multiplyScalar(near).add(camera.position); v.x -= (p.pose.yaw * .1) * p.seat.half * near;
     p.arms.position.copy(v); p.arms.scale.set(WIDE * p.seat.half * near, ARM[i] * p.seat.half * near, 1);
@@ -390,25 +394,30 @@ export function openRoom(canvas) {
       }
       moves = moves.filter(a => !done.includes(a)); done.forEach(a => a.then?.()); shadows();
     }
-    lamp.intensity += (P.lamp[1] * lampTo - lamp.intensity) * (1 - Math.exp(-dt * 3));
+    lamp.intensity += (P.lamp[1] * lampTo * brightTo - lamp.intensity) * (1 - Math.exp(-dt * 3));
     push += (pushTo - push) * (1 - Math.exp(-dt * 3)); lean += (leanTo - lean) * (1 - Math.exp(-dt * 6)); aim(1 - Math.exp(-dt * 7));
     camera.position.set(eye.x + lean * .5 + (calm ? 0 : Math.sin(real * .3) * .03), eye.y - push * .15, eye.z - push * .35); camera.lookAt(...VIEW.look); camera.updateMatrixWorld();
-    sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt); moveHands();
+    glow(dt); eyes.step(dt, real); sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt); moveHands();
   }
   // The phone can take the 3D away while the page is in the background. Ask for it back, and catch up when it comes.
   let lost = false;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
   canvas.addEventListener('webglcontextrestored', () => { lost = false; size(); shadows(); });
   const draw = () => { if (lost) return; if (renderer.shadowMap.needsUpdate) layChips(); renderer.render(scene, camera); };
+  // The room for the night, how closely you're watched, and the light during a scene.
+  function scenery(top) { if (top && !upstairs) scene.add((upstairs = penthouse(tools)).group); casino.visible = !top; if (upstairs) upstairs.group.visible = top; }
+  let bright = 1, brightTo = 1, sun = 0, sunTo = 0;
+  function mood({ lamp: b = 1, dawn = 0 } = {}, now) { brightTo = b; sunTo = dawn; if (now) { bright = b; sun = dawn; } }
+  function glow(dt) { const k = 1 - Math.exp(-dt * 1.6); bright += (brightTo - bright) * k; sun += (sunTo - sun) * k; if (upstairs) upstairs.dawn = sun < .004 ? 0 : sun; sitters.forEach(p => { if (p) p.bright = bright; }); }
   shadows();
   return {
     knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
-    turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, step, draw,
+    turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, step, draw, scenery, mood, watch: eyes.set,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
     set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
     get moving() { return moves.length > 0 || later.length > 0; },
     // Is anything sliding, or are you leaning or looking up? Then every picture counts.
-    get busy() { return moves.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming || sitters.some(p => p?.left); },
+    get busy() { return moves.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming || sitters.some(p => p?.left) || eyes.moving || Math.abs(brightTo - bright) > .01 || Math.abs(sunTo - sun) > .01; },
     get acting() { return sitters.some(p => p?.who && (p.act && !IDLE[p.act.name] || real < p.until || real > p.blink - .05)); }, get drawings() { return drawings; },
     get lost() { return lost; }, get sharp() { return sharp; }, set sharp(x) { sharp = x; size(); }, info: renderer.info,
   };

@@ -8,6 +8,7 @@ import { viewFor, score, chance, live } from '../rules.js';
 import { bet, newMemory, PEOPLE, CLEAR } from '../players.js';
 import { Crowd, TABLES } from '../crowd.js';
 
+
 const MINDS = ['strong', 'bluff', 'weak', 'medium'];
 const used = new Uint8Array(52), mine = new Array(7), their = new Array(7);
 // Chances against one person who's strong, in the middle, or has nothing.
@@ -52,7 +53,7 @@ const thinker = faces => ({ view, random, t, rates, knows, backs }) => {
     if (!i) continue;
     const w = backs?.[i] ? threeWays(view.cards, view.board, random, 150, backs[i]) : open, last = t.seen[i].at(-1), stale = !last || (last.street < g.street && last.type === 'check'), type = stale ? 'none' : last.type, r = rates[t.people[i]];
     let p = type === 'none' ? { ...MIX } : { ...r[type] };
-    if (faces && last && type !== 'none') for (const m of MINDS) p[m] *= knows(i, m, last.look);
+    if (faces && last && type !== 'none') for (const m of MINDS) p[m] *= knows(i, m, last.look, last.long);
     if (w.odds) { p.strong *= w.odds.strong; p.medium *= w.odds.medium; p.weak *= w.odds.nothing; p.bluff *= w.odds.nothing; }
     const sum = MINDS.reduce((a, m) => a + p[m], 0) || 1; for (const m of MINDS) p[m] /= sum;
     e *= p.strong * w.strong + p.medium * w.medium + (p.weak + p.bluff) * w.nothing;
@@ -78,14 +79,15 @@ export const PLANS = {
   'dodge blinds': t => t.stacks[0] && t.ducked,                         // leaves before the blinds reach them
 };
 // What the learner makes of a look: only what its notes say, plus the true tips it has about each person.
-export const learner = (t, tips = t.people.map(w => w && [PEOPLE[w].tip ?? 'bluff'])) => (i, m, look) => {
-  if (m === 'medium') return 1 / 6;
+export const learner = (t, tips = t.people.map(w => w && [PEOPLE[w].tip ?? 'bluff'])) => (i, m, look, long) => {
+  if (m === 'medium' || long) return 1 / 6; // a look held too long is a fake, and says nothing it knows
   const n = t.notes[i], tip = tips[i].includes(m), sum = Object.values(n).reduce((a, x) => a + x[m], 0);
   return ((n[look]?.[m] || 0) + .5 + (tip && look === t.tells[i][m] ? 6 : 0)) / (sum + 3 + (tip ? 6 : 0));
 };
 export function sit(hero, seed, table, rates, count, clear = CLEAR, plan = 'stay') {
   const t = new Crowd(seed, table), random = t.random, tells = t.tells;
-  const sure = (i, m, look) => { const base = m === 'medium' ? 1 : 1 - clear, slip = look === '' ? .4 : (tells[i].fidgets.includes(look) ? .25 : 0) + .02; return base * slip + (m !== 'medium' && look === tells[i][m] ? clear : 0); };
+  // A look held too long is a fake: a bluffer's face means strong, and the other way round.
+  const sure = (i, m, look, long) => { if (long) return m === (look === tells[i].strong ? 'bluff' : 'strong') ? 1 : .01; const base = m === 'medium' ? 1 : 1 - clear, slip = look === '' ? .4 : (tells[i].fidgets.includes(look) ? .25 : 0) + .02; return base * slip + (m !== 'medium' && look === tells[i][m] ? clear : 0); };
   const learnt = learner(t);
   let faced = 0, shown = 0;
   while (!t.end) {
