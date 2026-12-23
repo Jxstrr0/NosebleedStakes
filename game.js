@@ -7,6 +7,7 @@ import { PEOPLE } from './players.js';
 import { STARTERS } from './starters.js';
 import { LOOKS, VOICES } from './looks.js';
 import { openRoom, portrait } from './room.js';
+import { ENTRANCE, inOrder } from './flair.js';
 import { sideTable } from './side-table.js';
 import { sound, play } from './sound.js';
 import { openShelf, shelfButton, prize } from './shelf.js';
@@ -54,7 +55,7 @@ function words() {
     el.className = `tag${g && !g.over && g.turn === i ? ' turn' : ''}${g?.folded[i] ? ' out' : ''}`; el.innerHTML = `<b>${name(i)}</b><i>${has ? money(has) : over ? 'Out' : 'All in'}</i>${backs[i]}${night.angry[i] ? '<small>Steaming</small>' : ''}${did[i]}`; });
   const mine = !g ? night.stacks[0] : over ? night.stacks[0] : night.before[0] - g.put[0];
   $('pot').innerHTML = `${g && !over ? `Pot ${money(pot(g))}` : ''}<small>You have ${money(mine)}</small>`;
-  const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
+  const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : room.tricks.down ? `<small>${career.told.includes('lift') ? 'Lift your cards' : 'Drag up on your cards to look, or tap them'}</small>` : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
 }
 let told = 0; // which words are up
 const story = html => { told++; $('story').innerHTML = html; };
@@ -94,7 +95,8 @@ function rate() { // honest odds against everyone still in, the same sum the oth
 
 // ---------- your move ----------
 async function yourMove() {
-  const g = night.g, can = choices(g), bet = g.lastBettor < 0 && g.street > 0 ? 'Bet' : 'Raise'; rate(); words();
+  const g = night.g; if (learning() && !career.told.includes('lift')) await Promise.race([new Promise(ok => { lifted = ok; }), wait(9000).then(() => { if (night?.g === g) lift(); })]); // the first time, everything waits until you've looked
+  const can = choices(g), bet = g.lastBettor < 0 && g.street > 0 ? 'Bet' : 'Raise'; rate(); words();
   if (!g.street) await teach('cards', 'Your two cards', `Everyone puts a little in before the cards come. Only you can see your two. Five more get turned up in the middle for everyone, and the best five cards win. ${can.call ? `It costs ${money(can.call)} to stay in. <b>Folding most weak hands is good poker,</b> and you can just flick the cards away.` : ''} The words beside your cards say how good they are, just for tonight.`);
   else if (can.check) await teach('check', 'Nobody has bet', '<b>Check</b> to pass for free, or <b>bet</b> to make the others pay to stay. If they all let go, you win without showing a thing. Two taps on the felt is a check too.');
   else await teach('call', `${name(g.lastBettor)} bet`, `<b>Fold</b> and lose only what’s already in. <b>Call</b> to match it and see more. <b>Raise</b> to ask how sure ${voice(g.lastBettor).they} really is.`);
@@ -120,7 +122,7 @@ async function yourMove() {
     }
     if (m === 'ace') {
       const k = career.swapAce(); save();
-      room.swapMine(k, SPARE_ACE); rate(); words(); aside('The spare ace of spades is in your hand. Don’t win with it if the real one is showing.'); continue;
+      lift(); room.swapMine(k, SPARE_ACE); rate(); words(); aside('The spare ace of spades is in your hand. Don’t win with it if the real one is showing.'); continue;
     }
     if (m === 'dark') { const r = career.tripBreaker(); play('camera'); room.watch(watching(career)); if (r !== 'caught') career.sitting.chips = night.stacks[0]; save(); return null; }
     if (m !== 'raise') return { type: m };
@@ -131,36 +133,49 @@ async function yourMove() {
   }
 }
 
+// ---------- your cards, before you've looked ----------
+let lifted = null;
+function lift() { if (!room.tricks.down) return; room.tricks.pickUp(); if (!career.told.includes('lift')) { career.told.push('lift'); save(); } lifted?.(); lifted = null; if (night?.g) words(); }
+
 // ---------- big moments ----------
+// Something worth watching. A tap runs the rest of it at four times the speed.
+async function moment(seconds) { runout = true; room.pace = hurry ? 2 : 1; await wait(seconds * 1000); await still(); runout = false; room.pace = hurry ? 2 : 1; }
+let counting; // big gold words, and money that counts up
+function shout(text, small = '') { clearInterval(counting); const el = $('shout'); el.innerHTML = ''; void el.offsetWidth; el.innerHTML = text + (small ? `<small>${small}</small>` : ''); }
+function countUp(chips) { shout(''); const began = performance.now(), el = $('shout'); el.innerHTML = '<span></span>'; counting = setInterval(() => { const t = Math.min(1, (performance.now() - began) / 1600); el.firstChild.textContent = `+${money(chips * t ** 1.4)}`; if (t === 1) clearInterval(counting); }, 40); }
+function burst(at) { const el = $('flash'); el.className = ''; put(el, at); void el.offsetWidth; el.className = 'go'; }
+const BIG = 80; // chips won in one hand that count as a big one: 20 big blinds, the most one person can put in
 // All in: the room goes dark around the lamp and time slows while the chips go out. Faces never slow down.
 function bigBet(seat) {
-  room.slow(.9); room.push = 1; $('table').classList.add('hush'); const el = $('flash'); el.className = ''; put(el, seat ? room.chest(seat) : room.place(0, 0, .6)); void el.offsetWidth; el.className = 'go';
+  room.slow(.9); room.push = 1; $('table').classList.add('hush'); burst(seat ? room.chest(seat) : room.place(0, 0, .6));
 }
 function breathe() { room.push = 0; $('table').classList.remove('hush'); }
 // The table is yours, or you're out of chips. A moment before the words. A tap skips it.
 async function lastLight(end) {
   if (end !== 'won' && end !== 'broke') return; runout = true; const won = end === 'won'; $('table').classList.add(won ? 'gold' : 'broke'); room.push = won ? .7 : -1; room.lamp = won ? 1.25 : .5;
-  if (won) { story(''); room.clear(); for (const i of [1, 2, 3]) room.leave(i); room.pour(); } await wait(won ? 2100 : 1700); runout = false;
+  if (won) { story(''); room.clear(); for (const i of [1, 2, 3]) room.leave(i); room.tricks.cleaned(); } await wait(won ? 2600 : 1700); runout = false;
 }
-function lightsUp() { $('table').classList.remove('gold', 'broke'); room.lamp = 1; room.unpour(); breathe(); }
+function lightsUp() { shout(''); $('table').classList.remove('gold', 'broke'); room.lamp = 1; room.unpour(); breathe(); }
 let runout = false; // all in and called: a tap turns the next card now
 
 // ---------- one hand ----------
+let landed = 0, dealtTonight = 0; // chips that have reached the pot, and hands dealt since you sat down
 const chipsFor = n => Math.ceil(n / 10);
 let given = false; // has this hand's pot gone to whoever won it?
 function paid(seat, chips, ante, all) {
-  if (chips <= 0) return; const total = pot(night.g), hand = night.g, worth = () => night?.g === hand && !given ? total : null;
+  if (chips <= 0) return; const hand = night.g, worth = () => night?.g === hand && !given ? landed += chips : null;
   if (all) { play('shove', .1); return room.shove(seat, worth); } // the whole stack goes in
-  room.setPile(seat, night.before[seat] - night.g.put[seat]); room.throwChips(seat, 4, chipsFor(chips), worth, ante ? .3 : 1);
+  room.setPile(seat, night.before[seat] - night.g.put[seat]); if (seat && !ante && !hurry) room.tricks.bet(night.people[seat], seat, 4, chipsFor(chips), worth); else room.throwChips(seat, 4, chipsFor(chips), worth, ante ? .3 : 1);
 }
 async function hand() {
   const g = night.startHand(), dealt = night.before.map((s, i) => i).filter(i => night.before[i]);
   hurry = false; settled = false; lastLook = 0; room.up = 0; did.fill(''); backs.fill(''); hint = ''; $('moves').innerHTML = ''; story(''); room.undim(); room.spotlight([]); room.setPile(4, 0); room.dealer(night.dealer);
-  const from = dealt.findIndex(i => i > night.dealer), order = from < 0 ? dealt : [...dealt.slice(from), ...dealt.slice(0, from)], time = room.deal(order, g.cards[0]); breathe(); runout = given = false; room.pace = 1;
+  const riffled = dealtTonight++ % 4 === 0; landed = 0; given = false; if (riffled) { room.clear(); words(); await moment(room.tricks.shuffle()); }
+  const from = dealt.findIndex(i => i > night.dealer), order = from < 0 ? dealt : [...dealt.slice(from), ...dealt.slice(0, from)], time = room.deal(order, g.cards[0], true); breathe(); runout = given = false; room.pace = 1;
   setTimeout(() => { if (night?.g === g && !g.over) room.peek(order); }, time * 1000 - 150);
-  for (const i of dealt) paid(i, g.put[i], true); play('shuffle', 0, .5); words(); await wait(time * 1000 + 250);
+  for (const i of dealt) paid(i, g.put[i], true); if (!riffled) play('shuffle', 0, .5); words(); await wait(time * 1000 + 250);
   let street = 0;
-  const next = async () => { if (g.over || g.street === street) return; const had = room.up ? g.board.slice(0, room.up).includes(SPARE_ACE) : false; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const s = room.showBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(!had && night.sleeve !== null && !g.folded[0] && g.board.includes(SPARE_ACE) ? 'The real ace of spades. <b>Win a showdown now and they’ll see two.</b>' : ''); await wait(s * 1000 + 200); };
+  const next = async () => { if (g.over || g.street === street) return; const had = room.up ? g.board.slice(0, room.up).includes(SPARE_ACE) : false; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const close = g.board.length === 5 && !g.folded[0] && !hurry && pot(g) >= BIG * 2; if (close) { story(''); room.push = .5; await moment(room.tricks.squeeze(g.board[4])); room.push = 0; } const s = close ? 0 : room.showBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(!had && night.sleeve !== null && !g.folded[0] && g.board.includes(SPARE_ACE) ? 'The real ace of spades. <b>Win a showdown now and they’ll see two.</b>' : ''); await wait(s * 1000 + 200); };
   while (!g.over) {
     if (g.turn === 0) {
       room.attend(0); const had = g.put[0], m = await yourMove(); if (!m) return night.outcome?.off ? lightsOut() : undefined; // the lights went out, or you were caught
@@ -184,6 +199,7 @@ async function hand() {
 
 // The hand never happened. Everyone gets their chips back in the dark.
 async function lightsOut() {
+  given = true; // anything still in the air has nowhere to land
   $('room').classList.add('dark'); $('tags').hidden = true; story(''); await wait(900);
   room.clear(); room.setPile(4, 0); night.stacks.forEach((s, i) => room.setPile(i, s)); did.fill(''); backs.fill(''); hint = ''; settled = true; room.up = 0; words();
   await wait(500); $('room').classList.remove('dark'); $('tags').hidden = false; story('The lights are back. Nobody can agree on the hand, so everyone takes their chips back.');
@@ -198,14 +214,20 @@ async function ending() {
     if (inIt) hurry = false;
     const show = () => { did.fill(''); words(); for (const i of live(g)) room.turnUp(i, g.cards[i]); }; // the words go first, or they'd cover the cards
     const early = g.turnedUp !== undefined; if (early) { runout = true; show(); room.push = .6; if (inIt) $('table').classList.add('hush'); await wait(1000); } // all in: hands go face up before the last cards
-    for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { room.up = b; const s = room.showBoard(g.board.slice(0, b), early && inIt && !hurry); if (!s) continue; await wait(early ? s * 1000 : 500); if (early) await still(); words(); await wait(early ? 350 : 0); }
+    for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { room.up = b; const slow = early && inIt && !hurry; room.pace = hurry ? 2 : 1; const s = slow && b === 5 ? room.tricks.squeeze(g.board[4]) : room.showBoard(g.board.slice(0, b), slow); if (!s) continue; await wait(early ? s * 1000 : 500); if (early) await still(); words(); await wait(early ? 350 : 0); }
     runout = false;
     if (!early) { show(); await wait(700); }
-    if (r.winner >= 0) room.spotlight(bestFive([...g.cards[r.winner], ...g.board]));
+    if (r.winner >= 0) { // the winning five come up together. A rare hand of yours gets its own entrance
+      const mine = r.winner === 0, what = handName(r.scores[r.winner]), how = mine && ENTRANCE[what], five = inOrder(bestFive([...g.cards[r.winner], ...g.board])); if (how) { burst(room.place(0, .3, .62)); room.push = .5; room.lamp = 1.2; }
+      const s = room.tricks.crown(five, how || 'plain'); if (how) { setTimeout(() => { if (night?.g === g) shout(how === 'royal' && five[0] >> 2 === 8 ? 'Royal flush' : cap(what.replace(/^a /, ''))); }, 750); await moment(s + .7); shout(''); room.lamp = 1; } else await moment(hurry ? .4 : 1.1);
+    }
   } else if (r.bluffShown > 0) room.turnUp(r.bluffShown, g.cards[r.bluffShown]);
-  breathe(); const winners = r.winners, total = pot(g), n = night; play('rake', 0, winners.includes(0) ? 1 : .6);
-  winners.forEach(w => { if (w) room.gesture(w, 'rake'); }); given = true; room.pushPot(winners.map(w => [w, () => night === n && n.g === g ? n.stacks[w] : null]));
-  await wait(450); settled = true; hint = ''; for (let i = 0; i < 4; i++) if (!winners.includes(i)) room.setPile(i, night.stacks[i]);
+  if (!hurry) await still(); breathe(); const winners = r.winners, n = night, alone = winners.length === 1 && !winners[0], big = alone && r.change >= BIG; play('rake', 0, alone ? .4 : .6);
+  winners.forEach(w => { if (w) room.gesture(w, 'rake'); }); given = true; const worth = w => () => night === n && n.g === g ? n.stacks[w] : null;
+  if (!alone) { room.pushPot(winners.map(w => [w, worth(w)])); await wait(450); }
+  else if (big) { $('table').classList.add('gold'); room.lamp = 1.25; countUp(r.change); await moment(Math.max(2.2, room.tricks.big(worth(0)))); setTimeout(() => shout(''), 700); $('table').classList.remove('gold'); room.lamp = 1; }
+  else await moment(room.tricks.small(worth(0)));
+  settled = true; hint = ''; for (let i = 0; i < 4; i++) if (!winners.includes(i)) room.setPile(i, night.stacks[i]);
   const lines = [], won = winners.includes(0), first = winners.find(w => w) ?? 0;
   if (r.shown) {
     const what = handName(r.scores[winners[0]]);
@@ -220,6 +242,7 @@ async function ending() {
   if (r.twin) lines.push('<b>Two aces of spades.</b> Everybody can count.');
   for (const i of r.angry) { lines.push(`${name(i)} is losing ${voice(i).their} temper.`); says(i, voice(i).hot); }
   for (let i = 1; i < 4; i++) room.flush(i, night.angry[i] ? .95 : 0);
+  for (const i of r.busted) if (alone && !night.end && !night.took[i]) room.tricks.knockout(i, worth(0)); // truly out, not just calling it a night: their last chip rolls over to you
   if (career.afterHand()) lines.push('<b>Your best hand yet.</b>');
   did.fill(''); words(); story(lines.join(' ')); save(); remark();
   if (r.shown && inIt) await teach('show', won ? 'You had the best five' : 'Someone had better', `The best five cards take the pot. <b>What beats what</b> is always at the top of the screen.${r.lessons.length ? ' And look at what you just learned about a face.' : ''}`);
@@ -280,7 +303,10 @@ addEventListener('click', e => { if (e.target.closest?.('[data-sound]')) { sound
 $('leave').onclick = () => { leaving = !leaving; $('leave').textContent = leaving ? 'Leaving' : 'Get up'; story(leaving ? 'You’ll cash out after this hand. Tap again to stay.' : 'You stay.'); };
 let knocked = 0;
 $('room').addEventListener('click', e => {
-  if (runout) return wake?.();
+  if (runout) { room.pace = 4; return wake?.(); }
+  const b = $('room').getBoundingClientRect(), at = [e.clientX - b.left, e.clientY - b.top];
+  if (room.overChips(...at) && room.tricks.riffle()) return;
+  if (room.tricks.down) return lift();
   if (night?.g && !night.g.over && night.g.folded[0]) { hurry = true; room.pace = 2; wake?.(); return; }
   if (e.timeStamp - knocked < 350) { knocked = 0; quick?.('check'); } else knocked = e.timeStamp;
 });
@@ -301,7 +327,7 @@ const ABOUT = {
 
 // ---------- a night ----------
 async function sitDown(id) {
-  const { night: n, fresh } = career.sit(id), final = career.final; night = n; leaving = false; said = ''; save(); $('leave').textContent = 'Get up'; settled = true; room.clear(); room.up = 0; did.fill(''); backs.fill('');
+  dealtTonight = 0; const { night: n, fresh } = career.sit(id), final = career.final; night = n; leaving = false; said = ''; save(); $('leave').textContent = 'Get up'; settled = true; room.clear(); room.up = 0; did.fill(''); backs.fill('');
   room.dress({ room: career.room.id }); // each room has its own card backs and chips
   room.scenery(!!final); room.mood({}, true); room.lobby = false;
   if (final && !career.told.includes('up')) { career.told.push('up'); save(); await scene([...ARRIVE[final], WHO(career.who === 'cleaner')]); room.mood({}); }
@@ -370,12 +396,13 @@ fit(); addEventListener('resize', fit); new ResizeObserver(() => document.docume
 room.dress({ face: 'dark' }); // the deck Kelbo picked, After dark: black cards with bright suits
 // Drag to lean in your seat. Start on your cards instead and you've picked them up: push them away and let go to fold.
 let nth = 0; room.onhear = (what, loud) => play({ deal: nth++ % 2 ? 'deal2' : 'deal', turn: 'flip' }[what] || what, 0, loud); // cards and knuckles are heard when they land, even in slow motion
-let drag = null, held = null; const el = $('table');
+let drag = null, held = null, peeling = null; // peeling: rolling back the edge of your own cards to see them. Let go and you pick them up
+const el = $('table');
 const pushed = e => Math.max(0, Math.min(1, (held.y - e.clientY) / 130));
 const letGo = () => { if (held) { held = null; room.hold(null); } drag = null; room.lean = 0; }; // a second finger isn't leaning: two would pull the view back and forth
-el.addEventListener('pointerdown', e => { if (!e.isPrimary) return letGo(); const b = $('room').getBoundingClientRect(); if (night?.g?.turn === 0 && !night.g.over && quick && room.overMine(e.clientX - b.left, e.clientY - b.top)) held = { x: e.clientX, y: e.clientY }; else drag = e.clientX; });
-addEventListener('pointermove', e => { if (!e.isPrimary) return; if (held) return room.hold(pushed(e), (e.clientX - held.x) / 200); if (drag !== null) room.lean = Math.max(-1, Math.min(1, (drag - e.clientX) / (innerWidth * .4))); });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (held) { const far = n === 'pointerup' && pushed(e) > .5; held = null; if (!far || !quick?.('fold')) room.hold(null); } drag = null; room.lean = 0; });
+el.addEventListener('pointerdown', e => { if (!e.isPrimary) return letGo(); const b = $('room').getBoundingClientRect(); if (room.tricks.down && room.overMine(e.clientX - b.left, e.clientY - b.top)) { peeling = { x: e.clientX, y: e.clientY }; return; } if (night?.g?.turn === 0 && !night.g.over && quick && !room.tricks.down && room.overMine(e.clientX - b.left, e.clientY - b.top)) held = { x: e.clientX, y: e.clientY }; else drag = e.clientX; });
+addEventListener('pointermove', e => { if (!e.isPrimary) return; if (peeling) return room.tricks.peel((peeling.y - e.clientY) / 110, (e.clientX - peeling.x) / 160); if (held) return room.hold(pushed(e), (e.clientX - held.x) / 200); if (drag !== null) room.lean = Math.max(-1, Math.min(1, (drag - e.clientX) / (innerWidth * .4))); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (peeling) { peeling = null; return lift(); } if (held) { const far = n === 'pointerup' && pushed(e) > .5; held = null; if (!far || !quick?.('fold')) room.hold(null); } drag = null; room.lean = 0; });
 // How often to draw: 60 pictures a second while something moves, 30 while a face or hand does something, 15 while people
 // sit and you think, and 10 behind a card you're reading. Newer iPhones offer 120, which is only heat in a card game.
 // The numbers are thousandths of a second between pictures, a little under so a picture is never missed.
