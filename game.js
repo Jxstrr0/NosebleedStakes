@@ -413,7 +413,7 @@ async function sitDown(id) {
   while (!n.end) { await hand(); if (leaving) n.cashOut(); }
   await endOfNight();
 }
-const prize$ = (t, place) => dollars(career.dollars(t.prizes[place])); // what a place in a tournament pays
+const prize$ = (t, place) => dollars(career.dollars(t.prizes?.[place] ?? 0)); // what a place in a tournament pays. Asked on every night, so it has to answer on an ordinary one
 const CAUGHT_BY = { marked: 'They saw you read the backs.', breaker: 'They saw your hand on the breaker.', twin: 'There’s only one ace of spades in a deck.' };
 async function endOfNight() {
   const top = career.final, end = ENDINGS[top], bus = career.twist === 'bus' && !!night.table.hands && night.table.hands <= night.hand, out = career.finish(), up = out.won >= 0; if (career.nights >= 1) career.taught = true; save(); remember(career); hint = '';
