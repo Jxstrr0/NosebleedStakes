@@ -39,6 +39,17 @@ export function play(name, late = 0, volume = 1) {
 // Cut a long one short, for when a tap has skipped past what it was for.
 export function hush(name) { try { playing[name]?.stop(); } catch { /* already over */ } delete playing[name]; }
 
+// A spoken line, for voices.js. It resolves when the line ends, and an empty name stops whoever is talking.
+const spoken = {}; let speaking = null;
+export const fetchVoice = file => spoken[file] ??= fetch(file).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).catch(() => { delete spoken[file]; });
+export async function playVoice(file, still = () => true) {
+  try { speaking?.stop(); } catch { /* already done */ } speaking = null; if (!file || !on || ctx?.state !== 'running') return;
+  try {
+    const buffer = await ctx.decodeAudioData((await fetchVoice(file)).slice(0)); if (!still() || !on) return; // unpacking uses up the file, so it gets a copy
+    const s = speaking = source(buffer, 1); await new Promise(done => { s.onended = done; s.start(); });
+  } catch { /* a quiet moment instead */ }
+}
+
 const settle = () => { if (!ctx) return; if (on && !document.hidden) ctx.resume().then(background, () => {}); else ctx.suspend(); };
 export const sound = {
   get on() { return on; },
