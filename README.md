@@ -1,4 +1,4 @@
-# Nosebleeds
+# Nosebleed Stakes
 
 A poker game by Kelbo / Longlight Interactive. You're the night cleaner. You've mopped around
 these tables for years, and tonight you sit down. Real hold'em at a

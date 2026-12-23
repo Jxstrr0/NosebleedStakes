@@ -1,6 +1,6 @@
 # Notes for Claude
 
-Nosebleeds is a poker career game by Kelbo (Longlight Interactive): real hold'em at a
+Nosebleed Stakes is a poker career game by Kelbo (Longlight Interactive): real hold'em at a
 full table, and you win by outplaying the people there. Poker first, people second.
 The plan is `docs/handoff.md`, then `docs/design-update-1.md`, then
 `docs/design-update-2.md`, and `docs/the-top.md` for the last room and the endings. The later one wins, and update 2 changes a lot. Read them all first. What Kelbo decided is settled;
@@ -16,6 +16,10 @@ across many threads at once, so **the "stop at the fun check" in `docs/` no long
 work back.** Being built side by side now: phone speed, table motion, career balance, the
 nosebleeds room and endings, starting characters, side games, and more regulars, tables
 and edges.
+
+**The name** is Nosebleed Stakes (Kelbo, 22 December 2026; it was Nosebleeds, and older docs still say so). The repo is
+`Jxstrr0/NosebleedStakes` and the game's address is `nbs.longlight.games`. The top room is still "the nosebleeds", and the
+save keys (`nosebleeds-...`) keep the old word: renaming a key loses careers.
 
 ## Many threads at once
 

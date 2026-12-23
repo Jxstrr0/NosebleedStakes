@@ -333,7 +333,7 @@ async function lobby() {
   const c = career, me = c.self, fresh = !c.nights, simple = fresh && c.who === 'cleaner', stuck = c.stuck;
   const edges = c.edges.map(e => EDGES[e].name).join(', ');
   const list = ROOMS.map(r => { const why = c.shut(r); return `<button class="room" value="${r.id}" ${why ? 'disabled' : ''}>${r.name}<span>${why ? '' : dollars(r.buyIn)}</span><small>${why ? SHUT[why](r) : tonight(r)}</small></button>`; }).join('');
-  const choice = await dialog(`<div class="in"><h1>Nosebleeds</h1>${fresh ? `<p>${me.intro}</p>` : ''}${simple ? '' : `<div class="bank"><span class="soft">Night ${c.nights + 1}</span><strong>${dollars(c.bank)}</strong></div>`}
+  const choice = await dialog(`<div class="in"><h1>Nosebleed Stakes</h1>${fresh ? `<p>${me.intro}</p>` : ''}${simple ? '' : `<div class="bank"><span class="soft">Night ${c.nights + 1}</span><strong>${dollars(c.bank)}</strong></div>`}
     ${c.endings.length ? `<p>${ENDINGS[c.endings.at(-1)].after}</p>` : ''}${STANDING[c.standing] ? `<p class="soft">${STANDING[c.standing]}</p>` : ''}${c.who === 'cleaner' ? '' : `<p class="soft">${me.name}. ${me.does}</p>`}${edges ? `<p class="soft">You have: ${edges}.</p>` : ''}
     ${simple ? `<button class="go" value="staff">Sit down with ${dollars(ROOMS[0].buyIn)}</button><p class="soft">You have ${dollars(c.bank)} saved up. It’s all pretend money.</p>` : list}
     ${stuck ? `<button class="go" value="shift">${me.shift[0]}</button><p class="soft">${me.shift[1]}</p>` : ''}

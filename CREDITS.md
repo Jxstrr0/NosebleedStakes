@@ -1,6 +1,6 @@
 # Credits
 
-Nosebleeds is made by Kelbo / Longlight Interactive.
+Nosebleed Stakes is made by Kelbo / Longlight Interactive.
 
 | What | Where it's from | Licence |
 | --- | --- | --- |
