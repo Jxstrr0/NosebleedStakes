@@ -25,6 +25,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: env(safe-area-inset-top) 10px 0; background: linear-gradient(rgb(12 10 16 / .9), rgb(12 10 16 / 0)); }
 header button { background: none; border: 0; min-height: 48px; padding: 0 6px; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26px; margin: auto; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon .waves, .icon .cross { fill: none; } [aria-pressed=true] .cross, [aria-pressed=false] .waves { display: none; }
 #where { flex: 1; text-align: center; font-size: 15px; color: var(--soft); }
 
 /* names, across each person's chest */

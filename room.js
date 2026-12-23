@@ -113,7 +113,7 @@ export function openRoom(canvas) {
     moves.push({ m, p0: m.position.clone(), p1: new THREE.Vector3(...(to.p || m.position.toArray())), r0: now, r1: to.r || now, s0: m.scale.x, s1: to.s ?? m.scale.x, b0, b1: b0 && (to.bend || [0, 0]), start: clock + wait, time, ease: EASE[to.ease || 'out'], hop: calm ? 0 : hop, then });
   }
   const after = (s, fn) => later.push([clock + s, fn]);
-  let ears = () => {}; const hear = what => ears(what); // each thing that would make a sound says so as it happens
+  let ears = () => {}; const hear = (what, loud = 1) => ears(what, loud); // each thing that would make a sound says so as it happens
 
   // ---------- cards ----------
   const plate = (c, w, h) => { const r = (x, y, a, b, k) => { c.beginPath(); c.roundRect(x, y, a, b, k); c.fill(); }; c.fillStyle = P.ink; r(0, 0, w, h, 26); c.fillStyle = P.card; r(7, 7, w - 14, h - 14, 20); };
@@ -165,7 +165,7 @@ export function openRoom(canvas) {
     return n ? n * .12 + (slow ? 1.25 : .3) : 0;
   }
   function fold(seat) { // flicked across the felt, spinning, into the middle
-    const spin = seat === 1 ? -5 : 5; if (seat) gesture(seat, 'fold'); hear('fold');
+    const spin = seat === 1 ? -5 : 5; if (seat) gesture(seat, 'fold'); hear('fold', seat ? .7 : 1);
     hands[seat].forEach((g, k) => { move(g, { p: [-.05 + seat * .05, .02 + k * .01, -.72], r: [DOWN, 0, g.rotation.z + spin + k * .7], s: .22, ease: 'slide' }, .5, (seat ? .12 : 0) + k * .05, seat ? .04 : .22, () => { g.visible = false; }); }); if (seat) sitters[seat].dim = 1;
   }
   // Your cards under your finger, before you let go. up: how far they've been pushed, 0 to 1. null puts them back.
@@ -175,7 +175,7 @@ export function openRoom(canvas) {
   }
   function overMine(x, y) { if (low || !hands[0].length || !hands[0][0].visible) return false; const [ax, ay] = place(-.45, .15, .75), [bx, by] = place(.48, .15, 1.38); return x > ax && x < bx && y > ay && y < by; }
   function turnUp(seat, cards) { // stands their cards up so you can read them. Yours slide up beside the board
-    const [x, z] = SEATS[seat].show; if (!seat) {
+    hear('turn', .8); const [x, z] = SEATS[seat].show; if (!seat) {
       low = true; board.forEach(g => move(g, { p: [g.position.x, .012, -.14] }, .4)); return hands[0].forEach((g, k) => move(g, { p: [x + (k ? .2 : -.2), .06, z], r: [UP + .15, 0, 0], s: .38 }, .4)); }
     sitters[seat].shown = true; hands[seat].forEach((g, k) => { g.visible = true; g.front.material.map = cardFace(cards[k]); g.shows = cards[k]; order(g, 4 + k); move(g, { p: [x + (k ? .185 : -.185), .27, z], r: [UP + 1.02, 0, k ? -.04 : .04], s: .36 }, .45, k * .1, .25); });
   }
@@ -247,7 +247,7 @@ export function openRoom(canvas) {
     drum: [[0, REST, REST], [1.5, REST, REST]],
   };
   const BIG = { bet: 1, shove: 1, rake: 1 };
-  function gesture(i, name, wait = 0) { const p = sitters[i]; if (!p?.who || calm) return; if (p.act && name === 'peek') return; p.act = { keys: GESTURES[name], start: clock + wait, name, drawn: -1 }; if (name === 'knock') for (const s of [.19, .35]) after(wait + s, () => hear('knock')); }
+  function gesture(i, name, wait = 0) { const p = sitters[i]; if (!p?.who || calm) return; if (p.act && name === 'peek') return; p.act = { keys: GESTURES[name], start: clock + wait, name, drawn: -1 }; if (name === 'knock') for (const s of [.19, .35]) after(wait + s, () => hear('knock', .7)); }
   function moveHands(p, i) {
     const a = p.act; if (!a) return; const t = clock - a.start, end = a.keys.at(-1)[0]; if (t < 0) return;
     p.arms.material.depthTest = !(BIG[a.name] && t > .1 && t < end - .12); // a hand on the chips goes over them, not behind

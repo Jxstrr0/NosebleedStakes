@@ -23,3 +23,41 @@ jobs:
         with:
           node-version: 22
       - run: node --test
+
+  # Puts the game on the web, only from main and only after the tests pass.
+  # Settings → Pages → Source must be "GitHub Actions".
+  publish:
+    name: Publish
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency: # one at a time, and only the newest waits its turn
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Everything the game needs, without the notes, tests, pretend players
+      # and unused art. New game files are included on their own.
+      - name: Copy the game into _site
+        run: |
+          mkdir _site
+          git archive HEAD | tar -x -C _site
+          cd _site
+          rm -rf .github .gitignore docs sim test art-styles package.json CLAUDE.md README.md
+          test -f index.html
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
