@@ -11,7 +11,7 @@ import { CARD, ROOMS_LOOK, paintFace, paintBack } from './deck.js';
 import { flair } from './flair.js';
 import { casinoTable } from './table.js';
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // less motion. The settings page can change it (settings.js)
 const VIEW = { at: [0, 5.4, 4.5], look: [0, .3, .1], wide: .35, tall: .4, middle: -.06 }; // wide, tall: how much has to fit, whatever the screen's shape
 const TABLE = { rx: 1.98, rz: 1.44, z: .1 }; // half the felt's width and depth. The rail goes around it, see table.js
 // Seat 0 is you, in the middle of the near side. The dealer (HOUSE) is straight across, and the others sit around: the
@@ -481,7 +481,7 @@ export function openRoom(canvas) {
   function mood({ lamp: b = 1, dawn = 0 } = {}, now) { brightTo = b; sunTo = dawn; if (now) { bright = b; sun = dawn; } }
   function glow(dt) { const k = 1 - Math.exp(-dt * 1.6); bright += (brightTo - bright) * k; sun += (sunTo - sun) * k; if (upstairs) upstairs.dawn = sun < .004 ? 0 : sun; sitters.forEach(p => { if (p) p.bright = bright; }); }
   shadows();
-  const tricks = flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low: () => low, attend, move, run, after, hear, card, order, tint, gesture, shadows, hands: () => hands, board: () => board, piles, coming, spot, slot, chip, join, fresh: drop, calm, swing, shake, leave, pour });
+  const tricks = flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low: () => low, attend, move, run, after, hear, card, order, tint, gesture, shadows, hands: () => hands, board: () => board, piles, coming, spot, slot, chip, join, fresh: drop, calm: () => calm, swing, shake, leave, pour });
   // Puts a style on: { face, four, room }. Cards already on the table change where they lie.
   function dress(style) {
     if (Object.entries(style).every(([k, v]) => wearing[k] === v)) return;
@@ -491,7 +491,7 @@ export function openRoom(canvas) {
   }
   return {
     dress, tricks, HOUSE,
-    knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, overChips, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set onhear(fn) { ears = fn; },
+    knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, overChips, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set calm(yes) { calm = yes; }, set onhear(fn) { ears = fn; },
     turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, place, chest, crown, words: name => place(...WORDS[name]), step, draw, scenery, mood, watch: eyes.set,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
     set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set light(i) { shineOn(i); }, set inset(px) { inset = px; size(); }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
