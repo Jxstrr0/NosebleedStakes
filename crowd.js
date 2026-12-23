@@ -51,9 +51,10 @@ export class Crowd {
     this.hand++;
     do this.dealer = (this.dealer + 1) % this.stacks.length; while (!this.stacks[this.dealer]);
     this.before = [...this.stacks]; this.story = this.people.map(() => ({})); this.seen = this.people.map(() => []); this.betOn = this.people.map(() => -1); this.faces = this.people.map(() => null); this.outcome = null; this.sleeve = null;
-    this.g = deal({ stacks: this.stacks, dealer: this.dealer, deck: shuffled(this.random), house: NIGHT.stakes });
+    this.g = deal({ stacks: this.stacks, dealer: this.dealer, deck: this.shuffle(), house: NIGHT.stakes });
     this.sync(); return this.g;
   }
+  shuffle() { return shuffled(this.random); } // the daily table brings its own (daily.js)
   sync() { this.stacks = [...this.g.stacks]; if (this.g.over && !this.outcome) this.finish(); }
   about(seat) { return seat ? [this.memory[seat]] : this.you.filter((m, i) => m && this.before[i]); } // whoever's still at the table sees it
   watch(seat, type, view) { const list = this.about(seat), them = this.you[this.people.indexOf(this.table.rival)]; if (!seat && list.includes(them)) list.push(them); /* a rival watches you twice as closely */ for (const m of list) noticeMove(m, type, view.facingBet && view.toCall > 0); if (type === 'raise') this.betOn[seat] = view.street; }

@@ -189,3 +189,10 @@ after. The pretend players don't try for the goals, so "done" is how often good 
 Getting up once the goal is done is slower than staying, so the goal is never the best plan by itself. At $160 in the high-limit room, an
 average player reached the top by night 35 (94%), so it pays $80. One idea was dropped, "beat two people at once": bad players did it
 more often than good ones.
+
+## The daily table (23 December 2026)
+
+12 hands, 400 days of each of the seven tables, everyone playing the same cards (`node sim/daily.js`). A good player who learns the
+faces leaves with more than someone waiting for cards on 54 to 67% of days, more than a loose player on 54 to 72%, and more than
+someone shoving every hand on 62 to 67%. On average the good player is up $14 to $42, waiting is between $8 down and $12 up, and
+shoving loses at every table and goes broke on 19 to 46% of days. So playing well wins most days, and luck still gets its say.
