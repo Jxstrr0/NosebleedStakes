@@ -46,7 +46,8 @@ part's own shadow colour, at the same thickness as before. No swelling, no dots,
 
 ## People
 
-`People.person` and `People.arms` in `people.js` (`art-styles/people.js` keeps the first version), with `light: 'top'`:
+How the drawings were painted, which the 3D people follow. `People.person` in `people.js` still draws the court cards, the icon and the clothes
+that `solid.js` wraps around each body (`art-styles/people.js` keeps the first version), with `light: 'top'`:
 
 - **Three flat tones** on clothes and hair, never a smooth fade: lit, a middle step, then shadow. Shadow is the colour times `#5c4a5e`, pushed a little toward `#120d18`.
 - **Clean faces** (Kelbo, 23 December 2026: the "almost makeup look" was "kinda off putting"; picked from three). Skin has its own warm shadow, `#8a5a4c`, never purple. The hair still shades the forehead, the brow only just shades the eyes, and there's a narrow edge at the temples and under the jaw. Lash lines are thin and brown, lips are close to the skin, and nobody has blush except Terry across the nose. Both sides match. The numbers are `face` in `LAMP` (`paint.js`). A new person follows this too: no dark eye sockets, no lash flicks, no shaded cheeks.
@@ -84,13 +85,21 @@ and a thick black padded rail with cup holders set into it. Five places for the 
 - The dealer gives out the cards and never plays, so they never show a look. The same dealer runs the side games.
 - On an upright phone the names are smaller, and your own cards come up big in front of the table once you lift them (`HERE.size`, `up`, `out`).
 - Everybody sits behind the rail with their hands on it, and faces the middle of the table (Kelbo, 23 December 2026: "facing the
-  direction they should", "zoomed out a bit to feel more natural"). The two at the ends are turned: `yaw` is the head, `turn` the body,
-  and `turned()` in `people.js` bends the front-on drawing to match, so nobody needs a second drawing. They get a round chair (`tub`).
+  direction they should", "zoomed out a bit to feel more natural"). The two at the ends are turned: `yaw` is the head, `turn` the body.
+  They get a round chair (`tub`).
 - Nobody may run into the dealer or the person beside them, resting or moving. `test/seats.test.js` tries everybody in every seat, on
   phones and in wide windows. Run it after changing a seat, a size, the camera, a gesture or a person's drawing.
 - The table follows `TABLE` and `BOARD`, so change its shape there. Keep stacks on the felt, not on the rail.
 
-- Each person is two flat sheets: the body behind, arms in front. The arms sheet slides along the line of sight, so the two line up. If the camera moves, place it again.
+- **People are real 3D** (Kelbo, 23 December 2026: "full 3D"). `solid.js` builds each one in code from their measurements in `CAST`, so
+  there's nothing to download. A person is one mesh with 16 bones, drawn twice (the ink is the same mesh, a little bigger, inside out).
+  The face is a small live drawing (`People.features`) wrapped around the head, so every look works as it did. The clothes are the old
+  drawing with its shadows off, wrapped around the body once. The light has the same few flat tones.
+- **Hair, hats, collars and jewellery** are in `solid-looks.js`: `HAIR` has a line for each person, and locks are laid on the head like
+  brush strokes. A new person needs a line there, or they get the dealer's hair.
+- **Arms** have a shoulder, elbow, wrist and fingers, and the wrists rest on the rail. `RESTS` holds four ways to sit and `HABIT` says who
+  likes which. Two people at a table never sit the same way, and it never has anything to do with their cards.
+- **Portraits** on cards, in the notebook and on the title screen are the same 3D person (`paintPerson`), and so is the guard.
 - Draw back to front: the dealer, the person beside them, then the two ends.
 
 ## Words, buttons and menus: "The cleaner's pockets"

@@ -1,5 +1,6 @@
 // Scenery for room.js: the nosebleeds, high above the city, and the camera and guard that show how closely
 // you're being watched. `tools` are room.js's own helpers, so it all gets the same light and ink.
+import { paintPerson } from './solid.js';
 import * as THREE from './vendor/three-0.180.0/three.module.min.js';
 import { PAINT as P, LAMP } from './paint.js';
 
@@ -42,7 +43,7 @@ export function watchers({ add, toon, flat, scene }) {
   add(new THREE.BoxGeometry(.24, .2, .44), toon(P.camera), 0, 0, 0, { to: head, ink: .018 }); add(new THREE.CylinderGeometry(.085, .085, .1, 20), flat(P.ink), 0, 0, .26, { to: head, rx: Math.PI / 2 });
   add(new THREE.CircleGeometry(.05, 16), flat(P.lens), 0, 0, .315, { to: head }); const light = add(new THREE.SphereGeometry(.026, 8, 6), flat(P.red), .075, .07, .23, { to: head });
 
-  // The guard is one drawing, made once: he never shows a look, so he can't be mistaken for a player.
+  // The guard is one picture, taken once: he never shows a look, so he can't be mistaken for a player.
   const S = 90, c = document.createElement('canvas'); c.width = S * 5.4; c.height = S * 6.6; const pen = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
   const guard = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7 * 6.6 / 5.4), flat('#ffffff', { map, transparent: true, alphaTest: .02, depthWrite: false })); guard.renderOrder = -15; guard.visible = false; scene.add(guard);
   const SPOTS = { easy: { at: [-1.42, 1.82, -4.6], light: .5, pose: { yaw: -.55, ex: -.8, smile: .5 } }, watching: { at: [-1.32, 1.84, -4.0], light: .62, pose: { yaw: .3, ex: .3, squint: .5, press: .7 } }, close: { at: [-1.13, 1.9, -3.1], light: .85, pose: { yaw: .34, ex: .3, squint: .8, press: 1, browIn: .8 } } };
@@ -51,7 +52,7 @@ export function watchers({ add, toon, flat, scene }) {
   return {
     set({ camera, guard: where }) {
       want = camera; if (where === now) return; now = where; const s = SPOTS[where]; guard.visible = !!s; if (!s) return;
-      pen.clearRect(0, 0, c.width, c.height); People.person(pen, 'cop', c.width / 2, S * 2.1, S, { ...People.REST, ...s.pose }, LAMP);
+      pen.clearRect(0, 0, c.width, c.height); paintPerson(pen, 'cop', c.width / 2, S * 2.1, S, { ...People.REST, ...s.pose }, { turn: s.pose.yaw * .6 });
       const f = pen.createLinearGradient(0, S * 4.4, 0, S * 6.4); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, '#000'); pen.globalCompositeOperation = 'destination-out'; pen.fillStyle = f; pen.fillRect(0, S * 4.4, c.width, S * 2.2); pen.globalCompositeOperation = 'source-over'; // he fades into the dark below
       map.needsUpdate = true; stand(); guard.material.color.setScalar(s.light);
     },
