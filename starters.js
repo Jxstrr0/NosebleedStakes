@@ -18,7 +18,7 @@ export const STARTERS = {
     broke: 'There’s always the mop.', shift: ['Work a shift', 'Mop the floors, get paid, and buy back in at the staff game.'],
   },
   dealer: {
-    name: 'The retired dealer', drawn: 'dealer', bank: 400, reads: 1, eyes: 2, strict: true,
+    name: 'The retired dealer', drawn: 'retired', bank: 400, reads: 1, eyes: 2, strict: true,
     does: 'Reads the backs of one hand a night, and nobody sees. Pick the hand well. Cheat any other way and security is already watching.',
     intro: 'You dealt here for thirty years. You know how a card wears, and security knows you know.',
     broke: 'There’s always a wedding that needs a blackjack table.', shift: ['Deal a wedding', 'Fake money, real tips. Enough to buy back in at the staff game.'],
