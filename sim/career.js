@@ -15,6 +15,7 @@ import { viewFor, chance } from '../rules.js';
 import { TABLES } from '../crowd.js';
 import * as CAREER from '../career.js';
 import { HEROES, PLANS as SIT, learner, measure } from './crowd.js';
+import { choose, afford } from '../rounds.js';
 
 const { Career, ROOMS, EDGES } = CAREER;
 // Numbers to try out. "ROOMS.limit.opens" finds a room by its id; a list is swapped whole.
@@ -30,6 +31,7 @@ for (const [path, value] of Object.entries(JSON.parse(process.env.TUNE || '{}'))
 // cheats   the most crooked moves they'll try in a night
 // rolls    how many buy-ins they want in the bank before sitting in a room (they need one at the last resort)
 // only     never leaves this room      leaves  when they get up (PLANS below)
+// scenes   what they do between nights (rounds.js): 'kind', 'mean' or 'walk' past. Left out, it follows `takes`
 const PLAYERS = {
   beginner: { plays: '  loose', eyes: .3, takes: 'clean', rolls: 1 },
   average: { plays: 'learns faces', slips: [.5, 'good cards'], eyes: .5, takes: 'clean', rolls: 1 },
@@ -49,6 +51,9 @@ const PLAYERS = {
   legend: { as: 'legend', plays: 'learns faces', eyes: .8, takes: 'crooked', cheats: 2, rolls: 2 },
   'patient legend': { as: 'legend', plays: '  patient', eyes: 0, takes: 'clean', rolls: 1 },
   'one lucky hand': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'lucky' },
+  'kind to everyone': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, scenes: 'kind' },
+  'sells everyone out': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, scenes: 'mean' },
+  'walks on by': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, scenes: 'walk' },
   'goal and go': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'goal' },
 };
 const PLANS = { stay: SIT.stay, lucky: t => t.hand >= 40 || t.stacks[0] >= 240, goal: (t, c) => t.hand >= 40 || c.goal?.done };
@@ -102,6 +107,8 @@ export function live(player, seed, nights, rates) {
   const c = new Career(seed, null, player.as), last = ROOMS.at(-1), log = { opened: Object.fromEntries(ROOMS.filter(r => r.opens <= c.best).map(r => [r.id, { nights: 0, hands: 0 }])), hands: 0, shifts: 0, drops: 0, dry: 0, rooms: {}, caught: 0, nights: 0, bank: 0 }; let peak = c.best, since = 0, was = 0;
   while (c.nights < nights) {
     c.taught = c.nights > 0; // goals start after the first night. Nobody here tries for them: this is how often they happen anyway
+    const met = c.scene, does = player.scenes ?? (player.takes === 'crooked' ? 'mean' : 'kind'), sign = does === 'mean' ? -1 : 1;
+    if (met) choose(c, met, does === 'walk' ? met.choices.length - 1 : met.choices.map((x, i) => i).filter(i => afford(c, met.choices[i])).sort((a, b) => sign * ((met.choices[b].rep || 0) - (met.choices[a].rep || 0)))[0]);
     if (c.stuck) { c.shift(); log.shifts++; log.dry = Math.max(log.dry, ++since); continue; }
     const open = ROOMS.filter(r => !c.shut(r) && (!player.only || r.id === player.only)), room = open.findLast(r => c.bank >= r.buyIn * player.rolls) || open[0];
     if (!room) { c.nights++; continue; }                                    // banned from the only room they want
@@ -113,7 +120,7 @@ export function live(player, seed, nights, rates) {
     if (c.best > peak) { peak = c.best; since = 0; } else log.dry = Math.max(log.dry, ++since); // nights in a row without a new high
     if (c.best >= last.opens && (!last.table && !last.tables?.length || room === last && out.end === 'won')) break;
   }
-  log.nights = c.nights; log.bank = c.best; return log;
+  log.nights = c.nights; log.bank = c.best; log.standing = c.standing; return log;
 }
 
 // One night after another in one room with the same edges, to see what an edge is worth. Money never runs out.
@@ -133,7 +140,7 @@ export function report(name, logs, nights) {
   const n = logs.length, reach = r => { const all = logs.map(l => l.opened[r.id]?.nights ?? Infinity), show = q => { const v = at(all, q); return v === Infinity ? `${nights}+` : v; }; return `${r.id} ${pct(all.filter(x => x < Infinity).length / n)} (${show(.1)} / ${show(.5)} / ${show(.9)})`; };
   const rooms = ROOMS.map(r => { const s = { nights: 0, up: 0, sq: 0, won: 0, broke: 0, goals: 0 }; for (const l of logs) for (const k in s) s[k] += l.rooms[r.id]?.[k] || 0; if (s.nights < 30) return ''; const m = s.up / s.nights; return `${r.id} ${m < 0 ? '' : '+'}${m.toFixed(1)}±${(1.96 * Math.sqrt((s.sq / s.nights - m * m) / s.nights)).toFixed(1)} won ${pct(s.won / s.nights)} broke ${pct(s.broke / s.nights)} goal ${pct(s.goals / s.nights)}`; }).filter(Boolean);
   const avg = k => logs.reduce((a, l) => a + l[k], 0) / n;
-  return `${name}\n  opens     ${ROOMS.filter(r => r.opens).map(reach).join('   ')}\n  a night   ${rooms.join('   ')}\n  feel      ${(avg('hands') / avg('nights')).toFixed(0)} hands a night, longest run without a new high ${at(logs.map(l => l.dry), .5)} nights (worst tenth ${at(logs.map(l => l.dry), .9)}), drops a room ${avg('drops').toFixed(1)}, shifts ${avg('shifts').toFixed(1)}, caught ${avg('caught').toFixed(1)}`;
+  return `${name}\n  opens     ${ROOMS.filter(r => r.opens).map(reach).join('   ')}\n  a night   ${rooms.join('   ')}\n  feel      ${(avg('hands') / avg('nights')).toFixed(0)} hands a night, longest run without a new high ${at(logs.map(l => l.dry), .5)} nights (worst tenth ${at(logs.map(l => l.dry), .9)}), drops a room ${avg('drops').toFixed(1)}, shifts ${avg('shifts').toFixed(1)}, caught ${avg('caught').toFixed(1)}\n  known as  ${['clean', 'between', 'crooked'].map(k => `${k} ${pct(logs.filter(l => l.standing === k).length / n)}`).join(', ')}`;
 }
 
 // Splits the work over four threads. `done` gets each finished job as it comes in.
