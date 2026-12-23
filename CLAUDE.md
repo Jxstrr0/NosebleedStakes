@@ -57,7 +57,8 @@ tests and the pretend players after any change to `players.js`.
 | `people.js` | Draws the faces (from the old game) |
 | `table.js`, `index.html`, `style.css` | The old one-on-one table. Add `?seed=5` for a repeatable night |
 | `sim/` | Pretend players. `node sim/crowd.js` for a full table, `sim/run.js` and `sim/more.js` for one on one; results in `docs/paper-test/results.md` |
-| `look.html`, `look.js` | The 3D look test. The art style isn't picked yet |
+| `look.html`, `look.js` | The 3D look test, still in the old style |
+| `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
 | `test/` | `node --test` runs everything, about half a minute |
 
 To play it here: `python3 -m http.server` in this folder, then open the page.
