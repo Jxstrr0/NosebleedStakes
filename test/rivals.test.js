@@ -63,3 +63,7 @@ test('what you are told about them is true', () => {
 test('the words after a night', () => {
   for (const who of Object.keys(PEOPLE)) for (const how of ['new', 'settled', 'even', 'still']) for (const learned of ['', 'bluff']) { const text = rivalNews({ who, how, learned }, PEOPLE[who].name, VOICES[who], { bluff: 'when bluffing' }).join(' '); assert.ok(!/undefined|null/.test(text), text); }
 });
+
+test('tonight’s goal is about someone who is really at the table', () => {
+  let named = 0; for (let s = 1; s < 60; s++) { const c = new Career(s); c.taught = true; c.nights = 4; c.bank = 900; c.rival = { who: 'penny', room: 'staff', back: 0 }; const told = c.goalFor(ROOMS[0]); c.sit('staff'); assert.deepEqual(c.goal, told); if (c.goal?.who) { named++; assert.ok(c.night.people.includes(c.goal.who)); } } assert.ok(named > 5);
+});
