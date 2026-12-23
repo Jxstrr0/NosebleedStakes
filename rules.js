@@ -13,15 +13,17 @@ export const HOUSE = { small: 1, big: 2, ante: 1, limit: 40 };
 
 // ---------- chance ----------
 
-// A repeatable stream of random numbers, so any night can be replayed from its seed.
+// A repeatable stream of random numbers, so any night can be replayed from its seed. `at()` is where it has got to:
+// start another stream from that number and it carries on the same (resume.js).
 export function randomFrom(seed) {
   let s = seed | 0;
-  return () => {
+  const next = () => {
     s = (s + 0x6D2B79F5) | 0;
     let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  next.at = () => s; return next;
 }
 
 // A fair shuffle (Fisher-Yates).

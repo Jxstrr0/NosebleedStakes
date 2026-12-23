@@ -9,7 +9,7 @@ import { TROPHIES, shelfButton, prize } from '../shelf.js';
 const hand = s => s.split(' ').map(card);
 // Ends a hand at the staff game with these cards. You win unless it says otherwise.
 function result(c, mine, board, o = {}) {
-  const n = c.night; n.g = { cards: [hand(mine)], board: hand(board) }; n.outcome = { winners: [0], change: 40, ...o };
+  const n = c.night; n.hand++; n.g = { cards: [hand(mine)], board: hand(board) }; n.outcome = { winners: [0], change: 40, ...o };
   return c.afterHand();
 }
 

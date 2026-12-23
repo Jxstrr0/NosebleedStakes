@@ -77,7 +77,7 @@ test('the tournament: blinds go up, the prizes are what everyone paid, and place
 test('getting up from a tournament, or losing the page, never pays more than you paid until second place is yours', () => {
   const c = booked('tournament'); c.sit(c.event.room); const n = c.night;
   n.stacks = [420, 200, 180, 0]; assert.equal(n.worth, NIGHT.stack); n.stacks = [60, 400, 340, 0]; assert.equal(n.worth, 60); n.stacks = [60, 740, 0, 0]; assert.equal(n.worth, n.table.prizes[1]);
-  n.stacks = [420, 200, 180, 0]; c.sitting.chips = n.worth; const d = new Career(0, c.save()); assert.equal(d.bank, 5000);
+  n.stacks = [420, 200, 180, 0]; c.sitting.chips = n.worth; const lost = c.save(); delete lost.sitting.night; const d = new Career(0, lost); assert.equal(d.bank, 5000);
 });
 
 test('a harder career still has special nights, and a raid or a tournament runs past the last bus', () => {
