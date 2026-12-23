@@ -11,9 +11,9 @@ import { FINALS } from './finals.js';
 //   respect how seriously they take a bet after the flop
 //   trap    how much more they hide good hands by checking
 export const TABLES = {
-  regulars: { name: 'The regulars', people: ['renata', 'dominic', 'terry'], mood: { loose: .06, respect: .13 },
+  regulars: { name: 'The regulars', people: ['renata', 'dominic', 'terry'], mood: { loose: .06, respect: .05 },
     about: 'They play a lot of hands and hate missing out. Pick your fights, then bet when they check.' },
-  loud: { name: 'The loud table', people: ['ambrose', 'dominic', 'terry'], mood: { bluffs: 1.7, loose: .08, respect: .08 },
+  loud: { name: 'The loud table', people: ['ambrose', 'dominic', 'terry'], mood: { bluffs: 1.35, loose: .08, respect: .08 },
     about: 'Everyone here bets with nothing. Let them, and call more than feels right.' },
   quiet: { name: 'The quiet room', people: ['renata', 'ambrose', 'terry'], mood: { bluffs: .45, loose: -.03, respect: .2 },
     about: 'Nobody here wants trouble. Take the small pots. When one of them bets, believe it.' },

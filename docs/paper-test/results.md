@@ -119,3 +119,41 @@ nights, the same good player as each character. With 40 careers, a gap under abo
 
 The legend gets a fast start and a hard finish, caught about five times in a career. Money doesn't replace playing well:
 waiting for cards still gets nowhere. The dealer and the priest come out close to the cleaner.
+
+## Whole careers (22 December 2026, `node sim/career.js`)
+
+60 careers of up to 100 nights for each pretend player. The middle career's night for opening each room, and how many ever got to the top:
+
+| Player | Main floor | High-limit | Nosebleeds | Reached the nosebleeds |
+| --- | --- | --- | --- | --- |
+| Good, reads faces | 7 | 19 | 27 | 100% |
+| Good, looks twice a night at marked cards | 6 | 16 | 23 | 100% |
+| Average | 11 | 27 | 47 | 88% |
+| Beginner who never improves | 18 | 69 | not in 100 | 5% |
+| Only waits for good cards | 16 | 90 | not in 100 | 8% |
+| All in every hand | 18 | 88 | not in 100 | 37% |
+
+Up to 80 nights, before the final tables went in: good without faces 36 (97%), leaving after one lucky hand 70 (60%), only
+ever playing the staff game 23% got there, cheating up to six times a night 10%.
+
+**The spread.** The luckiest tenth of good players reach the top by night 16, the unluckiest tenth by night 53. For average
+players it's 19, and past 100. The longest run without a new high is 8 nights for the middle good player, 31 for the middle average one
+(that includes trying to beat the final table).
+
+**What changed to get here**
+
+| | Before | After |
+| --- | --- | --- |
+| High-limit and nosebleeds open at | $4,000 and $12,000 | $3,000 and $8,000 |
+| A shift gets you back to | $200 | $400, two tries at the staff game |
+| The regulars | gave a lot of respect to bets | call more, so the staff game is gentler |
+| The loud table | bluffed so much that waiting nearly kept up | bluffs less, still the most |
+| Marked before opening | high or low | the ranks, never the suits |
+| Caught on the 1st to 5th crooked move | 4, 10, 20, 35, 50% | 1, 2, 6, 15, 40% |
+| Watch again | once a night | three times a night |
+
+Before, cheating twice a night made a good player slower (night 66 against 38), because knowing high from low was worth almost nothing.
+One look at the ranks is worth about two big blinds, measured by playing the same hands with and without it.
+
+**Not solved:** someone who shoves every hand opens the main floor as fast as a beginner who plays properly. It stops working
+higher up, and an average player leaves both behind.

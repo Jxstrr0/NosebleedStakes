@@ -34,8 +34,8 @@ const PLAYERS = {
   beginner: { plays: '  loose', eyes: .3, takes: 'clean', rolls: 1 },
   average: { plays: 'learns faces', slips: [.5, 'good cards'], eyes: .5, takes: 'clean', rolls: 1 },
   good: { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2 },
-  'good, no faces': { plays: 'habits', eyes: 0, takes: 'clean', rolls: 2 },
-  'good, in a rush': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 1 },
+  'good no faces': { plays: 'habits', eyes: 0, takes: 'clean', rolls: 2 },
+  'good in a rush': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 1 },
   'no edges': { plays: 'learns faces', eyes: .8, takes: null, rolls: 2 },
   'cheats a bit': { plays: 'learns faces', eyes: .8, takes: 'crooked', cheats: 2, rolls: 2 },
   'cheats a lot': { plays: 'learns faces', eyes: .8, takes: 'crooked', cheats: 6, rolls: 2 },
@@ -53,11 +53,11 @@ const PLAYERS = {
 const PLANS = { stay: t => t.hand >= 40, lucky: t => t.hand >= 40 || t.stacks[0] >= 240 };
 
 // How a pretend player uses each edge. `act` runs before each of their moves: { c: career, t: night, view, me }.
-// me.backs[seat] = [high, high] tells the brain what someone's holding. me.missed holds the looks they didn't catch.
+// me.backs[seat] = { ranks: [12, 7] } or [high, high] tells the brain what someone's holding. me.missed holds the looks they didn't catch.
 // `act` can return a move to make instead of what the brain would do.
 // `after` runs once a hand is over. An edge that works by itself gets an empty one.
 export const USES = {
-  marked: { act: ({ c, t, view, me }) => { if (me.read !== t.hand && c.moves < me.cheats && view.street && view.pot >= view.big * 8) { me.read = t.hand; const b = c.readBacks(); if (b && b !== 'caught') me.backs = b; } } },
+  marked: { act: ({ c, t, view, me }) => { if (me.read !== t.hand && c.moves < me.cheats && view.street && view.facingBet && view.pot >= view.big * 8) { me.read = t.hand; const b = c.readBacks(); if (b && b !== 'caught') me.backs = b.map(h => h && { ranks: h }); } } },
   watch: { act: ({ c, t, view, me }) => { if (view.facingBet && view.pot >= view.big * 8) { const last = t.seen[view.bettor].at(-1); if (me.missed.has(last) && c.watchAgain(view.bettor)) me.missed.delete(last); } } },
   trash: {}, blind: {},
   // Let them see a good hand, so the next bet gets believed.
@@ -82,7 +82,7 @@ function playNight(c, room, player, rates) {
     while (!g.over && !t.end) {
       if (g.turn) { const { seat } = t.theirs(); if (random() > player.eyes) me.missed.add(t.seen[seat].at(-1)); continue; }
       const view = viewFor(g, 0);
-      if (c.reads && view.street && view.pot >= view.big * 8) { me.backs = c.readBacks(); me.read = t.hand; } // the dealer's own look, once a night
+      if (c.reads && view.street && view.pot >= view.big * 8) { me.backs = c.readBacks().map(h => h && { ranks: h }); me.read = t.hand; } // the dealer's own look, once a night
       let move; for (const e of c.edges) move = USES[e]?.act?.({ c, t, view, me }) || move;
       if (t.end || g.over) break;
       if (move) { t.yours(move); continue; }
@@ -98,7 +98,7 @@ function playNight(c, room, player, rates) {
 
 // One whole career, until the last room is open (or beaten, once it has a table) or the nights run out.
 export function live(player, seed, nights, rates) {
-  const c = new Career(seed, null, player.as), last = ROOMS.at(-1), log = { opened: {}, hands: 0, shifts: 0, drops: 0, dry: 0, rooms: {}, caught: 0, nights: 0, bank: 0 }; let peak = c.best, since = 0, was = 0;
+  const c = new Career(seed, null, player.as), last = ROOMS.at(-1), log = { opened: Object.fromEntries(ROOMS.filter(r => r.opens <= c.best).map(r => [r.id, { nights: 0, hands: 0 }])), hands: 0, shifts: 0, drops: 0, dry: 0, rooms: {}, caught: 0, nights: 0, bank: 0 }; let peak = c.best, since = 0, was = 0;
   while (c.nights < nights) {
     if (c.stuck) { c.shift(); log.shifts++; log.dry = Math.max(log.dry, ++since); continue; }
     const open = ROOMS.filter(r => !c.shut(r) && (!player.only || r.id === player.only)), room = open.findLast(r => c.bank >= r.buyIn * player.rolls) || open[0];
