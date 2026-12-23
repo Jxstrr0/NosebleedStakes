@@ -44,7 +44,7 @@ const between = (v, a, b) => Math.max(a, Math.min(b, v));
 // joins    how good two cards must be to play at a full table (one on one they play nearly everything)
 // trap     how often they hide a great hand by checking
 // tip      the one true look you know from years of watching them: 'bluff' unless it says otherwise
-// waits    never bets or raises before the last card
+// waits    never bets or raises before this street (3 is the last card)
 // back     how often they raise someone's bet with nothing, instead of folding
 // hot      what changes while they're angry
 export const PEOPLE = {
@@ -106,7 +106,7 @@ export const PEOPLE = {
     nerve: m => -.05 - trust(m) * .5,
   },
   lorne: {
-    name: 'Lorne', title: 'the grain farmer', joins: .5, waits: true, tip: 'strong',
+    name: 'Lorne', title: 'the grain farmer', joins: .5, waits: 3, tip: 'strong',
     strong: [.62, .72], size: 1.1, trap: 0, looks: ['up', 'still', 'chips', 'charm', 'away'], showsOff: 0,
     // Only checks and calls until the last card, whatever he's holding. Then he bets, and he has it.
     bluffs: () => .03,
@@ -127,17 +127,18 @@ const trust = m => between(.24 - .6 * m.heat, 0, .24);
 // ---------- deciding ----------
 
 // Returns { type, to, mind }. `view` is from viewFor(). `story` is a small object kept for one hand.
-// `mood` is what the table itself does to people, see TABLES in crowd.js. `mood.hot` means this person is angry.
+// `mood` is what the table itself does to people, see TABLES in crowd.js. `mood.hot` means this person is angry, and
+// `mood.grudge` is what's different when they're here for you (rivals.js).
 export function decide(who, view, memory, story, random, tries = 70, mood = {}) {
   const can = view.can, late = view.street > 0;
-  const p = mood.hot && PEOPLE[who].hot ? { ...PEOPLE[who], ...PEOPLE[who].hot } : PEOPLE[who], share = Array.isArray(p.size) ? p.size[late ? 1 : 0] : p.size;
+  const p = { ...PEOPLE[who], ...mood.grudge, ...mood.hot && PEOPLE[who].hot }, share = Array.isArray(p.size) ? p.size[late ? 1 : 0] : p.size;
   const extra = view.foes - 1, full = view.seated > 2; // more than one person to beat
   const good = chance(view.cards, view.board, random, tries);
   const odds = view.toCall / (view.pot + view.toCall);
   const has = good > p.strong[late ? 1 : 0] + Math.min(extra, 2) * .03;
   const calm = view.raises < 2; // nobody re-raises forever
 
-  if (p.waits && view.street < 3) { if (has) return { type: can.check ? 'check' : 'call', mind: 'strong' }; }
+  if (view.street < p.waits) { if (has) return { type: can.check ? 'check' : 'call', mind: 'strong' }; }
   else if (has) {
     // Hiding a great hand: check now, spring it when you bet.
     if (late && can.check && view.street < 3 && !story.trapped && random() < p.trap + (mood.trap ?? 0)) { story.trapped = true; return { type: 'check', mind: 'strong' }; }
@@ -145,7 +146,7 @@ export function decide(who, view, memory, story, random, tries = 70, mood = {}) 
     return { type: can.check ? 'check' : 'call', mind: 'strong' };
   }
   // Betting with nothing. Someone who fired once with nothing will often fire again.
-  const nothing = good < (late ? .46 : .5), back = p.back && view.facingBet, quiet = p.waits && view.street < 3;
+  const nothing = good < (late ? .46 : .5), back = p.back && view.facingBet, quiet = view.street < p.waits;
   // With several people in, bluffs get called more, so everyone tries fewer of them.
   const dare = (back ? p.back : p.bluffs(memory, view, story.bluffing) * (can.check ? 1 : .35)) * (mood.bluffs ?? 1) * .72 ** extra;
   if (nothing && !quiet && can.raise && view.raises < (view.street && !back ? 1 : 2) && random() < dare) {

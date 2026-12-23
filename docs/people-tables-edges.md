@@ -28,6 +28,31 @@ The staff game has three tables and the next two rooms have two. They take turns
 Kelbo asked for a couple of white guys and people who feel local, so the staff game also has **The Prairie boys**: Lorne, Tanner
 and Terry. It comes up second. They're drawn in `locals-drawn.js`: no real teams, brands or people.
 
+## Rivalries
+
+Clean someone out yourself and they take it personally (Kelbo said yes to this on 23 December 2026). One rival at a time. They're at your
+next table, in the last chair if they don't already sit there, with $200 in chips instead of $140, and they play you their own way whenever
+you're in the hand. You're told how before the first card. What you do in the open sinks in twice as fast with them. They never see hidden cards.
+
+| Rival | What changes |
+| --- | --- |
+| Dominic | Even bigger bets, and he shows more bluffs |
+| Renata | Starts bluffing |
+| Terry | Copies you with more nerve |
+| Ambrose | Fakes more than half his looks |
+| Dot | Starts bluffing, still can't fold |
+| Marcel | Bluffs three times as often, before he even loses his temper |
+| Odette | Bets small, with a hand or without |
+| Mr. Penny | Plays it straight: bets are real, checks are not |
+| Lorne | Doesn't wait for the last card |
+| Tanner | Raises nearly every bet, and bigger |
+
+- **Clean them out again:** it's settled, and you learn one more true look of theirs for good.
+- **They clean you out:** you're even.
+- **Neither:** they skip a night, then try again.
+
+After it ends, nobody else starts one for three nights. Never at a final table. Saved as `rival`, `rested` and `settled`.
+
 ## Edges
 
 Beat a table for the first time and pick one of a pair. After four pairs you're offered the ones you passed up.

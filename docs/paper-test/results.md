@@ -165,6 +165,14 @@ higher up, and an average player leaves both behind.
 Whole careers with this table added to the staff game (60 careers, 40 nights): a good player opens the main floor on night 6 instead of 7
 and the nosebleeds on night 22 instead of 28, most of which is within the noise. Someone who only waits for cards gets there later than before.
 
+## Rivalries
+
+All ten people as the rival at all seven tables, 300 nights each (Marcel and Odette 600, after a change): outplaying people beat waiting
+for cards by at least 6 big blinds a night everywhere. The closest were the loud table with Odette (+1.7 waiting, +8.1 outplaying) and
+the regulars with Odette and Marcel. Marcel angry all night and Odette all in before the flop both made waiting too good, so neither does that.
+
+Whole careers (60 each, 40 nights) move at the same speed as before: a good player still opens the nosebleeds around night 22.
+
 ## Nightly goals (23 December 2026)
 
 A small goal each night in every room but the last, paying $20, $60 and $80. `node sim/career.js 120 80 ...`, 120 careers each, before and
