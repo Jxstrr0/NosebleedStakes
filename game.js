@@ -302,6 +302,7 @@ const ABOUT = {
 // ---------- a night ----------
 async function sitDown(id) {
   const { night: n, fresh } = career.sit(id), final = career.final; night = n; leaving = false; said = ''; save(); $('leave').textContent = 'Get up'; settled = true; room.clear(); room.up = 0; did.fill(''); backs.fill('');
+  room.dress({ room: career.room.id }); // each room has its own card backs and chips
   room.scenery(!!final); room.mood({}, true); room.lobby = false;
   if (final && !career.told.includes('up')) { career.told.push('up'); save(); await scene([...ARRIVE[final], WHO(career.who === 'cleaner')]); room.mood({}); }
   room.watch(watching(career));
