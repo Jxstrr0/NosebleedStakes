@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { viewFor, chance } from '../rules.js';
 import { TABLES } from '../crowd.js';
 import * as CAREER from '../career.js';
-import { HEROES, learner, measure } from './crowd.js';
+import { HEROES, PLANS as SIT, learner, measure } from './crowd.js';
 
 const { Career, ROOMS, EDGES } = CAREER;
 // Numbers to try out. "ROOMS.limit.opens" finds a room by its id; a list is swapped whole.
@@ -51,7 +51,7 @@ const PLAYERS = {
   'one lucky hand': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'lucky' },
   'goal and go': { plays: 'learns faces', eyes: .8, takes: 'clean', rolls: 2, leaves: 'goal' },
 };
-const PLANS = { stay: t => t.hand >= 40, lucky: t => t.hand >= 40 || t.stacks[0] >= 240, goal: (t, c) => t.hand >= 40 || c.goal?.done };
+const PLANS = { stay: SIT.stay, lucky: t => t.hand >= 40 || t.stacks[0] >= 240, goal: (t, c) => t.hand >= 40 || c.goal?.done };
 
 // How a pretend player uses each edge. `act` runs before each of their moves: { c: career, t: night, view, me }.
 // me.backs[seat] = { ranks: [12, 7] } or [high, high] tells the brain what someone's holding. me.missed holds the looks they didn't catch.
@@ -75,7 +75,7 @@ export const USES = {
 
 function playNight(c, room, player, rates) {
   c.sit(room.id);
-  const t = c.night, random = t.random, r = t.table.rival ? rates[`${c.table} ${t.table.rival}`] ??= measure(t.table) : rates[c.table];
+  const t = c.night, random = t.random, odd = t.table.night || t.table.rival, r = odd ? rates[`${c.table} ${odd}`] ??= measure(t.table) : rates[c.table];
   const me = { cheats: player.cheats || 0, missed: new Set(), backs: null, read: 0 }, notes = learner(t, t.people.map(w => w && c.tips[w]));
   const knows = (i, m, look, long) => me.missed.has(t.seen[i].at(-1)) ? 1 : notes(i, m, look, long);
   while (!t.end) {
@@ -94,7 +94,7 @@ function playNight(c, room, player, rates) {
     c.afterHand(); for (const e of c.edges) USES[e]?.after?.({ c, t, me });
     if (!t.end && PLANS[player.leaves || 'stay'](t, c)) t.cashOut();
   }
-  return { hands: t.hand, chips: t.stacks[0], ...c.finish() };
+  return { hands: t.hand, chips: t.worth, ...c.finish() };
 }
 
 // One whole career, until the last room is open (or beaten, once it has a table) or the nights run out.

@@ -14,13 +14,15 @@ import { openShelf, shelfButton, prize } from './shelf.js';
 import { habit, watching } from './finals.js';
 import { GRUDGES, REVENGE, rivalNews } from './rivals.js';
 import { GOALS, goalText } from './goals.js';
+import { NIGHTS } from './nights.js';
 import { ARRIVE, WHO, lostLine, ENDINGS, staffLine, BACK } from './story.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), KEY = 'nosebleeds-career';
 const pick = list => list[Math.floor(Math.random() * list.length)], cap = s => s[0].toUpperCase() + s.slice(1), dollars = n => '$' + Math.round(n).toLocaleString('en-CA');
 const name = seat => PEOPLE[night.people[seat]].name, voice = seat => VOICES[night.people[seat]];
 let room, career, night = null, hurry = false, leaving = false, lastLook = 0;
-const money = chips => dollars(career.dollars(chips));
+const money = chips => night?.table.prizes ? Math.round(chips).toLocaleString('en-CA') : dollars(career.dollars(chips)); // in a tournament the chips are only chips
+const inHand = () => dollars(career.dollars(night.worth)); // what you'd take home if you got up now
 
 // ---------- saving: this phone only ----------
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(career.save())); } catch { /* private window: the career lasts until you close it */ } };
@@ -62,10 +64,15 @@ function words() {
   $('pot').textContent = g && !over ? `Pot ${money(pot(g))}` : ''; $('have').textContent = `You have ${money(mine)}`;
   const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : room.tricks.down ? `<small>${career.told.includes('lift') ? 'Lift your cards' : 'Drag up on your cards to look, or tap them'}</small>` : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
 }
-// Tonight's goal, on one line at the top of the table.
+// Tonight's goal, on one line at the top of the table. On a special night, what everyone's watching for instead.
 function goalLine() {
-  const goal = career.goal, need = goal && GOALS[goal.id].need, el = $('goal'); el.hidden = !goal; if (!goal) return;
+  const goal = career.goal, news = nightLine(); if (news) { const el = $('goal'); el.hidden = false; el.textContent = news[0]; el.classList.toggle('done', !!news[1]); return; }
+  const need = goal && GOALS[goal.id].need, el = $('goal'); el.hidden = !goal; if (!goal) return;
   el.classList.toggle('done', goal.done); el.textContent = `${goal.done ? '✓ ' : ''}${goalText(goal, money)}${need && !goal.done ? `, ${goal.count} so far` : ''}`;
+}
+function nightLine() { // [words, true if it's urgent], or null on an ordinary night
+  const { levels, raid } = night.table, { small, big } = night.stakes; if (raid) return night.end === 'raid' ? ['The police are here', true] : [['No sign of the police', 'A siren, far off', 'Blue lights outside'][night.heat], night.heat === 2];
+  if (!levels) return null; const more = levels.every - (Math.max(1, night.hand) - 1) % levels.every - (night.g?.over ? 1 : 0); return [`Blinds ${small} and ${big}. ${more ? `Up in ${more} hand${more === 1 ? '' : 's'}` : 'Up next hand'}`, false];
 }
 let told = 0; // which words are up
 const story = html => { told++; $('story').innerHTML = html; };
@@ -145,7 +152,7 @@ async function yourMove() {
       const k = career.swapAce(); save();
       lift(); room.swapMine(k, SPARE_ACE); rate(); words(); aside('The spare ace of spades is in your hand. Don’t win with it if the real one is showing.'); continue;
     }
-    if (m === 'dark') { const r = career.tripBreaker(); play('camera'); room.watch(watching(career)); if (r !== 'caught') career.sitting.chips = night.stacks[0]; save(); return null; }
+    if (m === 'dark') { const r = career.tripBreaker(); play('camera'); room.watch(watching(career)); if (r !== 'caught') career.sitting.chips = night.worth; save(); return null; }
     if (m !== 'raise') return { type: m };
     const { min, max } = can.raise, size = pot(g) + can.call, sizes = [];
     for (const [text, share] of [['Small', .5], ['The pot', 1]]) { const to = Math.max(min, Math.min(max, Math.round(g.level + size * share))); if (to < max && !sizes.some(s => s.value === to)) sizes.push({ text, value: to, pot: share === 1 }); }
@@ -190,7 +197,7 @@ function paid(seat, chips, ante, all) {
   room.setPile(seat, night.before[seat] - night.g.put[seat]); if (seat && !ante && !hurry) room.tricks.bet(night.people[seat], seat, 4, chipsFor(chips), worth); else room.throwChips(seat, 4, chipsFor(chips), worth, ante ? .3 : 1);
 }
 async function hand() {
-  const g = night.startHand(), dealt = night.before.map((s, i) => i).filter(i => night.before[i]);
+  const g = night.startHand(); goalLine(); const dealt = night.before.map((s, i) => i).filter(i => night.before[i]);
   hurry = false; settled = false; lastLook = 0; room.up = 0; did.fill(''); backs.fill(''); hint = ''; $('moves').innerHTML = ''; story(''); room.undim(); room.spotlight([]); room.setPile(4, 0); room.dealer(night.dealer);
   const riffled = dealtTonight++ % 4 === 0; landed = 0; given = false; if (riffled) { room.clear(); words(); await moment(room.tricks.shuffle()); }
   const from = dealt.findIndex(i => i > night.dealer), order = from < 0 ? dealt : [...dealt.slice(from), ...dealt.slice(0, from)], time = room.deal(order, g.cards[0], true); breathe(); runout = given = false; room.pace = 1;
@@ -201,7 +208,7 @@ async function hand() {
   while (!g.over) {
     if (g.turn === 0) {
       room.attend(0); const had = g.put[0], m = await yourMove(); if (!m) return night.outcome?.off ? lightsOut() : undefined; // the lights went out, or you were caught
-      night.yours(m); career.sitting.chips = g.over ? night.stacks[0] : g.stacks[0]; save(); story('');
+      night.yours(m); career.sitting.chips = night.worth; save(); story('');
       if (m.type === 'fold') { hurry = false; room.fold(0); hint = ''; if (!g.over) story('You fold. Tap the table to hurry them along.'); } else if (m.type === 'check') room.knock(); else { if (m.type === 'raise' && g.put[0] >= night.before[0]) { bigBet(0); setTimeout(breathe, 1500); } paid(0, g.put[0] - had, false, g.put[0] >= night.before[0]); }
     } else {
       room.attend(g.turn); words(); await wait(g.folded[0] ? 420 : 620 + Math.random() * 500); await tableClear();
@@ -225,7 +232,7 @@ async function lightsOut() {
   $('room').classList.add('dark'); $('tags').hidden = true; story(''); await wait(900);
   room.clear(); room.setPile(4, 0); night.stacks.forEach((s, i) => room.setPile(i, s)); did.fill(''); backs.fill(''); hint = ''; settled = true; room.up = 0; words();
   await wait(500); $('room').classList.remove('dark'); $('tags').hidden = false; story('The lights are back. Nobody can agree on the hand, so everyone takes their chips back.');
-  career.afterHand(); save(); await wait(2400);
+  career.afterHand(); goalLine(); police(); save(); await wait(2400); const news = raidNews(); if (news) { story(news); await wait(2600); }
 }
 
 // How it ended, and what there was to learn.
@@ -268,6 +275,7 @@ async function ending() {
   for (const i of r.busted) if (alone && !night.end && !night.took[i]) room.tricks.knockout(i, worth(0)); // truly out, not just calling it a night: their last chip rolls over to you
   const had = career.goal?.done; if (career.afterHand()) lines.push('<b>Your best hand yet.</b>');
   const reached = !had && career.goal?.done; if (reached) { lines.push(`<b>That’s tonight’s goal.</b> The night crew owes you ${dollars(career.room.tip)}.`); play('rake', .35); } goalLine();
+  const news = raidNews(); if (news) lines.push(news); police();
   did.fill(''); words(); story(lines.join(' ')); save(); remark();
   if (r.shown && inIt) await teach('show', won ? 'You had the best five' : 'Someone had better', `The best five cards take the pot. <b>Hand ranks</b>, at the top of the screen, shows what beats what.${r.lessons.length ? ' And look at what you just learned about a face.' : ''}`);
   if (career.canBuyBack) {
@@ -277,13 +285,21 @@ async function ending() {
   if (night.end) { await buttons([{ text: 'Go on', kind: 'next', value: 1 }]); return; }
   if (leaving) return;
   const canShow = career.canShow && !leaving;
-  if (canShow || inIt && (r.shown || Math.abs(r.change) > 12) || r.bluffShown > 0 || r.busted.length || reached || learning() && l) { hurry = false; const go = [{ text: 'Cash out', small: money(night.stacks[0]), kind: 'quiet', value: 'out' }, { text: 'Next hand', kind: 'next', value: 'on' }];
+  if (canShow || inIt && (r.shown || Math.abs(r.change) > 12) || r.bluffShown > 0 || r.busted.length || reached || news || learning() && l) { hurry = false; const go = [{ text: night.table.prizes ? 'Get up' : 'Cash out', small: inHand(), kind: 'quiet', value: 'out' }, { text: 'Next hand', kind: 'next', value: 'on' }];
     let m = await buttons(canShow ? [{ text: 'Show them your cards', kind: 'edge', value: 'show' }, ...go] : go);
     if (m === 'show') { room.turnUp(0, g.cards[0]); story(career.showOne() === 'good' ? 'You had it. <b>They’ll believe your next bet.</b>' : 'You had nothing. <b>They’ll start calling you.</b>'); save(); m = await buttons(go); }
     if (m === 'out') leaving = true; }
   else await wait(l ? 2200 : 1100);
   for (const i of r.busted) room.leave(i);
 }
+
+// What just changed about the police, said once, after the hand it happened in.
+let heard = 0;
+function raidNews() {
+  if (night.end === 'raid') return '<b>The doors open. Hands flat on the table, everybody.</b>'; const was = heard; heard = night.heat; if (heard === 2 && night.late) return '<b>They could walk in after any hand now.</b>';
+  return heard === was ? '' : heard === 1 ? '<b>A siren, far off.</b> Nobody looks up.' : '<b>Blue lights outside.</b> One more hand is safe.';
+}
+const police = () => { $('table').classList.toggle('police', night?.heat === 2 || night?.end === 'raid'); if (night?.end === 'raid') { room.watch({ camera: 0, guard: 'close' }); play('knock', 0, 1.6); play('knock', .3, 1.6); } };
 
 // Ambrose says what he's noticed about you, once each time it changes. It's what he's really playing by.
 let said = '';
@@ -358,7 +374,7 @@ const ABOUT = {
 
 // ---------- a night ----------
 async function sitDown(id) {
-  dealtTonight = 0; const { night: n, fresh } = career.sit(id), final = career.final; night = n; leaving = false; said = ''; save(); $('leave').textContent = 'Get up'; settled = true; room.clear(); room.up = 0; did.fill(''); backs.fill('');
+  dealtTonight = 0; const { night: n, fresh } = career.sit(id), final = career.final; night = n; leaving = false; said = ''; heard = 0; save(); $('leave').textContent = 'Get up'; settled = true; room.clear(); room.up = 0; did.fill(''); backs.fill('');
   room.dress({ room: career.room.id }); // each room has its own card backs and chips
   room.scenery(!!final); room.mood({}, true); room.lobby = false;
   if (final && !career.told.includes('up')) { career.told.push('up'); save(); await scene([...ARRIVE[final], WHO(career.who === 'cleaner')]); room.mood({}); }
@@ -367,18 +383,21 @@ async function sitDown(id) {
   const t = n.table, goal = career.goal, staff = staffLine(career.standing, id), tips = learning() ? [] : fresh.map((w, i) => [w, i, career.tips[w][0]]); // the first night, looks can wait until somebody bets
   const theirs = tips.find(([w]) => w === t.rival); // a rival you've never sat with: one card for both
   const back = n.people.includes('ambrose') ? BACK[career.left] : ''; if (back) { career.left = ''; save(); }
-  await dialog(`<div class="in"><h2>${t.name}</h2>${back ? `<p>${back}</p>` : ''}${staff ? `<p class="soft">${staff}</p>` : ''}<p>${t.about}</p>${t.rival ? `<div class="note"><canvas id="rival"></canvas><p>“${GRUDGES[t.rival].want}” <b>${PEOPLE[t.rival].name} wants revenge.</b> ${GRUDGES[t.rival].plays}${theirs ? ` <b>${PEOPLE[t.rival].name} does this ${KNOW[theirs[2]]}.</b>` : ''}</p></div>` : ''}${tips.filter(x => x !== theirs).map(([w, i, k]) => knownLook(w, k, `t${i}`, career.self.know && (i ? '' : career.self.know))).join('')}<p class="soft">You sat down with ${money(NIGHT.stack)}. ${t.rival ? `${PEOPLE[t.rival].name} brought ${money(REVENGE.brings)} to win it back, and the others` : 'They each'} brought ${money(t.brings ?? NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have. The most anyone can put in one hand is ${money(NIGHT.stakes.limit)}.</p>${goal ? `<p><b>Tonight’s goal: ${goalText(goal, money)}.</b> ${GOALS[goal.id].how} The night crew pays ${dollars(career.room.tip)} if you do. If you don’t, you’ve lost nothing.</p>` : ''}<button class="go">Deal</button></div>`,
+  const odd = NIGHTS[t.night]; await dialog(`<div class="in"><h2>${odd ? odd.title : t.name}</h2>${odd ? `<p>${odd.about}</p>${t.prizes ? `<p><b>First place takes ${prize$(t, 0)}, second takes ${prize$(t, 1)}</b>, and the other two get nothing. Get up early and you take what’s in front of you, up to the ${dollars(career.room.buyIn)} you paid.</p>` : ''}` : ''}${back ? `<p>${back}</p>` : ''}${staff ? `<p class="soft">${staff}</p>` : ''}<p>${odd ? `<b>${t.name}.</b> ` : ''}${t.about}</p>${t.rival ? `<div class="note"><canvas id="rival"></canvas><p>“${GRUDGES[t.rival].want}” <b>${PEOPLE[t.rival].name} wants revenge.</b> ${GRUDGES[t.rival].plays}${theirs ? ` <b>${PEOPLE[t.rival].name} does this ${KNOW[theirs[2]]}.</b>` : ''}</p></div>` : ''}${tips.filter(x => x !== theirs).map(([w, i, k]) => knownLook(w, k, `t${i}`, career.self.know && (i ? '' : career.self.know))).join('')}<p class="soft">${t.prizes ? `Everyone has ${NIGHT.stack} chips.` : `You sat down with ${money(NIGHT.stack)}. ${t.rival ? `${PEOPLE[t.rival].name} brought ${money(REVENGE.brings)} to win it back, and the others` : 'They each'} brought ${money(t.brings ?? NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have.`} The most anyone can put in one hand is ${t.levels ? '20 big blinds' : money(n.stakes.limit)}.</p>${goal ? `<p><b>Tonight’s goal: ${goalText(goal, money)}.</b> ${GOALS[goal.id].how} The night crew pays ${dollars(career.room.tip)} if you do. If you don’t, you’ve lost nothing.</p>` : ''}<button class="go">Deal</button></div>`,
     [...t.rival ? [['#rival', t.rival, theirs ? career.tells[t.rival][theirs[2]] : '']] : [], ...tips.filter(x => x !== theirs).map(([w, i, k]) => [`#t${i}`, w, career.tells[w][k]])], 'low');
   while (!n.end) { await hand(); if (leaving) n.cashOut(); }
   await endOfNight();
 }
+const prize$ = (t, place) => dollars(career.dollars(t.prizes[place])); // what a place in a tournament pays
 const CAUGHT_BY = { marked: 'They saw you read the backs.', breaker: 'They saw your hand on the breaker.', twin: 'There’s only one ace of spades in a deck.' };
 async function endOfNight() {
   const top = career.final, end = ENDINGS[top], out = career.finish(), up = out.won >= 0; if (career.nights >= 1) career.taught = true; save(); hint = '';
-  const change = `${up ? 'up' : 'down'} ${dollars(Math.abs(out.won))}`;
-  const [title, text] = { won: ['You cleaned them out', `The whole table. You leave ${change}.`], broke: ['Broke', career.bank ? 'That was all of it. The rest of your money is still at home.' : `That was all of it, and there’s nothing at home either. ${career.self.broke}`], left: ['You cash out', out.won ? `You leave ${change}.` : 'You leave with what you brought.'],
+  const change = `${up ? 'up' : 'down'} ${dollars(Math.abs(out.won))}`, prizes = night.table.prizes;
+  const [title, text] = { won: prizes ? ['First place', `Everyone else is out. You win ${prize$(night.table, 0)} and leave ${change}.`] : ['You cleaned them out', `The whole table. You leave ${change}.`],
+    second: ['Second place', `One more and it was yours. You take ${prize$(night.table, 1)}${out.won ? ` and leave ${change}` : ''}.`],
+    raid: ['Everybody out', `They’re taking all the money on the table, and yours was ${dollars(career.dollars(night.stacks[0]))} of it.${out.ban ? ` They also know what you were doing with the cards. You’re not welcome here for ${out.ban} nights.` : ''}`], broke: ['Broke', career.bank ? 'That was all of it. The rest of your money is still at home.' : `That was all of it, and there’s nothing at home either. ${career.self.broke}`], left: ['You cash out', out.won ? `You leave ${change}.` : 'You leave with what you brought.'],
     caught: ['A hand on your shoulder', `${CAUGHT_BY[out.how] || CAUGHT_BY.marked} The money on the table is gone${out.ban ? `, and you’re not welcome here for ${out.ban} nights` : '. Do it here again and they’ll keep you out'}.`] }[out.end];
-  await lastLight(out.end); if (out.ending) { lightsUp(); await scene(end.beats); }
+  await lastLight(out.end); $('table').classList.remove('police'); if (out.ending) { lightsUp(); await scene(end.beats); }
   const lost = top && out.won < 0 && out.end !== 'caught' ? `<p>${lostLine(career.losses)}</p>` : '';
   await dialog(`<div class="in"><h1>${out.ending ? end.title : title}</h1>${out.ending ? `<p>${end.after}</p>` : ''}${lost}<p>${text}${out.tip ? ` The night crew pays you ${dollars(out.tip)} for tonight’s goal.` : ''} You have ${dollars(career.bank)}.</p>${out.first ? prize(career, out.table) : ''}${out.opened.map(r => `<p><b>${r.name}</b> will have you now.</p>`).join('')}<button class="go">${out.ending ? 'Keep playing' : 'Go on'}</button></div>`);
   if (out.rival) { const { who, learned } = out.rival, [title, text] = rivalNews(out.rival, PEOPLE[who].name, VOICES[who], KNOW); await dialog(`<div class="in"><h2>${title}</h2><div class="note"><canvas id="rival"></canvas><p>${text}</p></div><button class="go">Go on</button></div>`, [['#rival', who, learned ? career.tells[who][learned] : '']], 'low'); }
@@ -389,8 +408,8 @@ async function endOfNight() {
 // ---------- between nights ----------
 const STANDING = { clean: 'The dealers nod when you walk in.', crooked: 'The dealers stop talking when you walk in.', between: '' };
 const SHUT = { closed: r => career.bank >= r.opens ? `Opens at ${dollars(r.opens)} from poker. Without your side games, you’re at ${dollars(career.bank - career.luck)}` : `Opens when you’ve had ${dollars(r.opens)}`, banned: r => `Not welcome for ${career.banned[r.id] - career.nights} more night${career.banned[r.id] - career.nights === 1 ? '' : 's'}`, short: r => `You need ${dollars(r.buyIn)} to sit` };
-// Who's sitting in a room tonight.
-function tonight(r) { const id = career.tableFor(r), t = TABLES[id]; return t ? `${t.name}: ${career.peopleFor(r).map(w => PEOPLE[w].name).join(', ')}${career.beaten.includes(id) ? '. Beaten' : ''}${career.seated(r).rival ? `. <b>${PEOPLE[career.rival.who].name} wants revenge</b>` : ''}` : ''; }
+// Who's sitting in a room tonight, and whether it's a special night.
+function tonight(r) { const id = career.tableFor(r), t = career.seated(r); return t ? `${t.name}: ${career.peopleFor(r).map(w => PEOPLE[w].name).join(', ')}${career.beaten.includes(id) ? '. Beaten' : ''}${t.rival ? `. <b>${PEOPLE[career.rival.who].name} wants revenge</b>` : ''}${t.night ? `<em class="goal">${NIGHTS[t.night].lobby}</em>` : ''}` : ''; }
 // The small goal waiting there. A chip is worth more in a bigger room, so the sums are done for this one.
 function goalFor(r) { const goal = career.goalFor(r); return goal ? `<em class="goal">Goal: ${goalText(goal, chips => dollars(chips * r.buyIn / NIGHT.stack)).replace(/^./, c => c.toLowerCase())} <b>+${dollars(r.tip)}</b></em>` : ''; }
 // People who could sit in your chair next time. Meet them once and they're yours to play, on this phone.

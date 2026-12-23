@@ -41,7 +41,7 @@ export const withRival = (table, who) => ({ ...table, rival: who, people: table.
 export function afterNight(c, n, end) {
   const who = n.table.rival, seat = n.people.indexOf(who);
   if (!who) {
-    if (c.rival || c.final || end === 'caught' || c.nights < c.rested || !n.cleaned.length) return null;
+    if (c.rival || c.final || end === 'caught' || end === 'raid' || c.nights < c.rested || !n.cleaned.length) return null;
     c.rival = { who: n.people[n.cleaned.at(-1)], room: c.room.id, back: c.nights }; return { who: c.rival.who, how: 'new', learned: '' };
   }
   const how = n.cleaned.includes(seat) ? 'settled' : n.brokeBy.includes(seat) ? 'even' : 'still', out = { who, how, learned: '' };
