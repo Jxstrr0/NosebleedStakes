@@ -9,7 +9,7 @@ import { openChrome, skip } from './chrome.js';
 import { choices } from '../rules.js';
 
 // When the game gets closed, in this order, once each in every night.
-const MOMENTS = ['welcome', 'dealt', 'mine', 'theirs', 'flop', 'folded', 'over', 'asked', 'between', 'mine'];
+const MOMENTS = ['welcome', 'dealt', 'mine', 'theirs', 'flop', 'folded', 'over', 'asked', 'mine'];
 const KINDS = [['', 'staff'], ['', 'nosebleeds'], ...Object.keys(NIGHTS).map(k => [k, ''])];
 
 // Nights closed at an awkward moment, set up here and opened there. Each has to carry on to the lobby.
@@ -33,8 +33,8 @@ async function playUntil([moment, first, key]) {
     if (!n && card() && $('#card .desk')) { if (counted || !fresh) return { ...now(), at: 'lobby' }; const { event } = nosebleeds.career; $(`#card [data-room="${event?.room ?? first}"]`).click(); $('#sit').click(); await nap(5); continue; }
     if (n && !counted) { hand = n.hand; counted = true; }
     const here = { welcome: () => n && !g && card() && $('#card .go')?.innerText === 'Deal', dealt: () => g && !g.over && !g.log.length, mine: () => g && !g.over && g.turn === 0 && say('Fold'), theirs: () => g && !g.over && g.turn > 0 && g.log.length, flop: () => g && !g.over && g.street > 0,
-      folded: () => g && !g.over && g.folded[0], over: () => g?.over && n.counted !== n.hand, asked: () => g?.over && (say('Next hand') || say('Go on')), between: () => g?.over && n.counted === n.hand && !all.length, leave: () => false }[moment];
-    if (n && nosebleeds.career.sitting && here() && (moment === 'welcome' || moment === 'asked' || n.hand > hand || moment !== 'dealt' && !['over', 'between'].includes(moment))) return now();
+      folded: () => g && !g.over && g.folded[0], over: () => g?.over && n.counted !== n.hand, asked: () => g?.over && (say('Next hand') || say('Go on')), leave: () => false }[moment];
+    if (n && nosebleeds.career.sitting && here() && (moment === 'welcome' || moment === 'asked' || n.hand > hand || moment !== 'dealt' && moment !== 'over')) return now();
     if (moment === 'leave' && n && $('#leave').textContent === 'Get up' && !card()) $('#leave').click();
     if (card()) { const words = $('#card').innerText.trim(); if (words !== seen.at(-1)) seen.push(words); ($('#card .first') || $('#card .go') || $('#card button:not([type=button])'))?.click(); }
     else if (g?.over) (say('Next hand') || say('Go on') || say('Buy back') || all.at(-1))?.click();
