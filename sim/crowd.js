@@ -48,7 +48,7 @@ const cards = (raiseAt, extra) => ({ view, random }) => {
 const MIX = { strong: .2, bluff: 0, weak: .48, medium: .32 };
 const FOLDS = { strong: .03, medium: .4, weak: .85, bluff: .85 }; // how often each folds to a fair-sized bet
 const thinker = faces => ({ view, random, t, rates, knows, backs }) => {
-  const open = threeWays(view.cards, view.board, random), g = t.g, { can, pot, toCall } = view; let e = 1, gone = 1, callers = 0, soft = 0;
+  const open = threeWays(view.cards, view.board, random), g = t.g, { can, pot, toCall } = view; let e = 1, known = 1, gone = 1, callers = 0, soft = 0;
   for (const i of live(g)) {
     if (!i) continue;
     const w = backs?.[i] ? threeWays(view.cards, view.board, random, 150, backs[i]) : open, last = t.seen[i].at(-1), stale = !last || (last.street < g.street && last.type === 'check'), type = stale ? 'none' : last.type, r = rates[t.people[i]];
@@ -58,10 +58,10 @@ const thinker = faces => ({ view, random, t, rates, knows, backs }) => {
     const sum = MINDS.reduce((a, m) => a + p[m], 0) || 1; for (const m of MINDS) p[m] /= sum;
     e *= p.strong * w.strong + p.medium * w.medium + (p.weak + p.bluff) * w.nothing;
     const f = !view.street && type === 'none' ? r.early : Math.min(.95, MINDS.reduce((a, m) => a + p[m] * FOLDS[m], 0) * r.late / .54);
-    gone *= f; callers += 1 - f; soft += (!view.street ? 1 - r.early : 1 - r.late) / view.foes;
+    gone *= f; callers += 1 - f; if (w.odds) known *= MINDS.reduce((a, m) => a + p[m] * (1 - FOLDS[m]) * (w[m] ?? w.nothing), 0) / (MINDS.reduce((a, m) => a + p[m] * (1 - FOLDS[m]), 0) || 1); soft += (!view.street ? 1 - r.early : 1 - r.late) / view.foes;
   }
   // The more people a table calls with, the weaker the hands that call you.
-  const a = Math.min(1, .22 / soft), b = Math.min(1 - a, .3 / soft), called = (a * open.strong + b * open.medium + (1 - a - b) * open.nothing) ** Math.max(1, callers);
+  const a = Math.min(1, .22 / soft), b = Math.min(1 - a, .3 / soft), called = backs ? known : (a * open.strong + b * open.medium + (1 - a - b) * open.nothing) ** Math.max(1, callers);
   const worth = b => gone * pot + (1 - gone) * (called * (pot + 2 * b - toCall) - b);
   let best = can.check ? { type: 'check' } : { type: 'fold' }, top = can.check ? e * pot * .85 : 0;
   if (can.call) { const v = (e * (pot + toCall) - toCall) * .95; if (v > top + pot * .02) { top = v; best = { type: 'call' }; } }

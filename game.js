@@ -102,7 +102,7 @@ async function yourMove() {
     if (m === 'watch') { const f = career.watchAgain(lastLook); room.look(lastLook, f.look, f.long); story(`${name(lastLook)}, once more.`); continue; }
     if (m === 'backs') {
       const r = career.readBacks(); save(); play('camera'); room.watch(watching(career)); if (r === 'caught') return null;
-      r.forEach((h, i) => { if (h) backs[i] = `<small>${h[0] && h[1] ? 'Two high' : h[0] || h[1] ? 'One high' : 'Both low'}</small>`; }); story('High means ten or better.'); words(); continue;
+      r.forEach((h, i) => { if (h) backs[i] = `<small>${h.map(r => RANKS[r].replace('T', '10')).join(' ')}</small>`; }); story('The marks don’t show suits.'); words(); continue;
     }
     if (m === 'ace') {
       const k = career.swapAce(); save();

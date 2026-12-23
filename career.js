@@ -17,14 +17,14 @@ export const START = STARTERS.cleaner; // who you are if you don't say. Everyone
 export const ROOMS = [
   { id: 'staff', name: 'The staff game', tables: ['regulars', 'late'], buyIn: 200, opens: 0 },
   { id: 'floor', name: 'The main floor', tables: ['loud', 'fuses'], buyIn: 600, opens: 1000 },
-  { id: 'limit', name: 'The high-limit room', tables: ['quiet', 'waiting'], buyIn: 1600, opens: 4000 },
-  { id: 'nosebleeds', name: 'The nosebleeds', tables: Object.keys(FINALS), buyIn: 5000, opens: 12000 }, // no turns here: your reputation picks which one
+  { id: 'limit', name: 'The high-limit room', tables: ['quiet', 'waiting'], buyIn: 1600, opens: 3000 },
+  { id: 'nosebleeds', name: 'The nosebleeds', tables: Object.keys(FINALS), buyIn: 5000, opens: 8000 }, // no turns here: your reputation picks which one
 ];
 
 // Beat a table for the first time and take one. Every edge is something new you can do. `each` is how many times a night.
 export const EDGES = {
-  watch: { kind: 'clean', name: 'Watch again', does: 'Once a night, see someone’s last look a second time.', each: 1 },
-  marked: { kind: 'crooked', name: 'Marked before opening', does: 'You got to the cards while mopping. The backs tell you high from low, one hand at a time. Every look is a risk.' },
+  watch: { kind: 'clean', name: 'Watch again', does: 'Three times a night, see someone’s last look a second time.', each: 3 },
+  marked: { kind: 'crooked', name: 'Marked before opening', does: 'You got to the cards while mopping. One look tells you what everyone is holding that hand, but not the suits. Every look is a risk.' },
   trash: { kind: 'clean', name: 'Years of watching', does: 'You know a second true look for everyone you meet.' },
   blind: { kind: 'crooked', name: 'Blind spot', does: 'You know where the cameras don’t reach. Your first crooked move each night goes unnoticed.' },
   show: { kind: 'clean', name: 'Show them one', does: 'When everyone lets you have it, turn your cards over. Show a good hand and they’ll believe your next bet. Show a bluff and they’ll start calling.' },
@@ -36,7 +36,8 @@ const PAIRS = [['watch', 'marked'], ['show', 'breaker'], ['trash', 'blind'], ['s
 export const SPARE_ACE = 12 * 4 + 3;         // the ace of spades
 
 // The chance of being caught on your first, second, third... crooked move of a night.
-export const CAUGHT = [.04, .1, .2, .35, .5];
+export const CAUGHT = [.01, .02, .06, .15, .4];
+export const SHIFT = { bank: 400 };        // what a shift gets you back up to: two tries at the staff game
 export const BAN = 3;                       // nights you're kept out of a room after a second catch
 
 export class Career {
@@ -67,7 +68,7 @@ export class Career {
   }
   // Too short for every room that would have you: work a shift, and you're back at the staff game.
   get stuck() { return ROOMS.every(r => this.shut(r)); }
-  shift() { this.nights++; this.side = null; this.bank = Math.max(this.bank, ROOMS[0].buyIn); }
+  shift() { this.nights++; this.side = null; this.bank = Math.max(this.bank, SHIFT.bank); }
 
   // Sit down for the night. Chips are the same size in every room; each one is worth more.
   sit(id) {
@@ -89,7 +90,8 @@ export class Career {
     return edge !== 'ace' || !n.g.folded[0] && ![...n.g.cards[0], ...n.g.board].includes(SPARE_ACE); // no use if everyone can already see the real one
   }
   // How closely you're watched right now: a place in CAUGHT, or -1 when nobody can see.
-  get danger() { return this.has('blind') && !this.moves ? -1 : Math.min(this.moves + (this.self.eyes || 0), CAUGHT.length - 1); }
+  // A blind spot makes the first move free, and it doesn't count toward the next ones.
+  get danger() { const n = this.moves - this.has('blind'); return n < 0 ? -1 : Math.min(n + (this.self.eyes || 0), CAUGHT.length - 1); }
   // Every crooked move goes through here. Returns true if someone saw.
   cheat(edge) {
     const risk = this.danger < 0 ? 0 : CAUGHT[this.danger];
@@ -98,11 +100,11 @@ export class Career {
     this.night.end = 'caught'; this.how = edge; return true;
   }
   get canRead() { return this.can('marked') || this.reads > 0 && !!this.night?.g && !this.night.g.over && !this.night.end; }
-  // Crooked: see who's holding high cards this hand. Returns what the backs say, or 'caught'.
+  // Crooked: see the ranks everyone's holding this hand, never the suits. Returns what the backs say, or 'caught'.
   readBacks() {
     if (!this.canRead) return null;
     if (this.reads) this.reads--; else if (this.cheat('marked')) return 'caught'; // the dealer's own read is only good eyes
-    return this.night.g.cards.map((h, i) => i && !this.night.g.folded[i] ? h.map(c => c >> 2 >= 8) : null); // ten and up
+    return this.night.g.cards.map((h, i) => i && !this.night.g.folded[i] ? h.map(c => c >> 2).sort((a, b) => b - a) : null);
   }
   // Crooked: the lights go out and the hand is off.
   tripBreaker() { if (!this.can('breaker')) return null; if (this.cheat('breaker')) return 'caught'; this.night.callOff(); return 'off'; }
@@ -121,7 +123,7 @@ export class Career {
     if (!this.canBuyBack) return false; this.used.shoe = 1; this.bank -= this.room.buyIn; this.paid += this.room.buyIn;
     this.night.stacks[0] = this.sitting.chips = NIGHT.stack; this.night.end = null; return true;
   }
-  // Clean: the last look someone gave you, once a night.
+  // Clean: the last look someone gave you, a few times a night.
   watchAgain(seat) {
     if (!this.has('watch') || this.watched >= EDGES.watch.each) return null;
     const last = this.night.faces[seat]; if (!last) return null;
