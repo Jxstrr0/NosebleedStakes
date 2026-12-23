@@ -16,7 +16,7 @@ export function inOrder(ids) {
   const run = new Set(r).size === 5 && (r[0] - r[4] === 4 || r[0] === 12 && r[1] === 3); if (!run) return by; const up = by.reverse(); return r[0] === 12 && r[1] === 3 ? [up[4], ...up.slice(0, 4)] : up; // an ace can be the bottom of a straight
 }
 
-export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, MINE, LIFT, low, attend, move, run, after, hear, card, order, tint, gesture, shadows, hands, board, piles, coming, spot, slot, chip, join, fresh, calm, swing, shake, leave, pour }) {
+export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, move, run, after, hear, card, order, tint, gesture, shadows, hands, board, piles, coming, spot, slot, chip, join, fresh, calm, swing, shake, leave, pour }) {
   // Rolls the edge of a card up off the table. much: 0 flat, 1 nearly all of it. dx: which corner leads.
   const curl = (g, much, dx = 0, round = .2, up = 1) => { const n = Math.hypot(dx, 1), x = dx / n, y = 1 / n; g.curl.set(x, y, much > .001 ? .5 * Math.abs(x) + .7 * y - much * 1.15 : 9, round * up); };
 
@@ -26,7 +26,7 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, MINE, LIFT, low
   function peel(much, across = 0) { peeled = clamp(much) * .62; hands()[0].forEach(g => curl(g, peeled, Math.max(-.6, Math.min(.6, -.35 + across)), .12, -1)); shadows(); }
   function peelTo(to, time = .4, then) { const from = peeled / .62; run(time, t => peel(from + (to - from) * ease(t)), 0, then); }
   function pickUp() { down = false; const from = peeled; run(.2, t => { peeled = from * (1 - t); hands()[0].forEach(g => curl(g, peeled, -.35, .12, -1)); }); hear('turn');
-    hands()[0].forEach((g, k) => { const [x, z, turn] = SEATS[0].cards[k]; move(g, { p: [x, LIFT + k * .02, z], r: [UP + .42, 0, turn], s: MINE, ease: 'soft' }, .32, k * .06, .2); }); }
+    hands()[0].forEach((g, k) => { const [x, z, turn] = SEATS[0].cards[k]; move(g, { p: [x * HERE.size / .6, HERE.up + k * .02, z + HERE.out], r: [UP + .42, 0, turn], s: HERE.size, ease: 'soft' }, .32, k * .06, .2); }); }
 
   // ---------- the last card, in a pot that matters ----------
   // Face down and close to you, an edge rolls up, stops, rolls a little more, then it snaps over.
