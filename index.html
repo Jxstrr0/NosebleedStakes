@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0c0a10">
 <!-- Fetch these straight away, side by side, so the game opens sooner. -->
 <link rel="preload" href="vendor/fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/covered-by-your-grace-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/limelight-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="vendor/three-0.180.0/three.core.min.js">
 <link rel="modulepreload" href="vendor/three-0.180.0/three.module.min.js">
@@ -22,6 +23,7 @@
     <div id="tags"></div>
     <p id="pot"></p>
     <p id="mine"></p>
+    <p id="have" class="tape"></p>
     <p id="says" hidden></p>
     <p id="story" role="status"></p>
     <header hidden>
@@ -29,7 +31,7 @@
       <button type="button" data-sound class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.5q4 5.5 0 11"/><path class="cross" d="M16.5 9.5l5 5m0-5l-5 5"/></svg></button>
       <p id="where"></p>
       <button id="notes" type="button">Notes</button>
-      <button id="ranks" type="button">What beats what</button>
+      <button id="ranks" type="button">Hand ranks</button>
     </header>
     <p id="goal" hidden></p>
   </section>
