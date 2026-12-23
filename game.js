@@ -164,6 +164,7 @@ let counting; // big gold words, and money that counts up
 function shout(text, small = '') { clearInterval(counting); const el = $('shout'); el.innerHTML = ''; void el.offsetWidth; el.innerHTML = text + (small ? `<small>${small}</small>` : ''); }
 function countUp(chips) { shout(''); const began = performance.now(), el = $('shout'); el.innerHTML = '<span></span>'; counting = setInterval(() => { const t = Math.min(1, (performance.now() - began) / 1600); el.firstChild.textContent = `+${money(chips * t ** 1.4)}`; if (t === 1) clearInterval(counting); }, 40); }
 function burst(at) { const el = $('flash'); el.className = ''; put(el, at); void el.offsetWidth; el.className = 'go'; }
+const clearFelt = () => { $('pot').textContent = ''; }; // the pot is written where these cards go. `words` writes it again
 const BIG = 80; // chips won in one hand that count as a big one: 20 big blinds, the most one person can put in
 // All in: the room goes dark around the lamp and time slows while the chips go out. Faces never slow down.
 function bigBet(seat) {
@@ -195,7 +196,7 @@ async function hand() {
   setTimeout(() => { if (night?.g === g && !g.over) room.peek(order); }, time * 1000 - 150);
   for (const i of dealt) paid(i, g.put[i], true); if (!riffled) play('shuffle', 0, .5); words(); await wait(time * 1000 + 250);
   let street = 0;
-  const next = async () => { if (g.over || g.street === street) return; const had = room.up ? g.board.slice(0, room.up).includes(SPARE_ACE) : false; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const close = g.board.length === 5 && !g.folded[0] && !hurry && pot(g) >= BIG * 2; if (close) { story(''); room.push = .5; await moment(room.tricks.squeeze(g.board[4])); room.push = 0; } const s = close ? 0 : room.showBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(!had && night.sleeve !== null && !g.folded[0] && g.board.includes(SPARE_ACE) ? 'The real ace of spades. <b>Win a showdown now and they’ll see two.</b>' : ''); await wait(s * 1000 + 200); };
+  const next = async () => { if (g.over || g.street === street) return; const had = room.up ? g.board.slice(0, room.up).includes(SPARE_ACE) : false; await wait(750); street = g.street; did.forEach((_, i) => { if (!g.folded[i]) did[i] = ''; }); const close = g.board.length === 5 && !g.folded[0] && !hurry && pot(g) >= BIG * 2; if (close) { story(''); clearFelt(); room.push = .5; await moment(room.tricks.squeeze(g.board[4])); room.push = 0; } const s = close ? 0 : room.showBoard(g.board); room.up = g.board.length; rate(); words(); if (!hurry) story(!had && night.sleeve !== null && !g.folded[0] && g.board.includes(SPARE_ACE) ? 'The real ace of spades. <b>Win a showdown now and they’ll see two.</b>' : ''); await wait(s * 1000 + 200); };
   while (!g.over) {
     if (g.turn === 0) {
       room.attend(0); const had = g.put[0], m = await yourMove(); if (!m) return night.outcome?.off ? lightsOut() : undefined; // the lights went out, or you were caught
@@ -234,10 +235,10 @@ async function ending() {
     if (inIt) hurry = false;
     const show = () => { did.fill(''); words(); for (const i of live(g)) room.turnUp(i, g.cards[i]); }; // the words go first, or they'd cover the cards
     const early = g.turnedUp !== undefined; if (early) { runout = true; show(); room.push = .6; if (inIt) $('table').classList.add('hush'); await wait(1000); } // all in: hands go face up before the last cards
-    for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { room.up = b; const slow = early && inIt && !hurry; room.pace = hurry ? 2 : 1; const s = slow && b === 5 ? room.tricks.squeeze(g.board[4]) : room.showBoard(g.board.slice(0, b), slow); if (!s) continue; await wait(early ? s * 1000 : 500); if (early) await still(); words(); await wait(early ? 350 : 0); }
+    for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { room.up = b; const slow = early && inIt && !hurry; room.pace = hurry ? 2 : 1; if (slow && b === 5) clearFelt(); const s = slow && b === 5 ? room.tricks.squeeze(g.board[4]) : room.showBoard(g.board.slice(0, b), slow); if (!s) continue; await wait(early ? s * 1000 : 500); if (early) await still(); words(); await wait(early ? 350 : 0); }
     runout = false;
     if (!early) { show(); await wait(700); }
-    if (r.winner >= 0) { // the winning five come up together. A rare hand of yours gets its own entrance
+    if (r.winner >= 0) { clearFelt(); // the winning five come up together. A rare hand of yours gets its own entrance
       const mine = r.winner === 0, what = handName(r.scores[r.winner]), how = mine && ENTRANCE[what], five = inOrder(bestFive([...g.cards[r.winner], ...g.board])); if (how) { burst(room.place(0, .3, .62)); room.push = .5; room.lamp = 1.2; }
       const s = room.tricks.crown(five, how || 'plain'); if (how) { setTimeout(() => { if (night?.g === g) shout(how === 'royal' && five[0] >> 2 === 8 ? 'Royal flush' : cap(what.replace(/^a /, ''))); }, 750); await moment(s + .7); shout(''); room.lamp = 1; } else await moment(hurry ? .4 : 1.1);
     }
