@@ -4,7 +4,7 @@ import { PAINT as P, LAMP } from './paint.js';
 import { RANKS } from './rules.js';
 
 export const CARD = [320, 448];
-const NARROW = "'Barlow Semi Condensed', 'Arial Narrow', sans-serif", FANCY = 'Limelight, Georgia, serif', INK = P.ink;
+const NARROW = "'Barlow Semi Condensed', 'Arial Narrow', sans-serif", FANCY = 'Limelight, Georgia, serif', INK = P.ink, NIGHT = '#17131f';
 const box = (c, x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
 const ring = (c, x, y, w, h, r, col, line) => { c.strokeStyle = col; c.lineWidth = line; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke(); };
 const dot = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
@@ -59,7 +59,7 @@ export const FACES = {
   gilt: { name: 'Old casino', says: 'Lettering from the game’s own title and a double brass line, like a deck from 1930.',
     paint(c, w, h, r, s, col) { plate(c, w, h, '#fff6df'); ring(c, 21, 21, w - 42, h - 42, 15, P.brass, 5); ring(c, 31, 31, w - 62, h - 62, 9, P.brass, 2); rank(c, r, w / 2, 212, 196, col, FANCY, 236); suit(c, s, w / 2, 318, 142, col); for (const [x, y] of [[31, 31], [w - 31, 31], [31, h - 31], [w - 31, h - 31]]) { dot(c, x, y, 13, '#fff6df'); suit(c, s, x + Math.sign(w / 2 - x) * 4, y + Math.sign(h / 2 - y) * 4, 26, col); } } },
   dark: { name: 'After dark', says: 'Black cards with bright suits. The boldest one, and the furthest from a real deck.', light: true,
-    paint(c, w, h, r, s, col) { plate(c, w, h, '#17131f', P.brass); suit(c, s, w * .64, h * .68, 216, col); rank(c, r, r === 'T' ? 96 : 82, 172, 200, col, NARROW, 160); suit(c, s, 76, 228, 76, col); } },
+    paint(c, w, h, r, s, col) { plate(c, w, h, NIGHT, P.brass); suit(c, s, w * .64, h * .68, 216, col); rank(c, r, r === 'T' ? 96 : 82, 172, 200, col, NARROW, 160); suit(c, s, 76, 228, 76, col); } },
 };
 const BRIGHT = ['#fff0d8', '#ff5a5f', '#ff5a5f', '#fff0d8'], BRIGHT4 = ['#5fd08a', '#62a8ff', '#ff5a5f', '#fff0d8'];
 
@@ -83,14 +83,14 @@ const band = (c, a, b, n, share, foot = INK) => { c.fillStyle = a; c.fillRect(0,
 // top(c, colours): the round face, 256 wide. side(c, colours): the edge, unrolled, 512 by 64.
 export const ROOMS_LOOK = {
   today: { name: 'Today’s', says: 'The same cards and chips in every room.',
-    back(c, w, h) { plate(c, w, h, P.card); stripes(c, w, h, P.back, P.backLine); }, chips: P.chips,
+    back(c, w, h, paper = P.card, edge) { plate(c, w, h, paper, edge); stripes(c, w, h, P.back, P.backLine); }, chips: P.chips,
     top(c, [a, b]) { face(c, a); spots(c, b, 6, .42); dot(c, 128, 128, 80, a); circle(c, 64, b, 8); }, side(c, [a, b]) { band(c, a, b, 6, 6 / 13); } },
   staff: { name: 'The staff game', says: 'A tired deck with a bent corner, and cheap plastic chips that don’t quite match. Every card is worn the same way, so the wear never gives one away.', wear,
-    back(c, w, h) { plate(c, w, h, '#f4e6c8'); panel(c, w, h, '#3d6f96', 34, 10); c.fillStyle = '#a9c4d2'; for (let y = 0; y < 13; y++) for (let x = 0; x < 9; x++) { const X = 40 + x * 30, Y = 44 + y * 30; c.beginPath(); c.moveTo(X, Y - 10); c.lineTo(X + 10, Y); c.lineTo(X, Y + 10); c.lineTo(X - 10, Y); c.fill(); } c.restore(); ring(c, 34, 34, w - 68, h - 68, 10, '#f4e6c8', 5); },
+    back(c, w, h, paper = '#f4e6c8', edge) { plate(c, w, h, paper, edge); panel(c, w, h, '#3d6f96', 34, 10); c.fillStyle = '#a9c4d2'; for (let y = 0; y < 13; y++) for (let x = 0; x < 9; x++) { const X = 40 + x * 30, Y = 44 + y * 30; c.beginPath(); c.moveTo(X, Y - 10); c.lineTo(X + 10, Y); c.lineTo(X, Y + 10); c.lineTo(X - 10, Y); c.fill(); } c.restore(); ring(c, 34, 34, w - 68, h - 68, 10, '#f4e6c8', 5); },
     chips: [['#b5473f', '#8d2f2c'], ['#e6dcc2', '#b8a988'], ['#3f6f9c', '#2a4f74']],
     top(c, [a, b]) { face(c, a); spots(c, b, 28, .1, 96); circle(c, 92, b, 5); circle(c, 58, b, 4); c.strokeStyle = 'rgb(255 250 235 / .4)'; c.lineWidth = 5; c.lineCap = 'round'; for (const [x, y, u, v] of [[84, 110, 122, 92], [140, 168, 178, 150]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(u, v); c.stroke(); } }, side(c, [a, b]) { band(c, a, b, 26, .4); } },
   floor: { name: 'The main floor', says: 'The house deck: casino red with the lamp on it. Striped clay chips with the lamp in the middle.',
-    back(c, w, h) { plate(c, w, h, P.card); panel(c, w, h, '#8f1f36', 24, 14); c.strokeStyle = '#b23a4e'; c.lineWidth = 5; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + Math.cos(a) * 400, h / 2 + Math.sin(a) * 400); c.stroke(); } c.restore(); ring(c, 36, 36, w - 72, h - 72, 9, '#f0c9a0', 4); dot(c, w / 2, h / 2, 98, P.card); dot(c, w / 2, h / 2, 90, '#8f1f36'); twice(c, w, h, c => { c.translate(0, -26); lampMark(c, 0, 0, .8, '#ffe2a0', '#ffce86'); }); },
+    back(c, w, h, paper = P.card, edge) { plate(c, w, h, paper, edge); panel(c, w, h, '#8f1f36', 24, 14); c.strokeStyle = '#b23a4e'; c.lineWidth = 5; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + Math.cos(a) * 400, h / 2 + Math.sin(a) * 400); c.stroke(); } c.restore(); ring(c, 36, 36, w - 72, h - 72, 9, '#f0c9a0', 4); dot(c, w / 2, h / 2, 98, P.card); dot(c, w / 2, h / 2, 90, '#8f1f36'); twice(c, w, h, c => { c.translate(0, -26); lampMark(c, 0, 0, .8, '#ffe2a0', '#ffce86'); }); },
     chips: [['#c5283d', '#fff3df'], ['#1f7a52', '#fff3df'], ['#1c1a33', '#ffc857']],
     top(c, [a, b]) { face(c, a); spots(c, b, 8, .36, 84); circle(c, 84, b, 5); dot(c, 128, 128, 72, b); lampMark(c, 128, 134, .98, a, a); }, side(c, [a, b]) { band(c, a, b, 8, .45); } },
   limit: { name: 'The high-limit room', says: 'Midnight blue with brass fans. Heavy, quiet chips with a brass ring let into them.', edge: gilt,
@@ -109,4 +109,5 @@ const roomLook = id => ROOMS_LOOK[id] || ROOMS_LOOK.today;
 export function paintFace(c, id, { face: f = 'today', four = false, room = 'today' } = {}) {
   const F = FACES[f], s = id & 3, R = roomLook(room); F.paint(c, ...CARD, RANKS[id >> 2], s, (F.light ? four ? BRIGHT4 : BRIGHT : four ? FOUR : TWO)[s]); R.wear?.(c, ...CARD); if (!F.light) R.edge?.(c, ...CARD);
 }
-export function paintBack(c, { room = 'today' } = {}) { const R = roomLook(room); R.back(c, ...CARD); R.wear?.(c, ...CARD); }
+// A black deck is black at the edges on the back too.
+export function paintBack(c, { face: f, room = 'today' } = {}) { const R = roomLook(room); R.back(c, ...CARD, ...(FACES[f]?.light ? [NIGHT, P.brass] : [])); R.wear?.(c, ...CARD); }

@@ -360,6 +360,7 @@ async function lobby() {
 
 // ---------- start ----------
 try { room = openRoom($('room')); } catch (e) { story('This phone couldn’t start the 3D table.'); throw e; }
+room.dress({ face: 'dark' }); // the deck Kelbo picked, After dark: black cards with bright suits
 // Drag to lean in your seat. Start on your cards instead and you've picked them up: push them away and let go to fold.
 let nth = 0; room.onhear = (what, loud) => play({ deal: nth++ % 2 ? 'deal2' : 'deal', turn: 'flip' }[what] || what, 0, loud); // cards and knuckles are heard when they land, even in slow motion
 let drag = null, held = null; const el = $('table');
