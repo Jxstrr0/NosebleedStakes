@@ -77,4 +77,4 @@ tests and the pretend players after any change to `players.js`.
 | `art-styles/` | The look Kelbo picked, "Under the lamp", and the ones not picked. Written up in `docs/art-style.md` |
 | `test/` | `node --test` runs everything, about half a minute |
 
-To play it here: `python3 -m http.server` in this folder, then open the page. Seats go you, left, across, right, which is the order people act in.
+To play it here: `python3 -m http.server` in this folder, then open the page. Hold the table with two fingers for a second to see how fast it is running. Seats go you, left, across, right, which is the order people act in.

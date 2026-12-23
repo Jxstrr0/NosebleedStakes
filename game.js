@@ -33,9 +33,10 @@ const still = async () => { for (let i = 0; i < 40 && room.moving; i++) await wa
 // ---------- words over the table ----------
 const tags = [null, 1, 2, 3].map(i => { if (!i) return null; const el = document.createElement('div'); el.className = 'tag'; el.hidden = true; $('tags').append(el); return el; }), did = ['', '', '', ''], backs = ['', '', '', ''];
 const put = (el, [x, y]) => { el.style.left = `${x}px`; el.style.top = `${y}px`; };
+let potWide = 0; new ResizeObserver(() => { potWide = $('pot').offsetWidth; }).observe($('pot')); // measured only when it changes: asking every picture is slow
 function pin() { // keep the words where the people are
   tags.forEach((el, i) => { if (el && !el.hidden) put(el, room.chest(i)); });
-  const [px, py] = room.place(-.85, .36, 1.08); put($('pot'), [Math.max(58, px), py]); put($('mine'), room.place(.52, .1, .78));
+  const el = $('pot'), [x, y] = room.place(-.85, .36, 1.08); put(el, [Math.max(x, potWide / 2 + 8), y]); put($('mine'), room.place(.52, .1, .78));
 }
 function tell(seat, text, bet) { did[seat] = text ? `<em class="${bet ? 'bet' : ''}">${text}</em>` : ''; }
 let settled = true; // false while a finished hand is still being shown, so the money doesn't give it away
@@ -260,8 +261,22 @@ let last = 0;
 const pace = () => room.busy ? 12 : room.acting || !$('card').open ? 30 : 80;
 function frame(now) {
   requestAnimationFrame(frame); const gap = now - last; if (document.hidden || room.lost || gap < pace()) return;
-  last = now; const moving = room.busy; room.step(Math.min(.05, gap / 1000), now / 1000); room.draw(); if (night) pin(); if (moving) keepUp(gap);
+  last = now; const moving = room.busy; room.step(Math.min(.05, gap / 1000), now / 1000); const t = performance.now(); room.draw(); if (night) pin(); if (moving) keepUp(gap); if (speed) speed(gap, moving, t);
 }
+// Hold the table (or the lamp) with two fingers for a second to see how fast it's running. Again to hide it.
+let speed = null, hold = 0;
+function showSpeed() {
+  if (speed) { speed.box.remove(); speed = null; return; }
+  const box = document.createElement('p'), moves = [], work = []; box.id = 'speed'; $('table').append(box); let shown = 0;
+  speed = (gap, moving, began) => {
+    if (moving && gap < 250) { moves.push(gap); if (moves.length > 180) moves.shift(); } work.push(performance.now() - began); if (work.length > 60) work.shift();
+    if (performance.now() - shown < 500) return; shown = performance.now(); const avg = l => l.reduce((a, b) => a + b, 0) / l.length;
+    box.textContent = `${moves.length ? `Moving: ${Math.round(1000 / avg(moves))} pictures a second, longest wait ${Math.round(Math.max(...moves))} ms. ` : 'Nothing has moved yet. '}Drawing: ${avg(work).toFixed(1)} ms. Sharpness ${room.sharp}. Screen ${innerWidth} × ${innerHeight}.`;
+  };
+  speed.box = box;
+}
+$('table').addEventListener('touchstart', e => { clearTimeout(hold); if (e.touches.length === 2) hold = setTimeout(showSpeed, 1000); }, { passive: true });
+for (const n of ['touchend', 'touchcancel']) $('table').addEventListener(n, () => clearTimeout(hold));
 // If a phone can't keep up while things move, draw a little less sharply. If that doesn't help (Low Power Mode holds
 // every page to 30 pictures a second), put it back and leave it.
 const pictures = { gaps: [], before: 0, done: false };
@@ -272,5 +287,5 @@ function keepUp(gap) {
 }
 load(); soundSwitch(); requestAnimationFrame(frame);
 window.nosebleeds = { get night() { return night; }, get career() { return career; }, room, sound }; // for the tests that play in a browser
-await (document.fonts?.load("700 40px 'Barlow Semi Condensed'") ?? 0)?.catch?.(() => {});
+await Promise.race([document.fonts?.load("700 40px 'Barlow Semi Condensed'").catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]); // the cards are painted with it, but don't wait forever
 for (;;) await lobby();
