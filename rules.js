@@ -91,6 +91,12 @@ export function score(cards) {
 
 export const handKind = s => Math.floor(s / STEP);
 export const handName = s => HANDS[handKind(s)];
+// The five cards that make the best hand, out of five to seven.
+export function bestFive(cards) {
+  if (cards.length === 5) return cards; let best = -1, five = [];
+  for (let i = 0; i < cards.length; i++) { const f = bestFive(cards.filter((_, k) => k !== i)), s = score(f); if (s > best) { best = s; five = f; } }
+  return five;
+}
 
 // ---------- a hand of poker ----------
 
