@@ -5,7 +5,8 @@ import { PEOPLE, decide } from '../players.js';
 import { STARTERS } from '../starters.js';
 import { Crowd, TABLES } from '../crowd.js';
 import { viewFor } from '../rules.js';
-import { SCENES, TURNS, EVERY, choose, place, price, turnNow, turnWords, newRounds } from '../rounds.js';
+import { SCENES, TURNS, EVERY, choose, place, price, turnNow, turnWords, newRounds, whoCame } from '../rounds.js';
+import { FRIENDS, FOES } from '../story.js';
 
 // A career a few nights in, where you've met everyone.
 const known = (seed = 3, who) => { const c = new Career(seed, null, who); c.nights = 4; c.taught = true; c.bank = c.best = 2500; for (const w in PEOPLE) c.tips[w] = [PEOPLE[w].tip ?? 'bluff']; return c; };
@@ -39,8 +40,8 @@ test('scenes leave a night or more between them, never repeat, and only feature 
   const c = new Career(5); assert.equal(c.scene, null); c.nights = 1; assert.equal(c.scene, null, 'not before the lesson is over'); c.taught = true; c.tips.terry = ['bluff'];
   const first = c.scene; assert.equal(first.id, 'cab'); assert.equal(c.scene, first); choose(c, first, 0); assert.equal(c.scene, null); c.nights += EVERY;
   const d = known(); const seen = [];
-  for (let i = 0; i < 200; i++) { d.nights++; d.visits.staff = i; const s = d.scene; if (!s) continue; assert.ok(!s.who || d.sittable.some(r => d.peopleFor(r).includes(s.who))); seen.push(s.id); choose(d, s, 0); d.rounds.due = {}; }
-  assert.equal(new Set(seen).size, seen.length); assert.ok(seen.length >= SCENES.length - 1); // the camera needs a crooked edge
+  for (let i = 0; i < 200; i++) { d.nights++; d.visits.staff = d.visits.floor = d.visits.limit = i; d.bank = 2500; const s = d.scene; if (!s) continue; assert.ok(!s.who || d.sittable.some(r => d.peopleFor(r).includes(s.who))); seen.push(s.id); choose(d, s, 0); d.rounds.due = {}; }
+  assert.equal(new Set(seen).size, seen.length); assert.ok(seen.length >= SCENES.length * .6, `${seen.length}`); // the rest need a crooked edge, another character or a different choice
 });
 
 test('what you did is paid back the next time you sit with them, once, and never at a final table or over a grudge', () => {
@@ -65,6 +66,24 @@ test('it’s pocket money: it never opens a room, and never costs you your seat'
   const c = known(); c.bank = c.best = 990; const s = SCENES.find(s => s.id === 'ashtray'); choose(c, s, 1); assert.ok(c.bank > 990); assert.equal(c.best, 990);
   const poor = known(); poor.bank = 210; assert.throws(() => choose(poor, SCENES[0], 0)); choose(poor, SCENES[0], 2);
   for (const s of SCENES) for (const p of s.choices) assert.ok(Math.abs(price(known(), p)) <= 300);
+});
+
+test('follow-ups only come after the choice they follow, and some scenes belong to one character', () => {
+  for (const s of SCENES.filter(s => s.after)) { const [id, i] = s.after, first = SCENES.find(x => x.id === id); assert.ok(first.choices[i] && i < first.choices.length - 1 && SCENES.indexOf(first) < SCENES.indexOf(s), s.id); }
+  const all = (who, i) => { const c = known(3, who), ids = []; for (let k = 0; k < 200; k++) { c.nights++; c.visits.staff = c.visits.floor = c.visits.limit = k; c.bank = 3000; const s = c.scene; if (s) { ids.push(s.id); choose(c, s, Math.min(i, s.choices.length - 1)); c.rounds.due = {}; } } return ids; };
+  assert.ok(all('cleaner', 0).includes('friday') && !all('cleaner', 0).includes('watch')); assert.ok(all('cleaner', 1).includes('watch') && !all('cleaner', 1).includes('friday'));
+  assert.ok(all('priest', 0).includes('confession') && !all('priest', 0).includes('cards') && !all('cleaner', 0).includes('confession'));
+});
+
+test('the ending has your best friend and whoever you did wrong, and nobody if you kept to yourself', () => {
+  const c = known(); assert.deepEqual(whoCame(c, FRIENDS, FOES), []); c.rounds.trust = { terry: 1, dot: 2, tanner: -2, penny: -1 };
+  assert.deepEqual(whoCame(c, FRIENDS, FOES).map(b => b.text), [FRIENDS.dot, FOES.tanner]);
+  for (const w of new Set(SCENES.map(s => s.who))) if (w && w !== 'ambrose') assert.ok(FRIENDS[w] && FOES[w], w);
+});
+
+test('time alone with the cards gives one unseen look at the backs, on the next night only', () => {
+  const c = known(); choose(c, SCENES.find(s => s.id === 'cards'), 1); c.sit('staff'); c.night.startHand(); if (!c.night.g.over) { assert.ok(c.readBacks()); assert.equal(c.deeds.cheats, 0); assert.equal(c.readBacks(), null); }
+  c.night.end = 'left'; c.finish(); c.sit('staff'); assert.equal(c.reads, 0);
 });
 
 test('a camera turned away hides one crooked move, on the next night only', () => {
