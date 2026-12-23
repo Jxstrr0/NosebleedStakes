@@ -33,7 +33,7 @@ export const BAN = 3;                       // nights you're kept out of a room 
 
 export class Career {
   constructor(seed, save) {
-    Object.assign(this, save || { v: 1, seed, nights: 0, bank: START.bank, best: START.bank, beaten: [], edges: [], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, taught: false, told: [], sitting: null }); // taught, told: the first night's lesson
+    Object.assign(this, { side: null, luck: 0, dealt: 0 }, save || { v: 1, seed, nights: 0, bank: START.bank, best: START.bank, beaten: [], edges: [], caught: {}, banned: {}, tells: {}, tips: {}, notes: {}, you: {}, deeds: { honest: 0, passed: 0, cheats: 0, caught: 0 }, taught: false, told: [], sitting: null }); // taught, told: the first night's lesson. side, luck, dealt: the side games (side.js)
     this.random = randomFrom(this.seed + this.nights * 7919 + 1);
     // Tells are shuffled once for each career, so you get to know people but no guide can.
     if (!save) { const r = randomFrom(seed); for (const who of Object.keys(PEOPLE)) { this.tells[who] = newTells(who, r); this.notes[who] = {}; this.you[who] = newMemory(); } }
@@ -51,12 +51,12 @@ export class Career {
   }
   // Too short for every room that would have you: work a shift, and you're back at the staff game.
   get stuck() { return ROOMS.every(r => this.shut(r)); }
-  shift() { this.nights++; this.bank = Math.max(this.bank, ROOMS[0].buyIn); }
+  shift() { this.nights++; this.side = null; this.bank = Math.max(this.bank, ROOMS[0].buyIn); }
 
   // Sit down for the night. Chips are the same size in every room; each one is worth more.
   sit(id) {
     const room = ROOMS.find(r => r.id === id); if (this.shut(room)) throw new Error(`can't sit in ${id}`);
-    this.room = room; this.bank -= room.buyIn; this.nights++; this.sitting = { room: id, chips: NIGHT.stack };
+    this.room = room; this.bank -= room.buyIn; this.nights++; this.side = null; this.sitting = { room: id, chips: NIGHT.stack };
     const people = TABLES[room.table].people, fresh = people.filter(w => !this.tips[w]);
     for (const w of people) this.tips[w] ??= [w === 'renata' ? 'weak' : 'bluff'];
     if (this.has('trash')) for (const w of people) if (this.tips[w].length < 2) this.tips[w].push('strong');
@@ -94,12 +94,15 @@ export class Career {
     if (out.end === 'won' && !this.beaten.includes(room.id)) {
       this.beaten.push(room.id); out.first = true; out.offer = PAIRS.find(p => !p.some(e => this.has(e))) || null;
     }
-    this.stand(out.chips);
+    this.stand(out.chips); this.side = out.end === 'caught' ? null : { room: room.id, hands: 0 };
     out.opened = ROOMS.filter(r => r.opens > before && r.opens <= this.best);
     this.night = null;
     return out;
   }
-  stand(chips) { this.bank += chips * ROOMS.find(r => r.id === this.sitting.room).buyIn / NIGHT.stack; this.best = Math.max(this.best, this.bank); this.sitting = null; }
+  stand(chips) { this.bank += chips * ROOMS.find(r => r.id === this.sitting.room).buyIn / NIGHT.stack; this.earned(); this.sitting = null; }
+  // Rooms open for what you win at poker, so whatever you're up from side games is left out. Go broke and that's forgotten.
+  earned() { this.luck = Math.min(this.luck, this.bank); this.best = Math.max(this.best, this.bank - Math.max(0, this.luck)); }
+  lucky(won) { this.bank += won; this.luck += won; this.earned(); }
   take(edge) { if (this.has(edge)) return; this.edges.push(edge); if (EDGES[edge].kind === 'clean') this.deeds.passed++; }
 
   // Your reputation, from crooked (below zero) to clean (above). It picks the career's ending, which gets
