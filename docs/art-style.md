@@ -93,7 +93,7 @@ and a thick black padded rail with cup holders set into it. Five places for the 
 Kelbo picked this on 23 December 2026, from three. You're the night cleaner, so everything you read or press is something you'd carry:
 
 - **Tape** for people's names and money, your own money, and edges. Tap someone, or their tape, for your notes on them.
-- **Order slips** for your move, torn along the top and running off the bottom of the screen: grey folds, green checks or calls, yellow bets. How much to bet is one slip with the sizes side by side, so your cards still show above it.
+- **Order slips** for your move, torn along the top and running off the bottom of the screen: grey folds, green checks or calls, yellow bets. How much to bet is one slip with the sizes side by side, so your cards still show above it. Exact swaps the sizes for a slider in the same space, so the slip never grows.
 - **A notebook** with a page for each person, **a clipboard** for the rooms, and **a taped-up page** for anything else you read.
 - **Chalk** on the felt for the pot and what you have.
 - **Handwriting** (Covered By Your Grace) is for short things: names, money, a word or two. Whole sentences stay in Barlow Semi Condensed. Limelight is only for the game's name.
