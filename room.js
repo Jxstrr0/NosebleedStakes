@@ -311,7 +311,7 @@ export function openRoom(canvas) {
   // The window has a new shape: move the table and everybody at it. Waits until nothing is sliding.
   let shaped = -1, shape = 0;
   function reshape() {
-    shaped = shape; for (const k in WIDE) blend(PLACES[k], UPRIGHT[k], WIDE[k], shape); fitTable(); eye.set(...VIEW.at);
+    shaped = shape; for (const k in WIDE) blend(PLACES[k], UPRIGHT[k], WIDE[k], shape); fitTable(); eye.set(...VIEW.at); eyes.wide = shape;
     for (const p of sitters) if (p) { const s = p.seat; p.body.scale.set(SHEET * s.half, 6.2 * s.half, 1); p.body.position.set(s.x, .04 + 2.65 * s.half + s.up, s.z); p.under.forEach((m, i) => m.position.set(s.x + (i ? .56 : -.56), .008, s.z + .16)); }
     piles.forEach((list, pile) => list.forEach((m, i) => { const at = spot(pile, i); m.position.set(at.x, at.y, at.z); }));
     hands.forEach((hand, i) => hand.forEach((g, k) => { const s = SEATS[i], up = i ? sitters[i].shown : low; if (up) { g.position.x = s.show[0] + (k ? 1 : -1) * (i ? .185 : .24); g.position.z = s.show[1]; } else { [g.position.x, g.position.z] = s.cards[k]; if (!i) g.scale.setScalar(HERE.mine); } }));

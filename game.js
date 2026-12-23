@@ -58,8 +58,10 @@ function words() {
 let told = 0; // which words are up
 const story = html => { told++; $('story').innerHTML = html; };
 const aside = html => { story(html); const mine = told; setTimeout(() => { if (told === mine) story(''); }, 4000); }; // on your turn it lies over your cards, so it doesn't stay
-// Speech sits above the head, but never over the top row of buttons.
-function says(seat, text, ms = 2800) { const el = $('says'); el.textContent = text; el.hidden = false; const [x, y] = room.crown(seat), w = $('table').clientWidth; put(el, [Math.max(100, Math.min(w - 100, x)), Math.max(document.querySelector('header').offsetHeight + el.offsetHeight + 2, y)]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
+// Speech sits above the head, or beside it when the head is right under the top row of buttons.
+function says(seat, text, ms = 2800) { const el = $('says'); el.textContent = text; el.hidden = false; const w = $('table').clientWidth, top = document.querySelector('header').offsetHeight + el.offsetHeight + 2; let [x, y] = room.crown(seat);
+  if (y < top) x += el.offsetWidth / 2 + (room.chest(seat)[1] - y) * .4; // no room above the head: beside it, never over the face
+  put(el, [Math.max(100, Math.min(w - 100, x)), Math.max(top, y)]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
 
 // ---------- buttons ----------
 let quick = null; // the same choice made with your hands: flick the cards away to fold, knock twice to check
