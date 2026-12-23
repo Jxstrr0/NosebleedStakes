@@ -1,9 +1,9 @@
 // The table itself, for room.js: a long casino poker table, with two straight sides and round ends. From the middle
-// out: felt with the betting line and five places for the board, a wooden track with cup holders, and a padded rail.
+// out: felt with the betting line and five places for the board, and a thick padded rail with cup holders set into it.
 import * as THREE from './vendor/three-0.180.0/three.module.min.js';
 import { PAINT as P } from './paint.js';
 
-const TRACK = .15, PAD = .27, ROUND = 40; // how wide the wood and the padding are, and how many steps go around each end
+const PAD = .38, TOP = .15, ROUND = 40; // how wide and how high the padded rail is, and how many steps go around each end
 
 // The outline of the felt: points around it, each with the way out from there. Going `far` along the way out from
 // every point draws the same table, that much bigger, so every line on it stays the same distance from the edge.
@@ -23,7 +23,7 @@ function sweep({ points, r }, section) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(faces); g.computeVertexNormals(); return g;
 }
 const band = (from, to, y) => [[from, y], [to, y]];
-const PADDING = Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1 - i / 10); return [TRACK + PAD / 2 + Math.cos(a) * PAD / 2, .02 + Math.sin(a) * .13]; });
+const PADDING = Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1 - i / 10); return [PAD / 2 + Math.cos(a) * PAD / 2, .02 + Math.sin(a) ** .7 * (TOP - .02)]; });
 
 export function casinoTable({ add, toon, flat, picture, scene, ink }) {
   const g = new THREE.Group(), to = { to: g }, none = new THREE.BufferGeometry(); scene.add(g);
@@ -34,15 +34,14 @@ export function casinoTable({ add, toon, flat, picture, scene, ink }) {
   const parts = [
     part(toon('#ffffff', { map: cloth }), r => [[-r, 0], [-r / 2, 0], [0, 0]], { catch: true }),
     part(line, r => band(-.21 * r, -.21 * r + .022, .003)), part(line, r => band(-.21 * r + .045, -.21 * r + .055, .003)), // the betting line
-    part(toon(P.track), () => [[-.012, 0], [0, .03], [TRACK, .03]], { catch: true }),
-    part(toon(P.brass), () => [[-.02, .001], [-.01, .036], [.012, .036]]),
+    part(toon(P.brass), () => [[-.03, .001], [-.02, .03], [.012, .03]]),
     part(toon(P.rail), () => PADDING, { cast: true, catch: true, ink: true }),
-    part(flat(P.stitch), () => band(TRACK + PAD * .5 - .006, TRACK + PAD * .5 + .006, .153)),     // the seam along the top of the padding
-    part(toon(P.wood), () => [[TRACK + PAD - .03, .02], [TRACK + PAD - .03, -.3], [-.1, -.55], [-.35, -1.45]]),
+    part(flat(P.stitch), () => band(PAD * .16, PAD * .16 + .012, TOP - .022)), // the seam along the inside of the padding
+    part(toon(P.wood), () => [[PAD - .03, .02], [PAD - .03, -.3], [-.1, -.55], [-.35, -1.45]]),
   ];
-  const seam = new THREE.Mesh(none, ink(.02)); parts[5].m.add(seam);
+  const RAIL = 4, seam = new THREE.Mesh(none, ink(.02)); parts[RAIL].m.add(seam);
   // Eight cup holders: all the rims are drawn in one go and all the holes in another, which is kinder to a phone.
-  const CUPS = 8, cups = [[new THREE.CylinderGeometry(.062, .062, .02, 24), toon(P.steel), .036], [new THREE.CircleGeometry(.046, 24).rotateX(-Math.PI / 2), flat(P.ink), .0475]]
+  const CUPS = 8, cups = [[new THREE.CylinderGeometry(.098, .098, .03, 28), toon(P.steel), TOP - .005], [new THREE.CircleGeometry(.078, 28).rotateX(-Math.PI / 2), flat(P.ink), TOP + .012]]
     .map(([shape, mat, y]) => { const m = new THREE.InstancedMesh(shape, mat, CUPS); m.position.y = y; m.frustumCulled = false; g.add(m); return m; });
   // Five places for the board, printed on the felt.
   const box = picture(160, 224, (c, w, h) => { c.strokeStyle = P.line; c.lineWidth = 5; c.beginPath(); c.roundRect(5, 5, w - 10, h - 10, 16); c.stroke(); });
@@ -50,8 +49,8 @@ export function casinoTable({ add, toon, flat, picture, scene, ink }) {
   return {
     fit(table, board) {
       const shape = outline(table), { points, r } = shape; g.position.z = table.z;
-      for (const { m, section } of parts) { m.geometry.dispose(); m.geometry = sweep(shape, section(r)); } seam.geometry = parts[5].m.geometry;
-      for (let i = 0; i < CUPS; i++) { const p = points[Math.round((i + .5) * points.length / CUPS) % points.length], spot = new THREE.Matrix4().setPosition(p.x + p.dx * (r + TRACK / 2 + .004), 0, p.z + p.dz * (r + TRACK / 2 + .004)); for (const m of cups) m.setMatrixAt(i, spot); }
+      for (const { m, section } of parts) { m.geometry.dispose(); m.geometry = sweep(shape, section(r)); } seam.geometry = parts[RAIL].m.geometry;
+      for (let i = 0; i < CUPS; i++) { const p = points[Math.round((i + .5) * points.length / CUPS) % points.length], spot = new THREE.Matrix4().setPosition(p.x + p.dx * (r + PAD * .56), 0, p.z + p.dz * (r + PAD * .56)); for (const m of cups) m.setMatrixAt(i, spot); }
       for (const m of cups) m.instanceMatrix.needsUpdate = true;
       places.forEach((m, i) => { m.position.set((i - 2) * board.gap, .004, board.z - table.z); m.scale.setScalar(board.size); });
     },

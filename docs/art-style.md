@@ -63,23 +63,27 @@ The game's own numbers are `VIEW`, `TABLE`, `SEATS`, `MINE` and `BOARD` at the t
 Kelbo, 23 December 2026, after playing on a phone: people sat "too close together" and "too compact"; it should look "like a
 true poker table", and a look can be read "from a bit of a distance too". So:
 
-- You see the whole oval from your own seat: one person down each side, one at the far end, and open felt in the middle for the board and the pot.
+- You see the whole table from your own seat, with open felt in the middle for the board and the pot.
 - No head covers another, and none is cut off by the edge of the screen, down to 360 wide.
 - Everybody's cards and chips lie in front of them. Your own cards and the board are drawn bigger to make up for the distance.
 - Heads are about four fifths of their old size. All eight looks were checked in all three seats. If one ever gets hard to see, make the movement bigger for everyone; don't move the camera back in.
 
 **Two shapes, one table** (Kelbo, 23 December 2026: "can we expand the 3D table and play area?"). The picture fills the whole
 screen and the buttons lie over the front of it, so more buttons never shrink the table. The numbers at the top of `room.js`
-are for an upright phone; `WIDE` lists what changes in a wide window: a wider oval, people further apart, the camera closer.
+are for an upright phone; `WIDE` lists what changes in a wide window: a wider table, people further apart, the camera closer.
 `shape` (0 upright, 1 wide) mixes the two by the window's shape, and `reshape()` moves everything when the window changes,
 once nothing is sliding. So never write a seat or table position as a fixed number: read it from `SEATS`, `BOARD`, `POT`,
 `HERE` or `WORDS`. In a wide window the buttons sit in the bottom right corner, with what's happening above them.
 
-**A long casino table** (Kelbo, 23 December 2026: "more real casino oval / oblong table"). `table.js` draws it: two straight
-sides and round ends, speed-cloth felt with a double betting line, a wooden track with cup holders, and a padded, stitched rail.
-Five places for the board are printed on the felt, and hidden for the side games. On a wide screen the long side faces you; on
-an upright phone the same table runs away from you. It follows `TABLE` and `BOARD`, so change the shape there. Keep stacks on the
-felt, not on the wood.
+**A long table, sideways** (Kelbo, 23 December 2026: "more real casino oval / oblong table", then "dealer across, other beside us",
+"wide sideways", with a photo). `table.js` draws it: two straight sides and round ends, speed-cloth felt with a double betting line,
+and a thick black padded rail with cup holders set into it. Five places for the board are printed on the felt, and hidden for the side games.
+
+- The long side faces you on every screen, an upright phone too. You're in the middle of the near side and the dealer (`HOUSE`, seat 4)
+  is straight across. The players sit at the left end, beside the dealer, and at the right end. One chair is empty (`CHAIR`).
+- The dealer gives out the cards and never plays, so they never show a look. The same dealer runs the side games.
+- On an upright phone the names are smaller, and your own cards come up big in front of the table once you lift them (`HERE.size`, `up`, `out`).
+- The table follows `TABLE` and `BOARD`, so change its shape there. Keep stacks on the felt, not on the rail.
 
 - Each person is two flat sheets: the body behind, arms in front. The arms sheet slides along the line of sight, so the two line up. If the camera moves, place it again.
 - Draw back to front: Dominic, then Renata, then Terry.
