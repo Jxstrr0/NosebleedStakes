@@ -209,3 +209,6 @@ shoving loses at every table and goes broke on 19 to 46% of days. So playing wel
 
 A raid lasts about 17 hands instead of 34, so hand for hand it pays about the same or better. With the usual ante it paid only half as much and
 nobody would have picked it. In a tournament, someone who outplays people comes first 29 to 51% of the time.
+
+Whole careers with these two nights in (`node sim/career.js 60 60 good,average`) move at about the same speed as before: a good player reaches the
+nosebleeds around night 24 (it was 23) and an average one around night 33 (it was 38, and the spread is wide with 60 careers).
