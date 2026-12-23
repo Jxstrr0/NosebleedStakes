@@ -42,7 +42,7 @@ header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26p
 .tag b { display: block; font-size: 16px; } .tag i { font-style: normal; color: var(--gold); }
 .tag em { display: block; font-style: normal; font-weight: 700; font-size: 17px; margin: 2px -8px -3px; padding: 1px 6px 2px; background: var(--soft); color: var(--black); border-radius: 0 0 6px 6px; }
 .tag em.bet { background: var(--gold); } .tag em:empty { display: none; }
-.tag.turn { outline: 2px solid var(--gold); } .tag.out { opacity: .6; } .tag small { display: block; color: #ff9d8a; font-size: 14px; }
+.tag.turn { outline: 2px solid var(--gold); } .tag.out { opacity: .6; } .tag small { display: block; color: #ff9d8a; font-size: 14px; } .tag .backs { color: var(--ink); font-size: 18px; font-weight: 700; }
 
 #pot, #mine { position: absolute; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #06180f; pointer-events: none; }
 #pot { font-size: 21px; color: var(--gold); transform: translate(-50%, -100%); white-space: nowrap; text-align: center; } #mine { font-size: 18px; } #mine small, #pot small { display: block; font-size: 15px; font-weight: 500; color: var(--ink); }
@@ -66,6 +66,7 @@ header .icon { width: 44px; flex: none; } .icon svg { display: block; width: 26p
 /* cards you read */
 dialog { border: 0; padding: 0; margin: auto; width: min(100vw - 20px, 460px); max-width: none; max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; background: var(--panel); color: var(--ink); border-radius: 12px; }
 dialog::backdrop { background: rgb(8 6 12 / .6); }
+dialog.high { margin-top: calc(54px + env(safe-area-inset-top)); } dialog.high::backdrop { background: linear-gradient(rgb(8 6 12 / .7) 30%, rgb(8 6 12 / 0) 60%); }
 dialog.low { margin-bottom: calc(10px + env(safe-area-inset-bottom)); } dialog.low::backdrop { background: linear-gradient(rgb(8 6 12 / .1), rgb(8 6 12 / .75)); }
 .in { padding: 16px 18px 18px; display: grid; gap: 12px; }
 h1, h2 { font-family: Limelight, Georgia, serif; font-weight: 400; margin: 0; line-height: 1.05; }

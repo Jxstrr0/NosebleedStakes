@@ -1,6 +1,6 @@
 // Runs the career on screen: the lobby, the night, your taps. The rules live in rules.js, the people in
 // players.js, a night in crowd.js, the career in career.js, and the 3D table in room.js.
-import { RANKS, score, handName, choices, chance, live } from './rules.js';
+import { RANKS, score, handName, choices, chance, live, toCall } from './rules.js';
 import { pot, NIGHT, TABLES } from './crowd.js';
 import { Career, ROOMS, EDGES, SPARE_ACE } from './career.js';
 import { PEOPLE } from './players.js';
@@ -20,10 +20,12 @@ const money = chips => dollars(career.dollars(chips));
 
 // ---------- saving: this phone only ----------
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(career.save())); } catch { /* private window: the career lasts until you close it */ } };
+let walked = ''; // closed the game mid-night: said once in the lobby, so a missing table isn't a mystery
 function load() {
   let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable: start over */ }
   if (old?.v !== 1 || query.has('seed')) old = null;
   career = new Career(old?.seed ?? (+query.get('seed') || Math.floor(Math.random() * 2 ** 31)), old);
+  if (old?.sitting) { const r = ROOMS.find(r => r.id === old.sitting.room); walked = `The game closed while you were playing, so you took the ${dollars(old.sitting.chips * r.buyIn / NIGHT.stack)} in front of you and went home.`; save(); }
 }
 
 // ---------- waiting ----------
@@ -53,7 +55,9 @@ function words() {
   $('pot').innerHTML = `${g && !over ? `Pot ${money(pot(g))}` : ''}<small>You have ${money(mine)}</small>`;
   const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
 }
-const story = html => { $('story').innerHTML = html; };
+let told = 0; // which words are up
+const story = html => { told++; $('story').innerHTML = html; };
+const aside = html => { story(html); const mine = told; setTimeout(() => { if (told === mine) story(''); }, 4000); }; // on your turn it lies over your cards, so it doesn't stay
 // Speech sits above the head, but never over the top row of buttons.
 function says(seat, text, ms = 2800) { const el = $('says'); el.textContent = text; el.hidden = false; const [x, y] = room.chest(seat), w = $('table').clientWidth; put(el, [Math.max(100, Math.min(w - 100, x)), Math.max(document.querySelector('header').offsetHeight + el.offsetHeight + 2, y - (seat === 2 ? 130 : 150) * w / 393)]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
 
@@ -68,20 +72,27 @@ function buttons(list, kind = '') {
 // One thing at a time, the first time it comes up. Skippable. `hint` says how good your cards are.
 let hint = '';
 const learning = () => !career.taught;
-async function teach(id, title, text) {
+// The card sits up over the faces, so your cards and the buttons it's talking about stay in view. Unless it's about a face.
+async function teach(id, title, text, portraits = [], kind = 'high') {
   if (!learning() || career.told.includes(id)) return; career.told.push(id); save();
-  if (await dialog(`<div class="in"><h2>${title}</h2><p>${text}</p><button class="go" value="ok">Got it</button><button class="plain" value="skip">Skip the lesson</button></div>`, [], 'low') === 'skip') { career.taught = true; hint = ''; save(); }
+  if (await dialog(`<div class="in"><h2>${title}</h2><p>${text}</p><button class="go" value="ok">Got it</button><button class="plain" value="skip">Skip the lesson</button></div>`, portraits, kind) === 'skip') { career.taught = true; hint = ''; save(); }
 }
+// The look comes again as the card opens and once more as it shuts, so there's something to see.
+async function faceLesson(i, face) {
+  if (!learning() || career.told.includes('faces')) return; const who = night.people[i], k = career.tips[who][0], again = () => { if (face.look) room.look(i, face.look, face.long); };
+  again(); await teach('faces', 'Watch the face', `${name(i)} just bet. People do small things when they bet, and everyone’s are different.</p>${knownLook(who, k, 'known')}<p>One look means nothing. <b>Seen a few times, it’s money.</b> Your notes keep track, and they start with one look you know for everyone here.`, [['#known', who, career.tells[who][k]]], 'low'); again();
+}
+const knownLook = (who, k, id, say = VOICES[who].know.replace(/^He holds.*/, 'You’ve cleaned around him for years.')) => `<div class="note"><canvas id="${id}"></canvas><p>${say} <b>${PEOPLE[who].name} does this ${KNOW[k]}.</b></p></div>`;
 function rate() { // honest odds against everyone still in, the same sum the others do in their heads
   const g = night.g; if (!learning() || g.over) { hint = ''; return; }
   const foes = live(g).length - 1, even = 1 / (foes + 1), c = chance(g.cards[0], g.board, Math.random, 300, foes) / even;
-  hint = c > 1.7 ? 'Strong. Worth a bet.' : c > 1.2 ? 'Good.' : c > .85 ? 'So-so. Fine if it’s cheap.' : 'Weak. Folding is fine.';
+  hint = c > 1.7 ? 'Strong. Worth a bet.' : c > 1.2 ? 'Good.' : c > .85 ? 'So-so. Fine if it’s cheap.' : toCall(g, 0) ? 'Weak. Folding is fine.' : 'Weak. Check if you can.';
 }
 
 // ---------- your move ----------
 async function yourMove() {
   const g = night.g, can = choices(g), bet = g.lastBettor < 0 && g.street > 0 ? 'Bet' : 'Raise'; rate(); words();
-  if (!g.street) await teach('cards', 'Your two cards', `Only you can see them. Five more get turned up in the middle for everyone, and the best five cards win. ${can.call ? `It costs ${money(can.call)} to stay in. <b>Folding most weak hands is good poker,</b> and you can just flick the cards away.` : ''} The words beside your cards say how good they are, just for tonight.`);
+  if (!g.street) await teach('cards', 'Your two cards', `Everyone puts a little in before the cards come. Only you can see your two. Five more get turned up in the middle for everyone, and the best five cards win. ${can.call ? `It costs ${money(can.call)} to stay in. <b>Folding most weak hands is good poker,</b> and you can just flick the cards away.` : ''} The words beside your cards say how good they are, just for tonight.`);
   else if (can.check) await teach('check', 'Nobody has bet', '<b>Check</b> to pass for free, or <b>bet</b> to make the others pay to stay. If they all let go, you win without showing a thing. Two taps on the felt is a check too.');
   else await teach('call', `${name(g.lastBettor)} bet`, `<b>Fold</b> and lose only what’s already in. <b>Call</b> to match it and see more. <b>Raise</b> to ask how sure ${voice(g.lastBettor).they} really is.`);
   for (;;) {
@@ -99,14 +110,14 @@ async function yourMove() {
       { text: bet, kind: 'bet', value: 'raise', off: !can.raise }]);
     if (m === 'edges') m = await buttons([...extra, { text: 'Back', kind: 'edge', value: '' }], 'list');
     if (!m) continue;
-    if (m === 'watch') { const f = career.watchAgain(lastLook); room.look(lastLook, f.look, f.long); story(`${name(lastLook)}, once more.`); continue; }
+    if (m === 'watch') { const f = career.watchAgain(lastLook); room.look(lastLook, f.look, f.long); aside(`${name(lastLook)}, once more.`); continue; }
     if (m === 'backs') {
       const r = career.readBacks(); save(); play('camera'); room.watch(watching(career)); if (r === 'caught') return null;
-      r.forEach((h, i) => { if (h) backs[i] = `<small>${h.map(r => RANKS[r].replace('T', '10')).join(' ')}</small>`; }); story('The marks don’t show suits.'); words(); continue;
+      r.forEach((h, i) => { if (h) backs[i] = `<small class="backs">${h.map(r => RANKS[r].replace('T', '10')).join(' ')}</small>`; }); aside('The marks don’t show suits.'); words(); continue;
     }
     if (m === 'ace') {
       const k = career.swapAce(); save();
-      room.swapMine(k, SPARE_ACE); rate(); words(); story('The spare ace of spades is in your hand. Don’t win with it if the real one is showing.'); continue;
+      room.swapMine(k, SPARE_ACE); rate(); words(); aside('The spare ace of spades is in your hand. Don’t win with it if the real one is showing.'); continue;
     }
     if (m === 'dark') { const r = career.tripBreaker(); play('camera'); room.watch(watching(career)); if (r !== 'caught') career.sitting.chips = night.stacks[0]; save(); return null; }
     if (m !== 'raise') return { type: m };
@@ -161,7 +172,7 @@ async function hand() {
         if (big) { if (!g.folded[0]) await wait(900); setTimeout(breathe, 700); }
       }
       words(); if (a.type === 'raise' && !g.folded[0]) await wait(500);
-      if (a.type === 'raise' && g.street > 0 && !g.folded[0]) { await wait(900); await teach('faces', 'Watch the face', `${name(i)} just bet. People do small things when they bet, and everyone’s are different. One look means nothing. <b>Seen a few times, it’s money.</b> Your notes keep track.`); }
+      if (a.type === 'raise' && g.street > 0 && !g.folded[0]) { await wait(900); await faceLesson(i, a.face); }
     }
     words(); await next();
   }
@@ -178,12 +189,12 @@ async function lightsOut() {
 
 // How it ended, and what there was to learn.
 function bestFive(cards) { let best = -1, five = []; for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) { const f = cards.filter((_, k) => k !== i && k !== j), s = score(f); if (s > best) { best = s; five = f; } } return five; }
-const DID = { bluff: 'had nothing', strong: 'had it', weak: 'let it go' };
+const DID = { bluff: 'was bluffing', strong: 'had it', weak: 'let it go' };
 async function ending() {
   const g = night.g, r = night.outcome, inIt = !g.folded[0]; await tableClear(); await wait(400);
   if (r.shown) {
     if (inIt) hurry = false;
-    const show = () => { for (const i of live(g)) room.turnUp(i, g.cards[i]); };
+    const show = () => { did.fill(''); words(); for (const i of live(g)) room.turnUp(i, g.cards[i]); }; // the words go first, or they'd cover the cards
     const early = g.turnedUp !== undefined; if (early) { runout = true; show(); room.push = .6; if (inIt) $('table').classList.add('hush'); await wait(1000); } // all in: hands go face up before the last cards
     for (let b = Math.max(3, room.up); b <= g.board.length; b++) if (b > room.up) { room.up = b; const s = room.showBoard(g.board.slice(0, b), early && inIt && !hurry); if (!s) continue; await wait(early ? s * 1000 : 500); if (early) await still(); words(); await wait(early ? 350 : 0); }
     runout = false;
@@ -200,7 +211,8 @@ async function ending() {
     if (r.odds !== null) lines.push(`You were ${Math.round(r.odds * 100)}% to win when it went in.`);
   } else lines.push(won ? `Everyone lets go. <b>You win ${money(r.change)}.</b>` : `${name(first)} takes it.`);
   if (r.bluffShown > 0) { lines.push(`${cap(voice(r.bluffShown).they)} shows you: a bluff.`); says(r.bluffShown, voice(r.bluffShown).show); }
-  const l = r.lessons.at(-1); if (l) lines.push(`${name(l.seat)} ${LOOKS[l.look].does} and ${DID[l.mind]}.${l.fake ? ' That look was a fake.' : ''}`);
+  const l = r.lessons.findLast(l => r.shown && !g.folded[l.seat]) ?? r.lessons.at(-1); // someone who showed their cards, before someone who let go
+  if (l) lines.push(`${name(l.seat)} ${LOOKS[l.look].does}${l.seat === r.bluffShown ? '' : ` and ${DID[l.mind]}`}.${l.fake ? ' That look was a fake.' : ''}`);
   if (r.busted.length) lines.push(`${r.busted.map(name).join(' and ')} ${r.busted.length > 1 ? 'are' : 'is'} out.`);
   if (r.shown) { if (first) { room.look(first, 'win'); if (inIt && Math.abs(r.change) > 24) says(first, pick(voice(first).win)); } else { const loser = live(g).find(i => i); if (loser) { room.look(loser, 'lose'); if (r.change > 24) says(loser, pick(voice(loser).lose)); } } }
   if (r.twin) lines.push('<b>Two aces of spades.</b> Everybody can count.');
@@ -291,8 +303,8 @@ async function sitDown(id) {
   if (final && !career.told.includes('up')) { career.told.push('up'); save(); await scene([...ARRIVE[final], WHO(career.who === 'cleaner')]); room.mood({}); }
   room.watch(watching(career));
   room.frank = career.self.faces?.size ?? 1; n.people.forEach((w, i) => { if (i) room.seat(i, w); room.setPile(i, n.stacks[i]); }); room.setPile(4, 0); breathe(); $('where').textContent = career.room.name; document.querySelector('header').hidden = false; words();
-  const t = n.table, staff = staffLine(career.standing, id), tips = fresh.map((w, i) => [w, i, career.tips[w][0]]);
-  await dialog(`<div class="in"><h2>${t.name}</h2>${staff ? `<p class="soft">${staff}</p>` : ''}<p>${t.about}</p>${tips.map(([w, i, k]) => `<div class="note"><canvas id="t${i}"></canvas><p>${career.self.know && !i ? career.self.know : career.self.know ? '' : VOICES[w].know.replace(/^He holds.*/, 'You’ve cleaned around him for years.')} <b>${PEOPLE[w].name} does this ${KNOW[k]}.</b></p></div>`).join('')}<p class="soft">You sat down with ${money(NIGHT.stack)}. They each brought ${money(t.brings ?? NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have. The most anyone can put in one hand is ${money(NIGHT.stakes.limit)}.</p><button class="go">Deal</button></div>`,
+  const t = n.table, staff = staffLine(career.standing, id), tips = learning() ? [] : fresh.map((w, i) => [w, i, career.tips[w][0]]); // the first night, looks can wait until somebody bets
+  await dialog(`<div class="in"><h2>${t.name}</h2>${staff ? `<p class="soft">${staff}</p>` : ''}<p>${t.about}</p>${tips.map(([w, i, k]) => knownLook(w, k, `t${i}`, career.self.know && (i ? '' : career.self.know))).join('')}<p class="soft">You sat down with ${money(NIGHT.stack)}. They each brought ${money(t.brings ?? NIGHT.theirs)}. Take it all to beat the table, or get up any time and keep what you have. The most anyone can put in one hand is ${money(NIGHT.stakes.limit)}.</p><button class="go">Deal</button></div>`,
     tips.map(([w, i, k]) => [`#t${i}`, w, career.tells[w][k]]), 'low');
   while (!n.end) { await hand(); if (leaving) n.cashOut(); }
   await endOfNight();
@@ -312,7 +324,7 @@ async function endOfNight() {
 
 // ---------- between nights ----------
 const STANDING = { clean: 'The dealers nod when you walk in.', crooked: 'The dealers stop talking when you walk in.', between: '' };
-const SHUT = { closed: r => `Opens when you’ve had ${dollars(r.opens)}`, banned: r => `Not welcome for ${career.banned[r.id] - career.nights} more night${career.banned[r.id] - career.nights === 1 ? '' : 's'}`, short: r => `You need ${dollars(r.buyIn)} to sit` };
+const SHUT = { closed: r => career.bank >= r.opens ? `Opens at ${dollars(r.opens)} from poker. Without your side games, you’re at ${dollars(career.bank - career.luck)}` : `Opens when you’ve had ${dollars(r.opens)}`, banned: r => `Not welcome for ${career.banned[r.id] - career.nights} more night${career.banned[r.id] - career.nights === 1 ? '' : 's'}`, short: r => `You need ${dollars(r.buyIn)} to sit` };
 // Who's sitting in a room tonight.
 function tonight(r) { const id = career.tableFor(r), t = TABLES[id]; return t ? `${t.name}: ${t.people.map(w => PEOPLE[w].name).join(', ')}${career.beaten.includes(id) ? '. Beaten' : ''}` : ''; }
 // People who could sit in your chair next time. Meet them once and they're yours to play, on this phone.
@@ -328,6 +340,8 @@ async function newCareer() {
     ${open.map(k => `<button class="who" value="${k}"><canvas id="w-${k}"></canvas><span>${STARTERS[k].name}<small>${STARTERS[k].does} ${dollars(STARTERS[k].bank)} to start.</small></span></button>`).join('')}
     ${hidden ? `<button class="who" disabled>${hidden > 1 ? `${hidden} people` : 'Someone'} you haven’t met<small>You’ll run into them during a career.</small></button>` : ''}
     <button class="plain" value="">Keep playing this one</button></div>`, open.map(k => [`#w-${k}`, STARTERS[k].drawn, '']));
+  // One wrong tap shouldn't cost a long career.
+  if (who && career.nights && await dialog(`<div class="in"><h2>Leave this career?</h2><p>You’re on night ${career.nights + 1} with ${dollars(career.bank)}. Once ${STARTERS[who].name.replace('The', 'the')} sits down, it’s gone for good.</p><button class="go" value="yes">Start over</button><button class="plain" value="">Keep playing this one</button></div>`) !== 'yes') return;
   if (who) { career = new Career(Math.floor(Math.random() * 2 ** 31), null, who); save(); }
 }
 async function lobby() {
@@ -336,11 +350,11 @@ async function lobby() {
   const edges = c.edges.map(e => EDGES[e].name).join(', ');
   const list = ROOMS.map(r => { const why = c.shut(r); return `<button class="room" value="${r.id}" ${why ? 'disabled' : ''}>${r.name}<span>${why ? '' : dollars(r.buyIn)}</span><small>${why ? SHUT[why](r) : tonight(r)}</small></button>`; }).join('');
   const choice = await dialog(`<div class="in"><h1>Nosebleed Stakes</h1>${fresh ? `<p>${me.intro}</p>` : ''}${simple ? '' : `<div class="bank"><span class="soft">Night ${c.nights + 1}</span><strong>${dollars(c.bank)}</strong></div>`}
-    ${c.endings.length ? `<p>${ENDINGS[c.endings.at(-1)].after}</p>` : ''}${STANDING[c.standing] ? `<p class="soft">${STANDING[c.standing]}</p>` : ''}${c.who === 'cleaner' ? '' : `<p class="soft">${me.name}. ${me.does}</p>`}${edges ? `<p class="soft">You have: ${edges}.</p>` : ''}
+    ${walked ? `<p>${walked}</p>` : ''}${c.endings.length ? `<p>${ENDINGS[c.endings.at(-1)].after}</p>` : ''}${STANDING[c.standing] ? `<p class="soft">${STANDING[c.standing]}</p>` : ''}${c.who === 'cleaner' ? '' : `<p class="soft">${me.name}.${fresh ? ` ${me.does}` : ''}</p>`}${edges ? `<p class="soft">You have: ${edges}.</p>` : ''}
     ${simple ? `<button class="go" value="staff">Sit down with ${dollars(ROOMS[0].buyIn)}</button><p class="soft">You have ${dollars(c.bank)} saved up. It’s all pretend money.</p>` : list}
     ${stuck ? `<button class="go" value="shift">${me.shift[0]}</button><p class="soft">${me.shift[1]}</p>` : ''}
     ${simple && !met.length ? '' : '<button class="plain" value="new">Start a new career</button>'}<button class="plain" type="button" data-sound></button></div>`, [], 'low');
-  if (choice === 'shift') { c.shift(); save(); } else if (choice === 'new') await newCareer(); else if (choice) await sitDown(choice);
+  walked = ''; if (choice === 'shift') { c.shift(); save(); } else if (choice === 'new') await newCareer(); else if (choice) await sitDown(choice);
 }
 
 // ---------- start ----------
