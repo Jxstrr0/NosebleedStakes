@@ -10,7 +10,7 @@ import { openRoom, portrait } from './room.js';
 import { ENTRANCE, inOrder } from './flair.js';
 import { sideTable } from './side-table.js';
 import { dailyTable } from './daily-table.js';
-import { sound, play } from './sound.js';
+import { sound, play, hush } from './sound.js';
 import { openShelf, shelfButton, prize } from './shelf.js';
 import { habit, watching } from './finals.js';
 import { GRUDGES, REVENGE, rivalNews } from './rivals.js';
@@ -178,7 +178,7 @@ function breathe() { room.push = 0; $('table').classList.remove('hush'); }
 // The table is yours, or you're out of chips. A moment before the words. A tap skips it.
 async function lastLight(end) {
   if (end !== 'won' && end !== 'broke') return; runout = true; const won = end === 'won'; $('table').classList.add(won ? 'gold' : 'broke'); room.push = won ? .7 : -1; room.lamp = won ? 1.25 : .5;
-  if (won) { story(''); room.clear(); for (const i of [1, 2, 3]) room.leave(i); room.tricks.cleaned(); } await wait(won ? 2600 : 1700); runout = false;
+  if (won) { story(''); room.clear(); for (const i of [1, 2, 3]) room.leave(i); room.tricks.cleaned(); } else play('broke', .4); await wait(won ? 2600 : 1700); runout = false;
 }
 function lightsUp() { shout(''); $('table').classList.remove('gold', 'broke'); room.lamp = 1; room.unpour(); breathe(); }
 let runout = false; // all in and called: a tap turns the next card now
@@ -189,7 +189,7 @@ const chipsFor = n => Math.ceil(n / 10);
 let given = false; // has this hand's pot gone to whoever won it?
 function paid(seat, chips, ante, all) {
   if (chips <= 0) return; const hand = night.g, worth = () => night?.g === hand && !given ? landed += chips : null;
-  if (all) { play('shove', .1); return room.shove(seat, worth); } // the whole stack goes in
+  if (all) { play('allin'); play('shove', .1); return room.shove(seat, worth); } // the whole stack goes in
   room.setPile(seat, night.before[seat] - night.g.put[seat]); if (seat && !ante && !hurry) room.tricks.bet(night.people[seat], seat, 4, chipsFor(chips), worth); else room.throwChips(seat, 4, chipsFor(chips), worth, ante ? .3 : 1);
 }
 async function hand() {
@@ -270,7 +270,7 @@ async function ending() {
   for (let i = 1; i < 4; i++) room.flush(i, night.angry[i] ? .95 : 0);
   for (const i of r.busted) if (alone && !night.end && !night.took[i]) room.tricks.knockout(i, worth(0)); // truly out, not just calling it a night: their last chip rolls over to you
   const had = career.goal?.done; if (career.afterHand()) lines.push('<b>Your best hand yet.</b>');
-  const reached = !had && career.goal?.done; if (reached) { lines.push(`<b>That’s tonight’s goal.</b> The night crew owes you ${dollars(career.room.tip)}.`); play('rake', .35); } goalLine();
+  const reached = !had && career.goal?.done; if (reached) { lines.push(`<b>That’s tonight’s goal.</b> The night crew owes you ${dollars(career.room.tip)}.`); play('goal', .5); } goalLine();
   did.fill(''); words(); story(lines.join(' ')); save(); remark();
   if (r.shown && inIt) await teach('show', won ? 'You had the best five' : 'Someone had better', `The best five cards take the pot. <b>Hand ranks</b>, at the top of the screen, shows what beats what.${r.lessons.length ? ' And look at what you just learned about a face.' : ''}`);
   if (career.canBuyBack) {
@@ -454,7 +454,7 @@ const upright = matchMedia('(max-aspect-ratio: 11/10)'), fit = () => { room.inse
 fit(); addEventListener('resize', fit); new ResizeObserver(() => document.documentElement.style.setProperty('--moves', `${$('moves').offsetHeight}px`)).observe($('moves'));
 room.dress({ face: 'dark' }); // the deck Kelbo picked, After dark: black cards with bright suits
 // Drag to lean in your seat. Start on your cards instead and you've picked them up: push them away and let go to fold.
-room.onhear = (what, loud) => play(what === 'turn' ? 'flip' : what, 0, loud); // cards and knuckles are heard when they land, even in slow motion
+room.onhear = (what, loud) => { if (what === 'turn') hush('tension'); play(what === 'turn' ? 'flip' : what, 0, loud); }; // cards and knuckles are heard when they land, even in slow motion
 let drag = null, held = null, peeling = null; // peeling: rolling back the edge of your own cards to see them. Let go and you pick them up
 const el = $('table');
 const pushed = e => Math.max(0, Math.min(1, (held.y - e.clientY) / 130));

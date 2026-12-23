@@ -36,6 +36,7 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
     move(g, { p: at, r: [DOWN - .35, 0, 0], s: 1.05, ease: 'soft' }, .5, 0, .1);
     const stops = [[0, 0], [.2, .3], [.36, .32], [.6, .46], [.84, .48], [1, .56]];
     for (const t of calm ? [.55] : [.55, 1.27, 2.23]) after(t, () => hear('peel')); // each time the edge moves
+    if (!calm) after(.35, () => hear('tension'));
     run(calm ? .5 : 2, t => { const n = Math.max(1, stops.findIndex(s => s[0] >= t)), [a, x] = stops[n - 1], [b, y] = stops[n]; curl(g, x + (y - x) * ease((t - a) / (b - a)), .3, .12, -1); }, .55, () => {
       hear('turn'); run(.16, t => curl(g, .56 * (1 - t), .3, .12, -1)); move(g, { p: [at[0], .55, at[2]], r: [UP + .35, 0, 0], ease: 'soft' }, .26, 0, .2, () => move(g, { p: home, r: [UP, 0, turn], s: BOARD.size, ease: 'soft' }, .36, .45, .05, () => { order(g, 1); hear('deal'); })); });
     return calm ? 1.2 : 4;
@@ -74,7 +75,8 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
         if (i < n - 1) return move(m, { p: [b.x, b.y, b.z], r: [Math.PI * 2, 4 + i, 0], land: 'toss' }, .55, wait, .34, () => done(m));
         const side = Math.sign(a.x) || 1, mid = BOARD.z - .5, end = new THREE.Vector3(.1 * side, 0, mid), path = new THREE.CatmullRomCurve3([[a.x * .82, 0, a.z + .1], [a.x * .5, 0, mid + .28], [-.02 * side, 0, mid + .34], [-.22 * side, 0, mid + .12], [end.x, 0, end.z]].map(p => new THREE.Vector3(...p))), long = path.getLength(), dir = new THREE.Vector3(), axle = new THREE.Vector3(), q = new THREE.Quaternion(); let facing = 0;
         run(.85, t => { const u = 1 - (1 - t) ** 1.7; path.getPointAt(u, m.position); path.getTangentAt(u, dir); axle.set(dir.z, .16 * t, -dir.x).normalize(); facing = Math.atan2(axle.z, axle.x); m.position.y = CHIP.r + .02 * Math.abs(Math.sin(t * 20)) * (1 - t); m.quaternion.setFromUnitVectors(UPWARD, axle).premultiply(q.setFromAxisAngle(axle, u * long / CHIP.r)); }, wait, () => {
-          hear('chip'); run(.75, t => { const lean = Math.PI / 2 * (1 - t) ** 1.4 * .97, a = facing + t * t * 34 + t * 5; axle.set(Math.sin(lean) * Math.cos(a), Math.cos(lean), Math.sin(lean) * Math.sin(a)); m.quaternion.setFromUnitVectors(UPWARD, axle); m.position.set(end.x, CHIP.r * Math.sin(lean) + CHIP.h / 2 * Math.cos(lean), end.z); }, 0, () => { m.rotation.set(0, 0, 0); hear('chip', .7); move(m, { p: [b.x, b.y, b.z], ease: 'soft' }, .3, .2, .05, () => done(m)); }); [.3, .5, .64, .75, .83, .9].forEach((s, i) => after(s * .75, () => hear('chip', .5 - i * .06))); }); });
+          run(.75, t => { const lean = Math.PI / 2 * (1 - t) ** 1.4 * .97, a = facing + t * t * 34 + t * 5; axle.set(Math.sin(lean) * Math.cos(a), Math.cos(lean), Math.sin(lean) * Math.sin(a)); m.quaternion.setFromUnitVectors(UPWARD, axle); m.position.set(end.x, CHIP.r * Math.sin(lean) + CHIP.h / 2 * Math.cos(lean), end.z); }, 0, () => { m.rotation.set(0, 0, 0); move(m, { p: [b.x, b.y, b.z], ease: 'soft' }, .3, .2, .05, () => done(m)); }); }); });
+      after((n - 1) * .13, () => hear('wobble', .8)); // 1.6 seconds, the same as the roll and the rattle
       return 2.4;
     },
   };
@@ -118,14 +120,14 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
       if (!flip) return move(m, { p: home(i), ease: 'soft' }, .3, .05 + i * .02, .06, done); hear('chip'); move(m, { p: home(i), r: [Math.PI * 8, 0, 0], land: 'toss' }, .95, .1, 1.5, () => { m.rotation.x = 0; done(); }); }); }); return 1.6;
   }
   // A big one: the lamp takes a knock as the pot comes over.
-  function big(worth) { swing(.13); shake(.03); hear('shove'); return restack(0, worth); }
+  function big(worth) { swing(.13); shake(.03); hear('bigwin'); return restack(0, worth); }
   // Somebody's out. Their very last chip rolls across the table to you, and only then do they get up.
   function knockout(seat, worth) {
     const s = SEATS[seat], m = chip(1), side = Math.sign(s.x), path = new THREE.CatmullRomCurve3([[s.stack[0][0], 0, s.stack[0][1]], [s.x * .45, 0, -.1], [-side * .22, 0, HERE.pour * .46], [.1, 0, HERE.pour * .87], [-.12, 0, HERE.pour * 1.08]].map(p => new THREE.Vector3(...p))), long = path.getLength(), dir = new THREE.Vector3(), axle = new THREE.Vector3(), q = new THREE.Quaternion(); let facing = 0;
-    order(hands()[0][0] || { front: {}, rear: {} }, 3); hear('chip'); coming[0]++;
+    order(hands()[0][0] || { front: {}, rear: {} }, 3); hear('spin'); coming[0]++;
     run(1.5, t => { const u = 1 - (1 - t) ** 1.6; path.getPointAt(u, m.position); path.getTangentAt(u, dir); axle.set(dir.z, .12 * t, -dir.x).normalize(); facing = Math.atan2(axle.z, axle.x); m.position.y = CHIP.r; m.quaternion.setFromUnitVectors(UPWARD, axle).premultiply(q.setFromAxisAngle(axle, u * long / CHIP.r)); }, 0, () =>
-      run(1, t => { const lean = Math.PI / 2 * (1 - t) ** 1.4 * .97, a = facing + t * t * 36 + t * 5; axle.set(Math.sin(lean) * Math.cos(a), Math.cos(lean), Math.sin(lean) * Math.sin(a)); m.quaternion.setFromUnitVectors(UPWARD, axle); m.position.y = CHIP.r * Math.sin(lean) + CHIP.h / 2 * Math.cos(lean); }, 0, () => { m.rotation.set(0, 0, 0); hear('chip'); const b = slot(0, piles[0].length); move(m, { p: [b.x, b.y, b.z], ease: 'soft' }, .35, .25, .1, () => { hear('chip'); join(0, [m], worth); }); }));
-    for (const t of [1.8, 2, 2.15, 2.27, 2.37]) after(t, () => hear('chip', .4)); after(2.5, () => { shake(.02); hear('knock'); leave(seat); }); return 3.6;
+      run(1, t => { const lean = Math.PI / 2 * (1 - t) ** 1.4 * .97, a = facing + t * t * 36 + t * 5; axle.set(Math.sin(lean) * Math.cos(a), Math.cos(lean), Math.sin(lean) * Math.sin(a)); m.quaternion.setFromUnitVectors(UPWARD, axle); m.position.y = CHIP.r * Math.sin(lean) + CHIP.h / 2 * Math.cos(lean); }, 0, () => { m.rotation.set(0, 0, 0); const b = slot(0, piles[0].length); move(m, { p: [b.x, b.y, b.z], ease: 'soft' }, .35, .25, .1, () => { hear('chip'); join(0, [m], worth); }); }));
+    after(2.5, () => { shake(.02); hear('knock'); leave(seat); }); return 3.6;
   }
   // The deck goes up like a fountain and comes down all over the table.
   function spring() {
@@ -133,7 +135,7 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
       after(i * .035, () => { g.visible = true; }); move(g, { p: [Math.cos(a) * far * 1.1, .015 + i * .003, -.5 + Math.sin(a) * far * 1.2], r: [DOWN + Math.PI * 2 * (i % 2 ? 1 : -1), a, i], ease: 'out' }, 1.5 + (i % 4) * .1, i * .035, 1.7 + (i % 5) * .15, () => after(.7, () => move(g, { s: .001 }, .2, 0, 0, () => fresh(g)))); }
   }
   // The table is yours.
-  function cleaned() { swing(.2); shake(.04); hear('shove'); spring(); after(.5, () => pour()); return 3; }
+  function cleaned() { swing(.2); shake(.04); hear('beaten'); spring(); after(.5, () => pour()); return 3; }
 
   // ---------- between hands ----------
   function shuffle() {
