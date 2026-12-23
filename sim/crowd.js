@@ -97,7 +97,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     await Promise.all([lane(), lane(), lane(), lane()]);
     console.log(`\n${TABLES[name].name}   (bets that are bluffs: ${bets})\n${out.join('\n')}`);
   }
-} else if (!isMainThread) {
+} else if (!isMainThread && workerData.name) { // side.js starts its own workers
   const { hero, n, name, plan } = workerData, table = TABLES[name], rates = measure(table); let won = 0, hands = 0, foes = 0, up = 0, ahead = 0, broke = 0;
   for (let i = 0; i < n; i++) { const r = sit(hero, 1 + i * 7919, table, rates, null, CLEAR, plan); won += r.won; up += (r.chips - 200) / 4; ahead += r.chips > 200; broke += !r.chips; hands += r.hands; foes += r.foes; }
   parentPort.postMessage({ line: `  ${hero.padEnd(13)} ${up < 0 ? '' : '+'}${(up / n).toFixed(1)} big blinds a night, ${(up / hands * 100).toFixed(0)} per 100 hands   ahead ${(ahead / n * 100).toFixed(0)}%   cleans them out ${(won / n * 100).toFixed(0)}%   broke ${(broke / n * 100).toFixed(0)}%   ${(hands / n).toFixed(0)} hands, ${(foes / n).toFixed(1)} against you after the flop`, bets: table.people.map(w => `${PEOPLE[w].name} ${(rates[w].raise.bluff * 100).toFixed(0)}%, folds ${(rates[w].early * 100).toFixed(0)}/${(rates[w].late * 100).toFixed(0)}%`).join(', ') });

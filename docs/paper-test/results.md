@@ -47,3 +47,18 @@ Reading faces came out ahead at all three, but at any one table the gap is close
 **Leaving after one lucky hand** (1,000 nights each at the regulars, before the others' stacks were made smaller): someone
 who outplays people made about 10 big blinds a night by staying up to 40 hands, 4 by leaving once ten up, 1 by leaving after any win, and 1
 by leaving before the blinds reached them. Someone who only waits for cards loses either way.
+
+## Side games in a career (22 December 2026)
+
+`node sim/side.js`: 240 real nights at each table, then 4,000 careers a line. Baccarat after every night of poker,
+three hands at the limit (a fifth of the room's buy-in).
+
+| Good poker player who... | High-limit room by | Nosebleeds by | Gets there in 150 nights |
+| --- | --- | --- | --- |
+| never gambles | night 37 | night 48 | 97% |
+| bets the most on the banker | night 39 | night 51 | 97% |
+| bets the most on a tie | night 53 | night 72 | 86% |
+| bets the least on the player | night 37 | night 48 | 97% |
+
+Gambling never speeds a career up, and betting big on ties slows it down a lot. Someone who only waits for good
+cards almost never gets to the nosebleeds, and gambling doesn't change that (0.1% or less every way).
