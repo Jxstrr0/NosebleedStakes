@@ -50,7 +50,7 @@ export function afterNight(c, n, end) {
     const seat = n.cleaned.findLast(i => n.after(n.people[i])); return seat && !c.final && end !== 'caught' ? { who: n.people[seat], how: 'settled', learned: settle(c, n.people[seat]) } : null;
   }
   if (!who) {
-    if (c.rival || c.final || end === 'caught' || c.nights < c.rested || !n.cleaned.length) return null;
+    if (c.rival || c.final || end === 'caught' || end === 'raid' || c.nights < c.rested || !n.cleaned.length) return null;
     c.rival = { who: n.people[n.cleaned.at(-1)], room: c.room.id, back: c.nights }; return { who: c.rival.who, how: 'new', learned: '' };
   }
   const how = n.cleaned.includes(seat) ? 'settled' : n.brokeBy.includes(seat) ? 'even' : 'still', out = { who, how, learned: '' };
