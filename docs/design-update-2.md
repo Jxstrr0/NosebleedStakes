@@ -23,7 +23,7 @@ From Kelbo, 22 December 2026 (evening, Saskatchewan time), after playing the one
 | How does a career end? | Your reputation picks the ending: clean, crooked or in between. You can keep playing after. |
 | How do we teach someone new? | The first night is the lesson: a gentle staff game after closing, one thing at a time, and you can skip it. |
 | Which sounds go in first? | Cards, chips, room noise and late-night lounge music. No voices for now. The music can be made with ElevenLabs: quote the credits and wait for a yes. |
-| Which side games go in? | Baccarat and blackjack. No roulette. |
+| Which side games go in, and where? | Blackjack on the main floor and baccarat in the high-limit room. No roulette. The staff game is poker only. |
 
 Reputation is counted and saved from the first night. The endings and final tables come after the fun check.
 The art style is being compared in a separate thread.

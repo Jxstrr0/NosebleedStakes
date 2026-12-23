@@ -67,7 +67,8 @@ tests and the pretend players after any change to `players.js`.
 | `players.js` | The people: how they play, their looks, what they notice about you |
 | `crowd.js` | One night at a full table, and how each table plays (`TABLES`) |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
-| `side.js` | The side games on your way out: baccarat, and the limits that keep them from beating poker as a way up |
+| `side.js`, `blackjack.js` | The side games on your way out: baccarat and the blackjack rules, which room has which, and the limits that keep them from beating poker as a way up |
+| `side-table.js` | The side games on screen |
 | `looks.js` | How each look moves the face, and everything people say |
 | `people.js` | Draws the people, lit by the lamp |
 | `game.js`, `index.html`, `style.css` | Runs the career on screen: lobby, night, your taps, the first night's lesson, saving on the phone. `?seed=5` starts a repeatable career, `?speed=.2` plays faster |
