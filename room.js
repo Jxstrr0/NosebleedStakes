@@ -406,7 +406,7 @@ export function openRoom(canvas) {
   // Puts them in their chair: feet out of sight, wrists on the rail, chest to the table and face the way the look says.
   function sit(p, i, k) {
     const m = p.model, s = p.seat, h = s.half * .95, end = i === 1 || i === 3, turn = s.turn, q = p.pose;
-    m.all.scale.setScalar(h); m.all.rotation.y = turn; m.all.position.set(s.x + (end ? Math.sign(s.x) * (.58 * shaped - .28) * h : 0), RAIL + TABLE_AT * h, s.z - (end ? -.05 : .75 * h) - p.back);
+    m.all.scale.setScalar(h); m.all.rotation.y = turn; m.all.position.set(s.x + (end ? Math.sign(s.x) * (.55 * shaped - .25) * h : 0), RAIL + TABLE_AT * h, s.z - (end ? -.05 : .75 * h) - p.back);
     m.lean = end ? .24 - .12 * shaped : 0; // the two at the ends lean in, so their chests are behind the edge of the glass and not over it
     if (!p.at) m.at = p.at = restAt(p, i);
     m.turn(q, (q.yaw - s.yaw) * 1.1 + (end ? -turn * .3 : s.yaw - turn)); m.settle(calm ? 0 : Math.sin(real * 1.6 + i) * .018); m.light(k, p.fade);
