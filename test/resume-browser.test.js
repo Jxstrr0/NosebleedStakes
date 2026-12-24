@@ -36,7 +36,7 @@ async function playUntil([moment, first, key]) {
   let caught = null; const write = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { write.call(this, k, v); const n = nosebleeds.night; if (here && k === key && n?.g && nosebleeds.career.sitting) { meet(n); if (here(n, n.g)) caught = now(); } };
   while (Date.now() - began < 90000) {
     if (caught) return caught;
-    const n = nosebleeds.night, g = n?.g, all = [...document.querySelectorAll('#moves button:not(:disabled)')], say = t => all.find(b => b.innerText.startsWith(t));
+    const n = nosebleeds.night, g = n?.g, all = [...document.querySelectorAll('#moves:not(.ahead) button:not(:disabled)')], say = t => all.find(b => b.innerText.startsWith(t));
     if (!n && card() && $('#card .desk')) { if (counted || !fresh) return { ...now(), at: 'lobby' }; const { event } = nosebleeds.career; $(`#card [data-room="${event?.room ?? first}"]`).click(); $('#sit').click(); await nap(5); continue; }
     if (n) meet(n);
     if (moment === 'welcome' && n && !g && card() && $('#card .go')?.innerText === 'Deal' || moment === 'asked' && g?.over && nosebleeds.career.sitting && (say('Next hand') || say('Go on'))) return now();

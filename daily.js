@@ -99,6 +99,7 @@ export class Daily {
   // What a career can do that this can't.
   has() { return false; } can() { return false; }
   get canRead() { return false; } get canShow() { return false; } get canBuyBack() { return false; }
+  get short() { return 0; } get refill() { return 0; } topUp() { return 0; } // everyone gets the same chips
   get goal() { return null; } get final() { return ''; } get danger() { return 0; } get standing() { return 'between'; }
 }
 

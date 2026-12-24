@@ -10,7 +10,8 @@ import { TWISTS } from './twists.js';
 export const KEY = 'nosebleeds-career', WAITING = `${KEY}-waiting`, TOP = `${KEY}-top`; // TOP: { pins: { bus: ['clean'] } }, there once you've reached any ending
 const here = {}; // a private window may not let us save, so keep a copy for as long as the page is open
 const read = k => { if (k in here) return here[k]; try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const write = (k, v) => { here[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* only until the page closes */ } };
+let moved = false; // a file has just been loaded, and the page is about to open again: nothing may write the old career back over it
+const write = (k, v) => { if (moved) return; here[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* only until the page closes */ } };
 export const store = career => write(KEY, career.save());
 
 // Call when a career loads and when it reaches an ending. It counts endings from before there were harder careers.
@@ -22,6 +23,16 @@ export function remember(c) {
 export const unlocked = () => !!read(TOP);
 export const pins = () => read(TOP)?.pins || {};
 export const waiting = () => { const w = read(WAITING); return w?.v === 1 ? new Career(w.seed, w) : null; };
+
+// All of it, for a file (backup.js), and all of it back again. What you've unlocked is only ever added to. Returns false, with
+// nothing changed, if this browser won't keep it.
+export const everything = () => ({ career: read(KEY), waiting: read(WAITING), top: read(TOP) });
+export function replaceEverything({ career, waiting, top }) {
+  const old = [KEY, WAITING, TOP].map(k => { try { return localStorage.getItem(k); } catch { return null; } }), pins = { ...read(TOP)?.pins }; for (const [k, v] of Object.entries(top?.pins || {})) pins[k] = [...new Set([...pins[k] || [], ...v])];
+  const put = (k, text) => text === null ? localStorage.removeItem(k) : localStorage.setItem(k, text);
+  try { put(KEY, JSON.stringify(career)); put(WAITING, waiting && JSON.stringify(waiting)); put(TOP, top || read(TOP) ? JSON.stringify({ pins }) : null); return moved = true; }
+  catch { try { [KEY, WAITING, TOP].forEach((k, i) => put(k, old[i])); } catch { /* it couldn't be written to in the first place */ } return false; }
+}
 
 // Puts everything on one career's shelf onto another's.
 export function sameShelf(from, to) {

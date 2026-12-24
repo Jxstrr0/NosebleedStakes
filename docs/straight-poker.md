@@ -41,6 +41,22 @@ The first three are 60 careers each and the rest are 20, so those are rough.
 - This is slower than the old career, which ended around night 34 to 43. `LEVEL` and the opening amounts are the knobs.
 - Shoving loses money everywhere. It only gets anywhere because the night crew's shifts keep handing you a fresh start.
 
+## Topping up
+
+Between hands you can go back to a full 200 chips out of your bankroll, by tap or by itself (settings page). It counts as paid in, so a
+night's profit stays true. Going broke still ends the night. By itself it only happens when your bankroll covers all of it. The daily table has none.
+
+`TOPUP=1 node sim/climb.js 20 60 good,waits` tops up after every hand. Only 20 careers a player, so these are rough:
+
+| Player | High-limit, half by night | Nosebleeds | Ending | Broke at the staff game |
+| --- | --- | --- | --- | --- |
+| Plays the people | 30 | 55% did | 5% did | 15% of nights |
+| Plays the people, tops up | 20 | 75% did | 30% did | 7% |
+| Waits for cards | 52 | none | none | 5% |
+| Waits for cards, tops up | 39 | 5% did | none | 3% |
+
+Playing well gains the most from it, so it doesn't make waiting a better plan.
+
 ## The poker (`nolimit.js`)
 
 - Ordinary no-limit hold'em: blinds of 1 and 2, no ante, everyone on 200 chips (100 big blinds), and no cap on a hand.

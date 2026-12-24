@@ -26,7 +26,7 @@ async function playNight([end, where]) {
   await until('the lobby again', () => {
     if (!nosebleeds.night && lobby()) return true;
     if ($('#card').open) { const words = $('#card').innerText.trim(); if (words !== seen.at(-1)) seen.push(words); ($('#card .go') || $('#card button:not([type=button])'))?.click(); return false; }
-    const all = [...document.querySelectorAll('#moves button:not(:disabled)')].filter(b => !b.innerText.startsWith('Skip to')), say = t => all.find(b => b.innerText.startsWith(t)); (say('Fold') || say('Check') || say('Go on') || say('Go home') || all.at(-1))?.click();
+    const all = [...document.querySelectorAll('#moves:not(.ahead) button:not(:disabled)')].filter(b => !b.innerText.startsWith('Skip to')), say = t => all.find(b => b.innerText.startsWith(t)); (say('Fold') || say('Check') || say('Go on') || say('Go home') || all.at(-1))?.click();
   });
   return seen;
 }

@@ -167,6 +167,15 @@ export class Career {
     if (!this.canBuyBack) return false; this.used.shoe = 1; this.bank -= this.room.buyIn; this.paid += this.room.buyIn;
     this.night.stacks[0] = this.sitting.chips = NIGHT.stack; this.night.end = null; return true;
   }
+  // Topping up: between hands, back to a full stack out of your own money, as at any cash game. It only refills chips you still
+  // have, so going broke still ends the night. What you add counts as paid in, or the night would look better than it was.
+  // `short` is how many chips it would take right now (0 if you can't), and `refill` how many of those you can pay for.
+  get short() { const n = this.night; return n?.table.deep && !n.table.prizes && !n.end && (!n.g || n.g.over) && n.stacks[0] ? Math.max(0, NIGHT.stack - n.stacks[0]) : 0; }
+  get refill() { return Math.min(this.short, Math.floor(this.bank * NIGHT.stack / this.room.buyIn)); }
+  topUp() {
+    const chips = this.refill; if (!chips) return 0; const cost = this.dollars(chips); this.bank -= cost; this.paid += cost; this.night.stacks[0] += chips;
+    this.sitting.chips = this.night.worth; this.sitting.added = (this.sitting.added || 0) + chips; return chips;
+  }
   // Clean: the last look someone gave you, a few times a night.
   watchAgain(seat) {
     if (!this.has('watch') || this.watched >= EDGES.watch.each) return null;
@@ -187,7 +196,7 @@ export class Career {
   }
   // The night is over (or you got up). Returns what it came to.
   finish() {
-    const n = this.night, room = this.room, out = { end: n.end || 'left', table: this.table, chips: n.worth, first: false, opened: [], ban: 0, offer: null, ending: '', how: this.how || (n.outcome?.twin ? 'twin' : null) }, before = this.best;
+    const n = this.night, room = this.room, out = { end: n.end || 'left', table: this.table, chips: n.worth, first: false, added: this.dollars(this.sitting.added || 0), opened: [], ban: 0, offer: null, ending: '', how: this.how || (n.outcome?.twin ? 'twin' : null) }, before = this.best;
     // Police in the room and you've been cheating: that's being caught too, and it's always a ban.
     const booked = out.end === 'raid' && (this.moves > 0 || !!this.used?.ace); if (booked) { this.deeds.caught++; out.ban = this.self.ban || BAN; this.banned[room.id] = this.nights + out.ban; }
     if (out.end === 'caught') { this.deeds.caught++;              // first time: what's on the table. Second time: a ban as well

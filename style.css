@@ -79,11 +79,15 @@ header .icon, .chip.icon { width: 46px; padding: 0; flex: none; } .icon svg { di
 #moves.list { grid-auto-flow: row; gap: 8px; } #moves.list > button, #moves.list > button:not(.edge):first-of-type { border: 1px solid var(--line); border-radius: 6px; } #moves.list .edge { position: static; max-width: none; }
 
 /* how much (bet.js), over the buttons in the same block of glass */
-#moves:has(.size) { grid-auto-flow: row; grid-template-columns: 1fr 1.1fr 1.2fr; }
+#moves:has(.size) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .size { grid-column: 1 / -1; display: grid; grid-template-columns: 50px 1fr 50px; align-items: center; gap: 2px 8px; padding: 9px 10px 4px; border-radius: 9px 9px 0 0; background: var(--glass); box-shadow: var(--rim); }
 .size div { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .size button { min-height: 44px; padding: 0 2px; border: 1px solid var(--line); border-radius: 5px; background: none; font-size: 16px; white-space: nowrap; }
 .size > button { border: 0; font-size: 28px; line-height: 1; } .size [aria-pressed=true] { border-color: var(--edge); background: #1d4339; color: var(--bright); font-weight: 600; }
 #moves:has(.size) > button:not(.edge) { border-radius: 0; } #moves:has(.size) > button:not(.edge):first-of-type { border-radius: 0 0 0 9px; } #moves:has(.size) > button:not(.edge):last-of-type { border-radius: 0 0 9px 0; }
+
+/* picked ahead, while the others decide: the same places as Fold and Check or Call. Only the one you've chosen is lit, with a tick */
+#moves.ahead { grid-template-columns: repeat(3, minmax(0, 1fr)); } #moves.ahead button { background: rgb(7 16 14 / .9); color: var(--soft); font-size: 17px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--line); } #moves.ahead small { color: inherit; }
+#moves.ahead [aria-pressed=true] { background: #2f7d67; color: var(--bright); font-weight: 600; } #moves.ahead [aria-pressed=true]::before { content: '✓ '; }
 
 @media (max-width: 560px) and (max-aspect-ratio: 11/10) { .tape, .tag em { padding: 4px 8px 5px; font-size: 16px; text-align: center; } .tag .tape b, #have b { display: block; margin: 0; } .tag .backs { font-size: 16px; } #pot { font-size: 29px; } #have b { font-size: 20px; } } /* four people side by side on a phone */
 @media (max-aspect-ratio: 11/10) { #table:has(~ #moves.list) #have { visibility: hidden; } }
@@ -117,6 +121,8 @@ dialog.notes { margin-bottom: 0; max-height: 62dvh; border-radius: 10px 10px 0 0
 .volumes { display: grid; gap: 2px; padding: 0 0 12px; border-bottom: 1px solid var(--line); } .volumes label { display: grid; grid-template-columns: 124px 1fr; align-items: center; }
 input[type=range] { --at: 50%; appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 46px; margin: 0; background: linear-gradient(90deg, #dffbf1 var(--at), #35594f 0) center / 100% 3px no-repeat; cursor: pointer; touch-action: none; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f2fffa; box-shadow: 0 0 16px rgb(130 235 205 / .7); } input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f2fffa; box-shadow: 0 0 16px rgb(130 235 205 / .7); }
+
+#set-file { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); } #file-ask { display: grid; gap: 12px; scroll-margin-bottom: 84px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .two .plain:disabled { opacity: .5; }
 
 /* between nights */
 dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; } dialog.lobby::backdrop { background: linear-gradient(rgb(2 5 4 / .1), rgb(2 5 4 / .5)); }
