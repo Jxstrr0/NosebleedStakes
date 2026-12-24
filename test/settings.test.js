@@ -10,7 +10,7 @@ const saved = () => { const c = new Career(5); Object.assign(c, { taught: true, 
 function helpers() {
   const $ = s => document.querySelector(s), nap = ms => new Promise(ok => setTimeout(ok, ms));
   const until = async (what, fn) => { for (let i = 0; i < 1600; i++) { const got = fn(); if (got) return got; await nap(15); } throw new Error(`waited too long for ${what}. On screen: ${$('#card').open ? $('#card').innerText : $('#story').innerText}`); };
-  const move = t => [...document.querySelectorAll('#moves button:not(:disabled)')].find(b => b.innerText.startsWith(t)), slide = (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); };
+  const move = t => [...document.querySelectorAll('#moves:not(.ahead) button:not(:disabled)')].find(b => b.innerText.startsWith(t)), slide = (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); };
   const sit = async () => {
     await until('the game to load', () => window.nosebleeds); const { room } = nosebleeds; room.draw = () => {}; Object.defineProperty(room, 'moving', { get: () => false }); // no pictures: see browser.test.js
     await until('the lobby', () => { $('dialog.title[open] .first')?.click(); return $('#card').open && $('#card [data-room]'); });
