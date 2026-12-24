@@ -78,8 +78,15 @@ glass. Five places for the board are etched into it, and hidden for the side gam
   phones and in wide windows. Run it after changing a seat, a size, the camera, a gesture or a person's drawing.
 - The table follows `TABLE` and `BOARD`, so change its shape there. Keep stacks on the felt, not on the rail.
 
+- **Arms** (Kelbo, 23 December 2026: "close but not perfect"). The elbow has its own bone and only folds one way, the shoulder swings, and the
+  twist is spread along the upper arm. Elbows never go through the glass, and the two at the ends lean in, so their chests stay behind the edge.
+  Resting hands lie on the glass, clear of the chips and the board (`restAt` in `room.js`). `test/arms.test.js` checks everybody.
+- **Hands do what the chips and cards do.** A move in `GESTURES` (`room.js`) is a list of times and places, like "their chips" or "their cards", and
+  a hand goes through them in one smooth line. The chips or cards wait for the hand (`LEAD` in `flair.js`). Change one and check the other.
+- **Motion is short, calm and never in the way.** Cards slide out face down and then turn. Words and buttons rise in under a fifth of a second and
+  work straight away. A tap skips the rest of somebody's thinking, and it can never check for you by accident. Less motion turns it all off.
 - **People are real 3D** (Kelbo, 23 December 2026: "full 3D"). `solid.js` builds each one in code from their measurements in `CAST`, so
-  there's nothing to download. A person is one mesh with 16 bones, drawn twice (the ink is the same mesh, a little bigger, inside out).
+  there's nothing to download. A person is one mesh with 22 bones, drawn twice (the ink is the same mesh, a little bigger, inside out).
   The face is a small live drawing (`People.features`) wrapped around the head, so every look works as it did. The clothes are the old
   drawing with its shadows off, wrapped around the body once. The light has four tones that melt into each other.
 - **Hair, hats, collars and jewellery** are in `solid-looks.js`: `HAIR` has a line for each person, and locks are laid on the head like

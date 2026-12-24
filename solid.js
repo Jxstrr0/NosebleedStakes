@@ -8,7 +8,7 @@ const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math
 const T = LAMP.solid;
 const FLAT = { ...LAMP, key: '#ffffff', shade: '#ffffff', style: { ...LAMP.style, deep: .0001, rim: 0, mid: false } }; // the same drawing with no shadows, because the shape makes its own
 const at = (list, y) => { for (let i = 1; i < list.length; i++) if (y <= list[i][0]) { const [a, u] = list[i - 1], [b, v] = list[i]; return lerp(u, v, clamp((y - a) / (b - a), 0, 1)); } return list.at(-1)[1]; };
-const UP = 1.95, LOW = 1.75, NECK = 1.25, SHRINK = .9; // upper arm, forearm, where the head turns, and how big the head is beside the body
+const UP = 1.85, LOW = 1.75, NECK = 1.25, SHRINK = .9; // upper arm, forearm, where the head turns, and how big the head is beside the body
 export const TABLE_AT = 4.02;                      // how far below the middle of the face the table is
 
 // ---------- shapes ----------
@@ -33,6 +33,11 @@ function skullOf(k) {
   return (y, a, big = 1, more = 0) => { const c = Math.cos(a), w = at(W, y) * big + more, deep = (c > 0 ? at(FRONT, y) * (y > L - .12 ? clamp((L - y) / .12, .35, 1) : 1) : at(BACK, y)) * big + more; return [Math.sin(a) * w, y, Math.sign(c) * Math.abs(c) ** (c > 0 ? .82 : 1) * deep]; };
 }
 
+// The bones: the body, the head, then ten for each arm. A shoulder swings, the upper arm twists along its length, and the elbow has
+// a bone of its own halfway between the two halves of the arm, so it stays round however far it bends.
+const HEAD = 1, ARM = d => d < 0 ? 2 : 12, SWING = 0, TWIST = 1, UPPER = 2, ELBOW = 3, FORE = 4, HAND = 5, FINGER = 6, BONES = 22;
+// How thick a sleeve is on the way down: a round shoulder, narrower above the elbow, fuller just below it, and a neat wrist.
+const THICK = [[.0, .33], [.25, .36], [.6, .345], [1.1, .305], [UP - .22, .275], [UP, .27], [UP + .3, .28], [UP + .7, .255], [UP + LOW - .3, .205], [UP + LOW - .12, .198]];
 const built = {}, FS = 140; // FS: dots of face drawing for each half head
 export function solidPeople() {
   // Four tones that melt into each other, and a cool edge on both sides from the lit glass. The numbers are `solid` in paint.js.
@@ -51,10 +56,9 @@ export function solidPeople() {
     const k = People.CAST[who], h = HAIR[who] || HAIR.dealer, sw = People.shoulders(who, k), skull = skullOf(k), [cloth, cuff] = k.sleeve || People.SLEEVE[who] || h.sleeve, big = k.hand || 1;
     // ---- one mesh, put together from parts. Every point knows its colour, its ink and which bones it follows
     const P = [], N = [], UV = [], INFO = [], TINT = [], BI = [], BW = [], F = [], col = new THREE.Color();
-    const HEAD = 1, ARM = d => d < 0 ? 2 : 9, UPPER = 0, FORE = 1, HAND = 2, FINGER = 3; // bones: body, head, then seven for each arm
     function part(geo, colour, bone, o = {}) { // bone: a number, or a function of the point (y down) giving [bone, bone, share of the second]
       if (o.move) geo.applyMatrix4(o.move); const own = o.paint; const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, base = P.length / 3; if (!own) col.set(colour);
-      for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); UV.push(uv?.getX(i) ?? 0, uv?.getY(i) ?? 0); INFO.push(o.kind || 0, o.ink ?? .026, o.skin ? .12 : o.edge ?? .5); if (own) col.set(own[i]); TINT.push(col.r, col.g, col.b);
+      for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); UV.push(uv?.getX(i) ?? 0, uv?.getY(i) ?? 0); INFO.push(o.kind || 0, typeof o.ink === 'function' ? o.ink(-p.getY(i)) : o.ink ?? .026, o.skin ? .12 : o.edge ?? .5); if (own) col.set(own[i]); TINT.push(col.r, col.g, col.b);
         const b = typeof bone === 'number' ? [bone, 0, 0] : bone(p.getX(i), -p.getY(i), p.getZ(i)); BI.push(b[0], b[1], 0, 0); BW.push(1 - b[2], b[2], 0, 0); }
       const ix = geo.index; for (let i = 0; i < ix.count; i++) F.push(ix.getX(i) + base); geo.dispose();
     }
@@ -89,15 +93,16 @@ export function solidPeople() {
     part(loft(26, 44, (t, a) => { const y = lerp(1.42, 6.4, t ** 1.3), c = Math.cos(a), s = Math.sin(a), x = Math.sign(s) * Math.abs(s) ** .85 * at(WIDE, y); return [x, y, c * at(DEEP, y) - .12, .5 + (c > 0 ? x : Math.sign(s) * Math.max(Math.abs(x), n + (h.wide || .62) + .06)) * S / 560, 1 - (clamp(y + .2 * (1 - smooth((y - 1.5) / .9)) * smooth((Math.abs(x) - n) / .3), 1.45, 4.2) * S - 130) / 440]; }), cloth, 0, { kind: 2 });
 
     // ---- arms, made hanging straight down. A sleeve is one tube, so the elbow bends and the shoulder has no joint
-    const SX = sw * .82, SY = 2.2, joints = [], finger = [];
+    const SX = sw * .8, SY = 2.18, joints = [], finger = [];
     for (const d of [-1, 1]) {
-      const b = ARM(d), E = SY + UP, W = E + LOW, x = SX * d, R = [[-.26, 0], [-.2, .17], [-.08, .28], [.15, .37], [.45, .36], [UP * .6, .31], [UP - .15, .285], [UP + .1, .285], [UP + .5, .27], [UP + LOW - .22, .205], [UP + LOW - .08, .2]];
-      joints.push([x, SY], [x, E], [x, W]);
-      part(loft(30, 16, (t, a) => { const y = t < .2 ? lerp(-.26, .15, t / .2) : lerp(.15, UP + LOW - .08, (t - .2) / .8), r = at(R, y) * (h.slim || 1); return [x + Math.sin(a) * r, SY + y, Math.cos(a) * r - .06]; }), cloth, (px, y) => y < SY + .5 ? [0, b + UPPER, smooth((y - SY + .26) / .75)] : [b + UPPER, b + FORE, smooth((y - E + .28) / .56)]);
-      part(new THREE.CylinderGeometry(.212, .222, .15, 18), cuff, b + FORE, { ink: .018, move: place(x, W - .1, -.06) });
+      const b = ARM(d), E = SY + UP, W = E + LOW, x = SX * d, END = UP + LOW - .12, slim = h.slim || 1; joints.push([x, SY], [x, E], [x, W]);
+      const follow = (px, y) => { const t = y - SY, step = (from, to, i, j) => [b + i, b + j, smooth((t - from) / (to - from))]; return t < .22 ? [0, b + SWING, smooth((t + .4) / .62) * .999] : t < .8 ? step(.22, .8, SWING, TWIST) : t < 1.3 ? step(.8, 1.3, TWIST, UPPER) : t < UP ? step(UP - .3, UP, UPPER, ELBOW) : step(UP, UP + .3, ELBOW, FORE); };
+      part(loft(42, 18, (t, a) => { const y = t < .2 ? -.33 * Math.cos(t / .2 * Math.PI / 2) : lerp(0, END, (t - .2) / .8), bend = Math.exp(-(((y - UP) / .17) ** 2)), back = Math.max(0, -Math.cos(a)); // the point of the elbow, and the creases inside it
+        const crease = .014 * Math.sin((y - UP) * 21) * Math.exp(-(((y - UP) / .4) ** 2)) * Math.max(0, Math.cos(a)), r = (y < 0 ? Math.sqrt(Math.max(0, .33 * .33 - y * y)) : at(THICK, y)) * slim + bend * back * back * .055 + crease; return [x + Math.sin(a) * r, SY + y, Math.cos(a) * r - .06]; }), cloth, follow, { ink: y => .026 * smooth((y - SY - .05) / .45) }); // no line where the sleeve grows out of the shoulder
+      part(loft(7, 18, (t, a) => { const y = [-.2, -.19, -.17, -.09, 0, .03, .03, .01][Math.round(t * 7)], r = [.19, .212, .22, .214, .206, .2, .185, .16][Math.round(t * 7)] * slim; return [x + Math.sin(a) * r, W + y - .03, Math.cos(a) * r - .06]; }), cuff, b + FORE, { ink: .016 });
       // The hand points down from the wrist, its back to the front (+z). Four fingers and a thumb, long enough to be hands
       const s = big * (h.hand || 1), knuckle = i => x + (i - 1.5) * .118 * s * -d; // 0 is the first finger, on the thumb's side
-      part(loft(10, 18, (t, a) => { const y = lerp(-.06, .5, t) * s, w = at([[0, .14], [.25, .19], [.65, .25], [.9, .24], [1, .12]], t) * s, dp = at([[0, .11], [.4, .1], [.85, .085], [1, .04]], t) * s; return [x + Math.sin(a) * w, W + y, Math.cos(a) * dp - .06]; }), k.skin, b + HAND, { skin: true, ink: .018 });
+      part(loft(13, 18, (t, a) => { const y = lerp(-.24, .5, t) * s, w = at([[0, .135], [.3, .14], [.46, .185], [.74, .25], [.92, .24], [1, .12]], t) * s, dp = at([[0, .115], [.3, .112], [.55, .1], [.88, .085], [1, .04]], t) * s; return [x + Math.sin(a) * w, W + y, Math.cos(a) * dp - .06]; }), k.skin, (px, y) => [b + FORE, b + HAND, smooth((y - W + .12) / .2)], { skin: true, ink: .018 });
       [.36, .42, .39, .3].forEach((len, i) => { const fx = knuckle(i), L = len * s, r = [.062, .065, .061, .053][i] * s, y0 = W + (.43 - Math.abs(i - 1.2) * .025) * s; finger.push([fx, y0]);
         part(tube([[fx, y0 - .06, -.05], [fx, y0 + L * .4, -.02], [fx, y0 + L * .75, -.07], [fx, y0 + L, -.16]], t => r * lerp(1, .8, t) * Math.min(1, dome((1 - t) * 6 + .02)), .92, () => V(0, 0, 1), 10, 9), k.skin, b + FINGER + i, { skin: true, ink: .015 }); });
       part(tube([[x - .1 * d * s, W + .08 * s, -.08], [x - .24 * d * s, W + .22 * s, -.1], [x - .28 * d * s, W + .4 * s, -.12], [x - .25 * d * s, W + .55 * s, -.15]], t => .068 * s * lerp(1.1, .8, t) * Math.min(1, dome((1 - t) * 6 + .02)), .9, () => V(0, 0, 1), 10, 9), k.skin, b + HAND, { skin: true, ink: .015 });
@@ -109,32 +114,46 @@ export function solidPeople() {
   }
   const cloths = {};
   return function solid(who) {
-    const { g, wear, joints, finger, SX, SY, paint, triangles } = built[who] ??= build(who), HEAD = 1, ARM = d => d < 0 ? 2 : 9, UPPER = 0, FORE = 1, HAND = 2, FINGER = 3, face = canvas(320, 384), cloth = cloths[who] ??= picture(wear);
+    const { g, wear, joints, finger, SX, SY, paint, triangles } = built[who] ??= build(who), face = canvas(320, 384), cloth = cloths[who] ??= picture(wear);
    
-    const u = { face: { value: face.t }, wear: { value: cloth }, k: { value: 1 }, o: { value: 1 } }, all = new THREE.Group(), bones = Array.from({ length: 16 }, () => new THREE.Bone()), mesh = new THREE.SkinnedMesh(g, paintOf(u)), ink = new THREE.SkinnedMesh(g, inkOf(u));
-    bones[HEAD].position.set(0, -NECK, 0); [-1, 1].forEach((d, i) => { const b = ARM(d); for (let j = 0; j < 3; j++) bones[b + j].position.set(joints[i * 3 + j][0], -joints[i * 3 + j][1], -.06); for (let j = 0; j < 4; j++) bones[b + FINGER + j].position.set(finger[i * 4 + j][0], -finger[i * 4 + j][1], -.06); });
+    const u = { face: { value: face.t }, wear: { value: cloth }, k: { value: 1 }, o: { value: 1 } }, all = new THREE.Group(), bones = Array.from({ length: BONES }, () => new THREE.Bone()), mesh = new THREE.SkinnedMesh(g, paintOf(u)), ink = new THREE.SkinnedMesh(g, inkOf(u));
+    bones[HEAD].position.set(0, -NECK, 0); [-1, 1].forEach((d, i) => { const b = ARM(d); [0, 0, 0, 1, 1, 2].forEach((at, j) => { const [x, y] = joints[i * 3 + at]; bones[b + j].position.set(x, -y, -.06); }); for (let j = 0; j < 4; j++) bones[b + FINGER + j].position.set(finger[i * 4 + j][0], -finger[i * 4 + j][1], -.06); });
     const start = bones.map(b => b.position.clone()); all.add(...bones, mesh, ink); all.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(bones); mesh.bind(skeleton); ink.bind(skeleton); mesh.frustumCulled = ink.frustumCulled = false;
 
     // ---- moving
-    const hip = V(0, -5.6, 0), q = new THREE.Quaternion(), down = V(0, -1, 0), tilt = p => p.sub(hip).applyQuaternion(q).add(hip); let rest = RESTS.flat, hands = null, drum = null, far = 1.05, headQ = new THREE.Quaternion();
-    const basis = (dir, back) => { const y = dir.clone().negate(), z = back.clone().addScaledVector(dir, -back.dot(dir)).normalize(), x = V().crossVectors(y, z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); }; // points a limb along dir, the back of it toward `back`
+    // `hands` is [left, right], each [out, forward, how far off the table, how curled, how far from resting: 0 or 1], or null at rest.
+    // `at` is where the hands rest. room.js moves them so they lie on the glass and not in anybody's chips.
+    const hip = V(0, -5.6, 0), q = new THREE.Quaternion(), down = V(0, -1, 0); let rest = RESTS.flat, at = null, hands = null, drum = null, lean = 0, headQ = new THREE.Quaternion();
+    const tilt = p => { p.sub(hip).applyQuaternion(q).add(hip); p.z -= lean * 4.6; return p; }; // leaning in moves the hips back, not the head forward
+    const frame = (dir, side) => { const y = dir.clone().negate(), x = side.clone().addScaledVector(dir, -side.dot(dir)).normalize(), z = V().crossVectors(x, y); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); };
+    const basis = (dir, back) => frame(dir, V().crossVectors(back, dir)); // points a limb along dir, the back of it toward `back`
+    const put = (i, p, turn) => { bones[i].position.copy(p); bones[i].quaternion.copy(turn); };
     function settle(breath = 0) {
-      const forward = Math.max(0, ...[0, 1].map(i => hands?.[i]?.[1] || 0)); q.setFromEuler(new THREE.Euler(forward * .07 + (rest.lean || 0), 0, rest.tip || 0));
-      bones[0].position.copy(tilt(start[0].clone())); bones[0].quaternion.copy(q); bones[0].position.y += breath; bones[HEAD].position.copy(tilt(start[HEAD].clone())); bones[HEAD].position.y += breath; bones[HEAD].quaternion.copy(headQ);
+      const spots = [0, 1].map(i => { const r = rest[i ? 'right' : 'left'], [x, z] = at?.[i] || r.at; return hands?.[i] || [x, z, 0, r.curl ?? .15, 0]; });
+      const reach = Math.max(0, ...spots.map((h, i) => h[4] * (h[1] - (at?.[i] || rest[i ? 'right' : 'left'].at)[1]))); q.setFromEuler(new THREE.Euler(lean + Math.min(.16, reach * .06), 0, 0));
+      put(0, tilt(start[0].clone()), q); bones[0].position.y += breath; put(HEAD, tilt(start[HEAD].clone()), headQ); bones[HEAD].position.y += breath;
       [-1, 1].forEach((d, i) => {
-        const r = rest[i ? 'right' : 'left'], [o, f] = hands?.[i] || [0, 0], b = ARM(d), away = clamp((Math.abs(o) + Math.abs(f)) * 1.6, 0, 1); // the further it goes, the flatter the hand
-        const A = tilt(V(SX * d, -SY + breath, -.06)), T = V(r.at[0] + o * d, -(TABLE_AT - lerp(r.up ?? .2, .22, away) - Math.max(0, -f) * .5), r.at[1] + Math.max(-.2, f) * far);
-        const v = V().subVectors(T, A), L = Math.min(v.length(), UP + LOW - .03), dir = v.normalize(); T.copy(A).addScaledVector(dir, L); const along = (UP * UP - LOW * LOW + L * L) / (2 * L), off = Math.sqrt(Math.max(0, UP * UP - along * along)), pole = V((r.elbow ?? .5) * d, -.62, -.5); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+        const r = rest[i ? 'right' : 'left'], [x, z, lift, curl, away] = spots[i], b = ARM(d), onTable = (r.up ?? .2) > 0;
+        const A = tilt(V(SX * d, -SY + breath, -.06)), T = V(x, -(TABLE_AT - lerp(r.up ?? .2, .2, away) - lift), z), most = UP + LOW - .06;
+        if (onTable) { const flat = Math.hypot(T.x - A.x, T.z - A.z), far = Math.sqrt(Math.max(.1, most ** 2 - (T.y - A.y) ** 2)); if (flat > far) { T.x = A.x + (T.x - A.x) * far / flat; T.z = A.z + (T.z - A.z) * far / flat; } } // as far as an arm goes, still flat on the table
+        const dir = V().subVectors(T, A), L = Math.min(dir.length(), most); dir.normalize(); T.copy(A).addScaledVector(dir, L); const along = (UP * UP - LOW * LOW + L * L) / (2 * L), off = Math.sqrt(Math.max(0, UP * UP - along * along));
+        const pole = V(lerp(r.elbow ?? .5, .1, away) * d, -.62, -.5); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+        if (onTable) { // elbows drop, but never through the glass: swing one outward until it clears
+          const side = V().crossVectors(dir, pole); if (side.x * d < 0) side.negate(); const need = (-(TABLE_AT - .3) - A.y - dir.y * along) / (off || 1), R = Math.hypot(pole.y, side.y), top = Math.atan2(side.y, pole.y);
+          if (pole.y < need) { const spread = need >= R ? 0 : Math.acos(need / R), turns = [top - spread, top + spread].map(t => t < 0 ? t + Math.PI * 2 : t), t = Math.min(...turns); pole.multiplyScalar(Math.cos(t)).addScaledVector(side, Math.sin(t)); } }
         const E = A.clone().addScaledVector(dir, along).addScaledVector(pole, off), fore = V().subVectors(T, E).normalize(), upper = V().subVectors(E, A).normalize();
-        bones[b].position.copy(A); bones[b].quaternion.copy(basis(upper, V(0, .3, 1))); bones[b + 1].position.copy(E); bones[b + 1].quaternion.copy(basis(fore, V(0, 1, .2)));
-        // the hand: flat on the rail, turned the way this pose turns it
-        const turn = lerp(r.turn ?? 0, Math.atan2(fore.x, fore.z) * .6, away), dip = lerp(r.dip ?? .12, .1, away), point = V(Math.sin(turn), -dip, Math.cos(turn)).normalize(), back = V(Math.cos(turn) * Math.sin((r.roll || 0) * (1 - away)) * d, Math.cos((r.roll || 0) * (1 - away)), 0), hq = basis(point, back); bones[b + 2].position.copy(T); bones[b + 2].quaternion.copy(hq);
-        for (let j = 0; j < 4; j++) { const s = start[b + 3 + j].clone().sub(start[b + 2]).applyQuaternion(hq).add(T), raise = drum?.[i] ? Math.max(0, Math.sin(drum[i] + j * .9)) * .45 : 0, curl = lerp(r.curl ?? .15, .12, away) * (1 + j * .12) - raise; bones[b + 3 + j].position.copy(s); bones[b + 3 + j].quaternion.copy(hq).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(curl, 0, (j - 1.5) * (r.spread ?? .06) * -d))); }
+        // One hinge for both halves of the arm, so an elbow only ever folds. The twist is spread between it and the shoulder.
+        const hinge = V().crossVectors(fore, upper); if (hinge.lengthSq() < 1e-4) hinge.set(1, 0, 0); hinge.normalize();
+        const swing = new THREE.Quaternion().setFromUnitVectors(down.clone().applyQuaternion(q), upper).multiply(q), uq = frame(upper, hinge), fq = frame(fore, hinge);
+        put(b + SWING, A, swing); put(b + TWIST, A, swing.clone().slerp(uq, .5)); put(b + UPPER, A, uq); put(b + ELBOW, E, uq.clone().slerp(fq, .5)); put(b + FORE, E, fq);
+        // the hand: flat on the rail, turned the way this pose turns it. Off the table, the fingers point down at what they're after
+        const turn = lerp(r.turn ?? 0, Math.atan2(fore.x, fore.z) * .7, away), dip = lerp(r.dip ?? .1, .1 + Math.max(0, lift) * .5, away), roll = (r.roll || 0) * (1 - away), point = V(Math.sin(turn), -dip, Math.cos(turn)).normalize(), hq = basis(point, V(Math.cos(turn) * Math.sin(roll) * d, Math.cos(roll), 0)); put(b + HAND, T, hq);
+        for (let j = 0; j < 4; j++) { const raise = drum?.[i] ? Math.max(0, Math.sin(drum[i] - j * .9)) * .4 : 0; put(b + FINGER + j, start[b + FINGER + j].clone().sub(start[b + HAND]).applyQuaternion(hq).add(T), hq.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(curl * (1 + j * .12) - raise, 0, (j - 1.5) * (r.spread ?? .06) * -d)))); }
       });
     }
     settle();
     return { all, who, triangles, draw(pose) { People.features(face.pen, who, 160, 185, FS, pose, LAMP, paint); face.t.needsUpdate = true; },
-      set far(x) { far = x; }, set rest(name) { rest = RESTS[name]; this.resting = name; }, pose(h2, d2) { hands = h2 || null; drum = d2 || null; }, settle,
+      set lean(x) { lean = x; }, get rests() { return rest; }, set at(list) { at = list; }, set rest(name) { rest = RESTS[name]; at = null; this.resting = name; }, pose(h2, d2) { hands = h2 || null; drum = d2 || null; }, settle,
       turn(P, yaw) { headQ.setFromEuler(new THREE.Euler(P.pitch * .8 - .22, yaw, -P.roll, 'YXZ')); }, light(x, fade = 1) { u.k.value = x; u.o.value = fade; }, order(i) { mesh.renderOrder = i; ink.renderOrder = i + 1; } };
   };
 }

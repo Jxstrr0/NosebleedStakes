@@ -46,37 +46,37 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
   const heap = []; // where each one came to rest, so the pile looks thrown, not stacked
   function muck(seat) {
     if (seat) gesture(seat, 'fold'); else down = false; hear('fold', seat ? .7 : 1);
-    hands()[seat].forEach((g, k) => { const n = heap.length; heap.push(g); g.thrown = true; order(g, 1); const [x, z] = HERE.muck, a = n * 2.4, far = .05 + .035 * n; move(g, { p: [x + Math.cos(a) * far, .014 + n * .005, z + Math.sin(a) * far * .5], r: [DOWN, 0, g.rotation.z + (seat === 1 ? -4.2 : 4.2) + n * 1.3], s: .27, ease: 'slide' }, .7, (seat ? .12 : 0) + k * .07, seat ? .03 : .2); });
+    hands()[seat].forEach((g, k) => { const n = heap.length; heap.push(g); g.thrown = true; order(g, 1); const [x, z] = HERE.muck, a = n * 2.4, far = .05 + .035 * n; move(g, { p: [x + Math.cos(a) * far, .014 + n * .005, z + Math.sin(a) * far * .5], r: [DOWN, 0, g.rotation.z + (seat === 1 ? -4.2 : 4.2) + n * 1.3], s: .27, ease: 'slide' }, .7, (seat ? .2 : 0) + k * .07, seat ? .03 : .2); });
   }
 
   // ---------- betting, each their own way ----------
-  const START = (from, i) => spot(from, Math.max(0, piles[from].length - 1 - i));
-  function some(from, to, n, worth) { const base = piles[to].length + coming[to], list = Array.from({ length: n }, (_, i) => { const m = chip(START(from, i).kind); m.visible = false; return m; }); coming[to] += n; let left = n; return { list, at: i => slot(to, base + i), done: m => { m.rotation.set(0, m.rotation.y, 0); if (!--left) join(to, list, worth); } }; }
+  const START = (from, i, n) => spot(from, Math.min(27, piles[from].length + n - 1 - i)), LEAD = .2; // the top of their pile, where these chips just were. LEAD: how long a hand takes to get there
+  function some(from, to, n, worth) { const base = piles[to].length + coming[to], list = Array.from({ length: n }, (_, i) => { const a = START(from, i, n), m = chip(a.kind); m.position.set(a.x, a.y, a.z); return m; }); coming[to] += n; let left = n; return { list, at: i => slot(to, base + i), done: m => { m.rotation.set(0, m.rotation.y, 0); if (!--left) join(to, list, worth); } }; }
   const front = seat => { const [x, z] = SEATS[seat].stack[0]; return seat ? [x * .55, Math.min((z + POT[0][1]) / 2, BOARD.z - .5)] : [x * .55, HERE.pour]; }; // the bare felt between them and the pot, clear of the board
   const STYLE = {
     // A straight stack, cut from the pile, slid out and left standing for a moment.
     neat(from, to, n, worth) {
-      const { list, at, done } = some(from, to, n, worth), a = START(from, 0), [x, z] = front(from), foot = i => CHIP.h * (n - 1 - i + .5);
-      list.forEach((m, i) => { m.kind = a.kind; m.position.set(a.x, a.y - CHIP.h * i, a.z); m.visible = true; const b = at(i); m.landed = i ? null : () => hear('chips', .6);
-        move(m, { p: [x, foot(i), z], ease: 'soft' }, .55, .12, .06, () => { if (!i) hear('chip', .8); move(m, { p: [b.x, b.y, b.z], ease: 'soft' }, .4, .38 + (n - i) * .025, .05, () => { if (!i) m.landed(); done(m); }); }); });
-      after(.14, () => hear('slide')); return 1.6;
+      const { list, at, done } = some(from, to, n, worth), [x, z] = front(from), foot = i => CHIP.h * (n - 1 - i + .5);
+      list.forEach((m, i) => { const b = at(i); m.landed = i ? null : () => hear('chips', .6);
+        move(m, { p: [x, foot(i), z], ease: 'soft' }, .5, LEAD, .05, () => { if (!i) hear('chip', .8); move(m, { p: [b.x, b.y, b.z], ease: 'soft' }, .4, .38 + (n - i) * .025, .05, () => { if (!i) m.landed(); done(m); }); }); });
+      after(LEAD, () => hear('slide')); return 1.7;
     },
     // Thrown high and wide. They land all over the pot and get tidied afterwards.
     splash(from, to, n, worth) {
       const { list, at, done } = some(from, to, n, worth);
-      list.forEach((m, i) => { const a = START(from, i), b = at(i), turn = i * 2.4 + 1, far = .16 + .3 * Math.sqrt(i / n), wait = i * .022; m.position.set(a.x, a.y, a.z); after(wait, () => { m.visible = true; }); m.landed = i > 6 ? null : () => { hear('chip', 1 - i * .08); if (i === 1) hear('chips'); };
+      list.forEach((m, i) => { const b = at(i), turn = i * 2.4 + 1, far = .16 + .3 * Math.sqrt(i / n), wait = LEAD + .08 + i * .022; m.landed = i > 6 ? null : () => { hear('chip', 1 - i * .08); if (i === 1) hear('chips'); };
         move(m, { p: [.02 + Math.cos(turn) * far * 1.5, CHIP.h * (.5 + (i % 3 === 2 ? 1 : 0)), POT[0][1] - .05 + Math.sin(turn) * far * .7], r: [(i % 2 ? -1 : 1) * Math.PI * (i % 3 ? 2 : 4), 6 + i, 0], land: 'toss' }, .62 + (i % 4) * .05, wait, .75 + (i % 3) * .16, () => { m.rotation.set(0, m.rotation.y, 0); move(m, { p: [b.x, b.y, b.z], ease: 'soft' }, .28, .55 + i * .02, .06, () => done(m)); }); });
       return 1.9;
     },
     // A lazy toss, and the last one gets away: it rolls in on its edge, circles, and rattles flat.
     roll(from, to, n, worth) {
       const { list, at, done } = some(from, to, n, worth);
-      list.forEach((m, i) => { const a = START(from, i), b = at(i), wait = i * .13; m.position.set(a.x, a.y, a.z); after(wait, () => { m.visible = true; }); m.landed = () => hear('chip', .8);
+      list.forEach((m, i) => { const a = m.position.clone(), b = at(i), wait = LEAD + i * .13; m.landed = () => hear('chip', .8);
         if (i < n - 1) return move(m, { p: [b.x, b.y, b.z], r: [Math.PI * 2, 4 + i, 0], land: 'toss' }, .55, wait, .34, () => done(m));
         const side = Math.sign(a.x) || 1, mid = BOARD.z - .5, end = new THREE.Vector3(.1 * side, 0, mid), path = new THREE.CatmullRomCurve3([[a.x * .82, 0, a.z + .1], [a.x * .5, 0, mid + .28], [-.02 * side, 0, mid + .34], [-.22 * side, 0, mid + .12], [end.x, 0, end.z]].map(p => new THREE.Vector3(...p))), long = path.getLength(), dir = new THREE.Vector3(), axle = new THREE.Vector3(), q = new THREE.Quaternion(); let facing = 0;
         run(.85, t => { const u = 1 - (1 - t) ** 1.7; path.getPointAt(u, m.position); path.getTangentAt(u, dir); axle.set(dir.z, .16 * t, -dir.x).normalize(); facing = Math.atan2(axle.z, axle.x); m.position.y = CHIP.r + .02 * Math.abs(Math.sin(t * 20)) * (1 - t); m.quaternion.setFromUnitVectors(UPWARD, axle).premultiply(q.setFromAxisAngle(axle, u * long / CHIP.r)); }, wait, () => {
           run(.75, t => { const lean = Math.PI / 2 * (1 - t) ** 1.4 * .97, a = facing + t * t * 34 + t * 5; axle.set(Math.sin(lean) * Math.cos(a), Math.cos(lean), Math.sin(lean) * Math.sin(a)); m.quaternion.setFromUnitVectors(UPWARD, axle); m.position.set(end.x, CHIP.r * Math.sin(lean) + CHIP.h / 2 * Math.cos(lean), end.z); }, 0, () => { m.rotation.set(0, 0, 0); move(m, { p: [b.x, b.y, b.z], ease: 'soft' }, .3, .2, .05, () => done(m)); }); }); });
-      after((n - 1) * .13, () => hear('wobble', .8)); // 1.6 seconds, the same as the roll and the rattle
+      after(LEAD + (n - 1) * .13, () => hear('wobble', .8)); // 1.6 seconds, the same as the roll and the rattle
       return 2.4;
     },
   };
@@ -85,10 +85,10 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
   // ---------- winning ----------
   // The pot slumps in front of whoever won it, then climbs into their stacks one chip at a time.
   function restack(to, worth) {
-    const list = piles[4], base = piles[to].length + coming[to]; piles[4] = []; coming[to] += list.length; let left = list.length; if (!left) return 0; const [x, z] = front(to);
+    const list = piles[4], base = piles[to].length + coming[to]; piles[4] = []; coming[to] += list.length; let left = list.length; if (!left) return 0; const [x, z] = front(to), gap = Math.min(.055, .8 / left); // a taller pot climbs faster, so nobody waits for it
     list.forEach((m, i) => { const a = i * 2.4, far = .33 * Math.sqrt((i + .5) / list.length), b = slot(to, base + i), low = CHIP.h * (.5 + (i % 4 === 3 ? 1 : 0));
-      move(m, { p: [x + Math.cos(a) * far, low, z + Math.sin(a) * far * .8], ease: 'soft' }, .6, (i % 5) * .02, 0, () => { m.landed = () => hear('chip', .45 + .4 * i / list.length); move(m, { p: [b.x, b.y, b.z], land: 'toss' }, .3, .15 + i * .055, .2, () => { if (!--left) { hear('chips', .7); join(to, list, worth); } }); }); });
-    return 1.3 + list.length * .055;
+      move(m, { p: [x + Math.cos(a) * far, low, z + Math.sin(a) * far * .8], ease: 'soft' }, .6, (i % 5) * .02, 0, () => { m.landed = () => hear('chip', .45 + .4 * i / list.length); move(m, { p: [b.x, b.y, b.z], land: 'toss' }, .3, .15 + i * gap, .2, () => { if (!--left) { hear('chips', .7); join(to, list, worth); } }); }); });
+    return 1.3 + list.length * gap;
   }
   // The five cards that won it come up off the felt together, and everything else falls into the dark. Each kind of
   // hand has its own entrance: a straight runs, a flush ripples, a full house lands three then two, four of a kind hits
@@ -115,9 +115,9 @@ export function flair({ SEATS, POT, HERE, CHIP, UP, DOWN, BOARD, low, attend, mo
     const way = went++ % 3, list = piles[4], n = list.length; if (!n) return 0;
     if (way === 0) return restack(0, worth);                                                       // it climbs into your stacks
     const base = piles[0].length + coming[0]; piles[4] = []; coming[0] += n; let left = n; const done = () => { if (!--left) { hear('chips', .7); join(0, list, worth); } }, home = i => { const b = slot(0, base + i); return [b.x, b.y, b.z]; };
-    if (way === 1) { list.forEach((m, i) => { m.landed = i % 3 ? null : () => hear('chip', .6); move(m, { p: home(i), r: [Math.PI * 2, 5 + i, 0], land: 'toss' }, .6, i * .02, .9, () => { m.rotation.x = 0; done(); }); }); return 1.1; } // the whole pot leaps over to you
+    if (way === 1) { list.forEach((m, i) => { m.landed = i % 3 ? null : () => hear('chip', .6); move(m, { p: home(i), r: [Math.PI * 2, 5 + i, 0], land: 'toss' }, .55, i * .018, .34, () => { m.rotation.x = 0; done(); }); }); return 1.1; } // the whole pot hops over to you, low
     list.forEach((m, i) => { const flip = i === n - 1; move(m, { p: [-.25 + (flip ? .32 : 0), CHIP.h * (.5 + (flip ? 0 : i % 6)), HERE.pour - .05 + (i % 3) * .1], ease: 'soft' }, .4, 0, 0, () => { // you pull it in, and flip the last one like a coin
-      if (!flip) return move(m, { p: home(i), ease: 'soft' }, .3, .05 + i * .02, .06, done); hear('chip'); move(m, { p: home(i), r: [Math.PI * 8, 0, 0], land: 'toss' }, .95, .1, 1.5, () => { m.rotation.x = 0; done(); }); }); }); return 1.6;
+      if (!flip) return move(m, { p: home(i), ease: 'soft' }, .3, .05 + i * .02, .06, done); hear('chip'); move(m, { p: home(i), r: [Math.PI * 6, 0, 0], land: 'toss' }, .8, .1, .9, () => { m.rotation.x = 0; done(); }); }); }); return 1.6;
   }
   // A big one: the lamp takes a knock as the pot comes over.
   function big(worth) { swing(.13); shake(.03); hear('bigwin'); return restack(0, worth); }

@@ -57,6 +57,8 @@ export function glassTable({ add, flat, glass, picture, scene }) {
   function size(table) { scuffs?.scale.set(table.rx * 1.75, table.rz * 1.7, 1); }
   let last = null;
   return {
+    // The nearest place to x, z that's on the glass, at least `by` in from its edge.
+    inside(x, z, by) { const { rx, rz } = last, r = Math.min(rx, rz) + PAD - by, X = Math.max(rz - rx, Math.min(rx - rz, x)), dx = x - X, dz = z - last.z, d = Math.hypot(dx, dz); return d <= r ? [x, z] : [X + dx / d * r, last.z + dz / d * r]; },
     fit(table, board) { last = table; shape = outline(table); g.position.z = table.z; build(); size(table); places.forEach((m, i) => { m.position.set((i - 2) * board.gap, .008, board.z - table.z); m.scale.setScalar(board.size); }); },
     wear(room) { look = SHEET[room]; if (room === 'staff' && !scuffs) { scuffs = scuff(); scuffs.renderOrder = -20; if (last) size(last); } if (scuffs) scuffs.visible = room === 'staff'; build(); },
     set printed(on) { for (const m of places) m.visible = on; }, // the side games don't have a board
