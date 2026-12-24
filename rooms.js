@@ -50,10 +50,11 @@ export function rooms({ add, flat, picture, scene }) {
   };
 }
 
-// What shiny things reflect: a dark box with a few strips of light in it. It's taken once, when the game opens.
+// What shiny things reflect: a dark box with a few strips of light in it. It's taken once, when the game opens, and
+// small: at the usual 256 it was a quarter of the graphics work of opening the game.
 export function reflections(renderer) {
   const s = new THREE.Scene(), g = new THREE.PMREMGenerator(renderer); s.background = new THREE.Color('#0a1413');
   const strip = (c, k, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); s.add(m); };
   for (let i = -4; i <= 4; i++) strip('#bfe9dc', i % 2 ? 2.5 : 1, .16, 7, .1, i * 1.7, 3.5, -9); strip('#ffffff', 5, 9, .1, .12, 0, 6, -2); strip('#dffaf0', 3, 14, .05, .08, 0, 5, 3);
-  const { texture } = g.fromScene(s, .02); g.dispose(); return texture;
+  const { texture } = g.fromScene(s, .02, .1, 100, { size: 64 }); g.dispose(); return texture;
 }
