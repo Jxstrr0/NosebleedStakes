@@ -37,10 +37,10 @@ async function foldAndSkip(always) {
 // Bets an amount between the ready-made sizes, and tells you what went in.
 async function exactRaise() {
   const { $, until, move, slide, sit, deal } = helpers(); await sit(); await deal(); const { night } = nosebleeds;
-  await until('a chance to bet', () => { const b = move('Raise') || move('Bet'); if (b) b.click(); else (move('Next hand') || move('Check') || move('Call'))?.click(); return b; });
-  $('#exact').click(); const s = $('.exact input'), least = +s.min, most = +s.max, [less, more] = document.querySelectorAll('.exact button'), out = { least, most };
-  slide(s, least); out.stopsLow = less.disabled; slide(s, most); out.stopsHigh = more.disabled; slide(s, least + 5); more.click(); more.click(); less.click(); out.says = $('.do').innerText;
-  const { g } = night, had = out.had = g.put[0]; $('.do').click(); await until('the raise', () => g.put[0] !== had); out.put = g.put[0]; return out;
+  await until('a chance to bet', () => { if ($('.size')) return true; (move('Next hand') || move('Check') || move('Call'))?.click(); return false; });
+  const s = $('.size input'), raise = $('#moves .bet'), [less, more] = document.querySelectorAll('.size > button'), said = () => +raise.innerText.replace(/\D/g, ''), out = {};
+  slide(s, 0); out.stopsLow = less.disabled; out.least = said(); slide(s, 1000); out.stopsHigh = more.disabled; out.most = said(); slide(s, 0); more.click(); more.click(); less.click(); out.says = said();
+  const { g } = night, had = g.put[0]; raise.click(); await until('the raise', () => g.put[0] !== had); out.put = g.put[0] - had; return out;
 }
 
 // Changes things on the page, then has the lesson again.
@@ -64,6 +64,6 @@ test('exact bets, skipping after you fold, and the settings page', { skip, timeo
     for (const h of hands) { assert.match(h.says, h.shown ? /wins with|Split pot/ : /takes it/); assert.ok(h.board); assert.equal(h.sum, hands[0].sum); }
   }
   assert.ok(tapped.slips);
-  assert.ok(raise.stopsLow && raise.stopsHigh); assert.equal(raise.put, raise.least + 6); assert.ok(raise.put < raise.most); assert.match(raise.says, new RegExp(`\\$${raise.put - raise.had}$`));
+  assert.ok(raise.stopsLow && raise.stopsHigh); assert.equal(raise.put, raise.least + 2); assert.ok(raise.put < raise.most); assert.equal(raise.says, raise.put);
   assert.equal(set.voices, '100'); assert.equal(set.volume.music, .4); assert.equal(set.volume.effects, 1); assert.ok(set.calm && set.kept.calm); assert.equal(set.lesson, 'Your two cards'); assert.equal(set.after, set.before);
 });

@@ -5,6 +5,7 @@ import * as THREE from './vendor/three-0.180.0/three.module.min.js';
 import { LAMP } from './paint.js';
 import { HAIR, RESTS } from './solid-looks.js';
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), V = (x, y, z) => new THREE.Vector3(x, y, z), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const T = LAMP.solid;
 const FLAT = { ...LAMP, key: '#ffffff', shade: '#ffffff', style: { ...LAMP.style, deep: .0001, rim: 0, mid: false } }; // the same drawing with no shadows, because the shape makes its own
 const at = (list, y) => { for (let i = 1; i < list.length; i++) if (y <= list[i][0]) { const [a, u] = list[i - 1], [b, v] = list[i]; return lerp(u, v, clamp((y - a) / (b - a), 0, 1)); } return list.at(-1)[1]; };
 const UP = 1.95, LOW = 1.75, NECK = 1.25, SHRINK = .9; // upper arm, forearm, where the head turns, and how big the head is beside the body
@@ -34,13 +35,14 @@ function skullOf(k) {
 
 const built = {}, FS = 140; // FS: dots of face drawing for each half head
 export function solidPeople() {
-  // Three flat tones and nothing between, the way the drawings are painted, with the light over the middle of the table.
+  // Four tones that melt into each other, and a cool edge on both sides from the lit glass. The numbers are `solid` in paint.js.
   const SKIN = '\n#include <skinbase_vertex>\nvec3 objectNormal = normal;\n#include <skinnormal_vertex>\nvec3 transformed = position;\n#include <skinning_vertex>\n';
   const paintOf = u => new THREE.ShaderMaterial({ transparent: true, uniforms: u, vertexShader: `attribute vec3 info; attribute vec3 tint; varying vec3 n, c, what; varying vec2 st;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){ ${SKIN} st = uv; c = tint; what = info; n = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.); }`,
     fragmentShader: `uniform sampler2D face, wear; uniform float k, o; varying vec3 n, c, what; varying vec2 st;
-      void main(){ vec3 b = what.x > 1.5 ? texture2D(wear, st).rgb : what.x > .5 ? texture2D(face, st).rgb : c; float d = dot(normalize(n), vec3(0., .894, .447)) - what.z;
-      float w = fwidth(d) * .75; vec3 t = mix(mix(mix(vec3(.17, .13, .17), vec3(.42, .34, .34), smoothstep(-.5 - w, -.5 + w, d)), vec3(.86, .77, .66), smoothstep(-w, w, d)), vec3(1.02, .92, .74), smoothstep(.45 - w, .45 + w, d)); gl_FragColor = vec4(b * t * k, o);\n#include <colorspace_fragment>\n}` });
-  const inkOf = u => new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, uniforms: u, vertexShader: `attribute vec3 info;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){ ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed + normalize(objectNormal) * info.y, 1.); }`, fragmentShader: 'uniform float o; void main(){ gl_FragColor = vec4(.012, .008, .012, o); }' });
+      void main(){ vec3 b = what.x > 1.5 ? texture2D(wear, st).rgb : what.x > .5 ? texture2D(face, st).rgb : c; vec3 m = normalize(n); float d = dot(m, normalize(vec3(${T.from}))) - what.z;
+      float w = fwidth(d) * .75 + ${T.soft}; vec3 t = mix(mix(mix(vec3(${T.tones[0]}), vec3(${T.tones[1]}), smoothstep(-.5 - w, -.5 + w, d)), vec3(${T.tones[2]}), smoothstep(-w, w, d)), vec3(${T.tones[3]}), smoothstep(.45 - w, .45 + w, d));
+      t += vec3(${T.edge}) * smoothstep(.55, 1., abs(m.x) * (1. - max(0., m.z))); gl_FragColor = vec4(b * t * k, o);\n#include <colorspace_fragment>\n}` });
+  const inkOf = u => new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, uniforms: u, vertexShader: `attribute vec3 info;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){ ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed + normalize(objectNormal) * info.y * ${T.ink}, 1.); }`, fragmentShader: 'uniform float o; void main(){ gl_FragColor = vec4(.004, .010, .010, o); }' });
   const picture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return { t: picture(c), pen: c.getContext('2d', { willReadFrequently: true }) }; }
 

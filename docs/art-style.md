@@ -1,55 +1,42 @@
-# The look: Under the lamp
+# The look: Lit glass
 
-Kelbo picked this on 22 December 2026 from seven close variations (style E). It settles the look test.
-The faces are the ones we had, not the exaggerated ones from style G. The game's faces have since been cleaned up (see People), so they no longer match the picture.
-
-**Match this picture:** `art-styles/shots/lamp.jpg`. To see it drawn live, run `python3 -m http.server` and open
-`art-styles/scene.html?style=lamp`. If this page and the code disagree, the code made the picture.
+Kelbo asked for "something modern luxury", then "tech, glassy, almost industrial luxury + modern", and picked this on
+23 December 2026 from three drawn on the same hand. Then: "make the UI/UX better and easier to use and read and polish it".
+It replaces "Under the lamp" (22 December 2026) and "The cleaner's pockets". `art-styles/` still shows the old looks.
 
 ## The idea
 
-One warm lamp hangs over the table and lights everything. The people, cards and chips are bright; the room
-behind them is nearly dark. Everyone is lit from the same place as the table, so drawn people belong in a 3D room.
+A dark room and a table made of one thick sheet of glass, lit from inside. The table is most of the light. Every colour is a cold
+near-black, a pale mint white, or somewhere between them; the only others are red cards and the people. Nothing is lit unless you look at it or press it.
 
-## Light
+**One look, four rooms, brighter as you climb.** `SHEET` in `table.js` and `rooms.js`:
 
-The settings are the `lamp` entry in `art-styles/styles.js`. Anything not listed there comes from `house`.
+| Room | Table | Behind it |
+| --- | --- | --- |
+| Staff game | Dim, scratched, cracked at one end | A loading dock: painted block, a steel shutter, one tube of light |
+| Main floor | Half lit | A dark hall of smoked glass, other tables alight behind it |
+| High-limit room | Bright edge | Windows, close to the city |
+| Nosebleeds | Brightest | The top floor (`penthouse.js`), over the whole city, and the dawn at the end |
 
-| What | Setting |
-| --- | --- |
-| Lamp (spot) | `#ffcb80`, strength 118, from (-.5, 5.4, -.1) down to the felt, hard-edged shadows |
-| Fill from the room (hemisphere) | `#4a4a72` above, `#241820` below, strength .8 |
-| Right side light | `#4a7ab0`, strength 7 (the teal was 30) |
-| Left side light | `#c05a3a`, strength 6 (the pink was 24) |
-| Light steps in the 3D room | three: 40, 120, 255 |
-| Beam | two faint see-through cones under the shade, `#ffce86`, drawn behind the people |
+Each room also has its own card backs and chips (`deck.js`). The staff game's are worn, all the same way.
 
-The neon teal and pink edges are gone. Don't bring them back as edge light.
+## Light and colour
 
-## Colours
+All of it is in `paint.js`. One lamp over the table, white and a little cool, with a soft green fill, and no coloured lights at the sides:
+two bright spots on the glass drew the eye away from the cards. People have a warm face and a thin cool edge from the glass.
 
-| Part | Colour |
-| --- | --- |
-| Felt | `#124a38`, shadow under arms `#0c3222` |
-| Table rail, wood | `#7a3324`, `#4a231c` |
-| Wall, columns, curtain | `#2c1622`, `#3a1c26`, `#7a1f2a` |
-| Slot machines | `#2a2a50`, screens dimmed with `#8a7a70` |
-| Brass, and brass out of the light | `#e0a53c`, `#4a2c1c` |
-| Lampshade, bulb | `#2a5a3a`, `#fff3c4` |
-| Night sky, top to bottom | `#070a1a`, `#121230`, `#3a2038` |
-| Lit windows | `#a8683c`, `#b07c3c`, `#9a6636`: dull on purpose, so faces stay brightest |
+## Easy on a phone
 
-## Ink
-
-Colour `#0c0a10` in the room, at the look test's thickness (`ink: 1`). On people the line is a dark version of each
-part's own shadow colour, at the same thickness as before. No swelling, no dots, no texture.
+Nothing is blurred live and nothing is a real mirror. The room is one painted picture, and the shine in the floor is the same picture
+upside down. Only the room you're in is kept. The glass reflects a small picture taken once, when the game opens. In the lobby the 3D table isn't drawn at all.
+Safari can't blur a canvas, so soft things are painted small and stretched (`soft` in `rooms.js`).
 
 ## People
 
 How the drawings were painted, which the 3D people follow. `People.person` in `people.js` still draws the court cards, the icon and the clothes
 that `solid.js` wraps around each body (`art-styles/people.js` keeps the first version), with `light: 'top'`:
 
-- **Three flat tones** on clothes and hair, never a smooth fade: lit, a middle step, then shadow. Shadow is the colour times `#5c4a5e`, pushed a little toward `#120d18`.
+- **Three tones** on clothes and hair, never a smooth fade: lit, a middle step, then shadow. Shadow is the colour times `#5c4a5e`, pushed a little toward `#120d18`.
 - **Clean faces** (Kelbo, 23 December 2026: the "almost makeup look" was "kinda off putting"; picked from three). Skin has its own warm shadow, `#8a5a4c`, never purple. The hair still shades the forehead, the brow only just shades the eyes, and there's a narrow edge at the temples and under the jaw. Lash lines are thin and brown, lips are close to the skin, and nobody has blush except Terry across the nose. Both sides match. The numbers are `face` in `LAMP` (`paint.js`). A new person follows this too: no dark eye sockets, no lash flicks, no shaded cheeks.
 - **Hair and shoulders:** bright on top, dark below, with a thin warm edge (`#ffdf9a`) along the top.
 - **Neck:** always in shadow. The chin's shadow falls on the collar.
@@ -77,8 +64,8 @@ once nothing is sliding. So never write a seat or table position as a fixed numb
 `HERE` or `WORDS`. In a wide window the buttons sit in the bottom right corner, with what's happening above them.
 
 **A long table, sideways** (Kelbo, 23 December 2026: "more real casino oval / oblong table", then "dealer across, other beside us",
-"wide sideways", with a photo). `table.js` draws it: two straight sides and round ends, speed-cloth felt with a double betting line,
-and a thick black padded rail with cup holders set into it. Five places for the board are printed on the felt, and hidden for the side games.
+"wide sideways", with a photo). `table.js` draws it: two straight sides and round ends, with a betting line. It was felt with a padded rail and is now one sheet of
+glass. Five places for the board are etched into it, and hidden for the side games.
 
 - The long side faces you on every screen, an upright phone too. You're in the middle of the near side and the dealer (`HOUSE`, seat 4)
   is straight across. The players sit at the left end, beside the dealer, and at the right end. One chair is empty (`CHAIR`).
@@ -94,7 +81,7 @@ and a thick black padded rail with cup holders set into it. Five places for the 
 - **People are real 3D** (Kelbo, 23 December 2026: "full 3D"). `solid.js` builds each one in code from their measurements in `CAST`, so
   there's nothing to download. A person is one mesh with 16 bones, drawn twice (the ink is the same mesh, a little bigger, inside out).
   The face is a small live drawing (`People.features`) wrapped around the head, so every look works as it did. The clothes are the old
-  drawing with its shadows off, wrapped around the body once. The light has the same few flat tones.
+  drawing with its shadows off, wrapped around the body once. The light has four tones that melt into each other.
 - **Hair, hats, collars and jewellery** are in `solid-looks.js`: `HAIR` has a line for each person, and locks are laid on the head like
   brush strokes. A new person needs a line there, or they get the dealer's hair.
 - **Arms** have a shoulder, elbow, wrist and fingers, and the wrists rest on the rail. `RESTS` holds four ways to sit and `HABIT` says who
@@ -102,19 +89,19 @@ and a thick black padded rail with cup holders set into it. Five places for the 
 - **Portraits** on cards, in the notebook and on the title screen are the same 3D person (`paintPerson`), and so is the guard.
 - Draw back to front: the dealer, the person beside them, then the two ends.
 
-## Words, buttons and menus: "The cleaner's pockets"
+## Words, buttons and menus
 
-Kelbo picked this on 23 December 2026, from three. You're the night cleaner, so everything you read or press is something you'd carry:
-
-- **Tape** for people's names and money, your own money, and edges. Tap someone, or their tape, for your notes on them.
-- **Order slips** for your move, torn along the top and running off the bottom of the screen: grey folds, green checks or calls, yellow bets. How much to bet is one slip with the sizes side by side, so your cards still show above it. Exact swaps the sizes for a slider in the same space, so the slip never grows.
-- **A notebook** with a page for each person, **a clipboard** for the rooms, and **a taped-up page** for anything else you read.
-- **The title screen** is the empty table: the game's name in the lamp's light, and order slips off the same pad at the bottom, bottom right in a wide window. Yellow is the one to press. Nothing new moves there, so the phone stays cool.
-- **Chalk** on the felt for the pot and what you have.
-- **Handwriting** (Covered By Your Grace) is for short things: names, money, a word or two. Whole sentences stay in Barlow Semi Condensed. Limelight is only for the game's name.
-- Paper is a dim `--sheet`, not white, so it doesn't glare in a dark room. On paper the colour variables turn to ink, so `--gold` is a red pen.
+- **One lit button on each screen**, `--lit` with dark words: what most people press next. Everything else is dark glass with a thin edge.
+- **Whose turn it is:** whoever is thinking has a lit name, and on your turn it's your money that lights up. It says nothing about anybody's cards.
+- **Your move** is one block at the bottom, under your thumb. Fold, Call and Raise are always in the same place, with the price in them.
+  How much to bet is always there above them (`bet.js`): shares of the pot, a slider, and one big blind at a time. A raise is one tap.
+  All in is two: pick it, then press.
+- **The lobby** is four glass tables, one above another, with the top room at the top. The one you've picked is alight, with tonight's people under it.
+- **Reading:** Geist, never under 15 pixels, and 16 or more for sentences. Buttons are at least 44 tall. Everything fits 360 wide and a phone's browser with its bars showing (390 by 664).
+- Your two cards are the biggest thing on the table, and their suits show above the buttons on a short phone.
+- Hearts and diamonds are the one warm red. Red is also for warnings, always with words.
 
 ## Not tested yet
 
 These are still pictures from a phone-sized browser. Speed on a real iPhone, moving faces and leaning the camera are
-unchecked. The pictures used a 4096 shadow map; the look test's 1024 is the safer start on a phone.
+unchecked. 

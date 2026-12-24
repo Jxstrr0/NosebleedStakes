@@ -16,7 +16,7 @@ function skyline(c, w, h, sky, city, moon, disc = true) { // disc: false leaves 
     for (let a = x + 5; a < x + bw - 6; a += 9) for (let b = y + 8; b < h; b += 12) if (rnd() < .34) { c.fillStyle = lit; c.fillRect(a, b, 4, 5); } x += bw + rnd() * 5; } });
 }
 
-export function penthouse({ add, toon, flat, picture }) {
+export function penthouse({ add, flat, picture }) {
   const g = new THREE.Group(), to = { to: g }, back = -7, trim = flat(P.brassDark);
   const pane = (sky, city, moon) => flat('#ffffff', { map: picture(1024, 1024, (c, w, h) => skyline(c, w, h, sky, city, moon)), transparent: true });
   const night = pane(P.sky, P.city, true), dawn = pane(P.dawn, P.dawnCity, false); dawn.opacity = 0;
@@ -26,12 +26,8 @@ export function penthouse({ add, toon, flat, picture }) {
   for (const x of [-11, 11]) { add(new THREE.PlaneGeometry(11, 11), nights, x, 2.6, back - .6, to).renderOrder = -40; add(new THREE.PlaneGeometry(11, 11), dawns, x, 2.6, back - .5, to).renderOrder = -39; }
   for (const x of [-9.1, -6.5, -3.9, -1.3, 1.3, 3.9, 6.5, 9.1]) add(new THREE.BoxGeometry(.1, 11, .1), trim, x, 3, back, to);       // one wall of glass
   for (const y of [.5, 4.7]) add(new THREE.BoxGeometry(33, .1, .1), trim, 0, y, back, to);
-  add(new THREE.PlaneGeometry(33, 14), flat(P.carpet[0]), 0, -1.45, 0, { to: g, rx: -Math.PI / 2 });
-  for (const d of [-1, 1]) {                                                                                 // pale drapes, tied back
-    const s = new THREE.PlaneGeometry(1.9, 9, 40, 12), p = s.attributes.position;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), tie = 1 - .55 * Math.exp(-((y + 1.2) ** 2) / 1.4), x = p.getX(i); p.setXYZ(i, d * .95 + (x - d * .95) * tie, y, Math.sin(x * 13) * .13); } s.computeVertexNormals();
-    add(s, toon(P.drape, { side: THREE.DoubleSide }), d * 2.62, 2.6, -5.6, { to: g, ry: -d * .4 });
-  }
+  add(new THREE.PlaneGeometry(33, 14), flat(P.floor), 0, -1.45, 0, { to: g, rx: -Math.PI / 2 });
+  for (const [w, d, x, z] of [[33, .04, 0, back + .3], [.04, 9, -6.6, back / 2 + 1], [.04, 9, 6.6, back / 2 + 1]]) add(new THREE.BoxGeometry(w, .03, d), flat('#cffbea'), x, -1.4, z, to); // threads of light in the floor, like the rooms below
   return { group: g, set dawn(k) { dawn.opacity = dawns.opacity = k; dawns.visible = k > 0; morning.visible = k > 0; } };
 }
 
