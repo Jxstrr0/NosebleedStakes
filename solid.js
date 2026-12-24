@@ -124,7 +124,7 @@ export function solidPeople() {
     // `hands` is [left, right], each [out, forward, how far off the table, how curled, how far from resting: 0 or 1], or null at rest.
     // `at` is where the hands rest. room.js moves them so they lie on the glass and not in anybody's chips.
     const hip = V(0, -5.6, 0), q = new THREE.Quaternion(), down = V(0, -1, 0); let rest = RESTS.flat, at = null, hands = null, drum = null, lean = 0, headQ = new THREE.Quaternion();
-    const tilt = p => { p.sub(hip).applyQuaternion(q).add(hip); p.z -= lean * 5.6; return p; }; // leaning in moves the hips back, not the head forward
+    const tilt = p => { p.sub(hip).applyQuaternion(q).add(hip); p.z -= lean * 4.6; return p; }; // leaning in moves the hips back, not the head forward
     const frame = (dir, side) => { const y = dir.clone().negate(), x = side.clone().addScaledVector(dir, -side.dot(dir)).normalize(), z = V().crossVectors(x, y); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); };
     const basis = (dir, back) => frame(dir, V().crossVectors(back, dir)); // points a limb along dir, the back of it toward `back`
     const put = (i, p, turn) => { bones[i].position.copy(p); bones[i].quaternion.copy(turn); };
