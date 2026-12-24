@@ -5,6 +5,9 @@ import { Career, ROOMS, BAN } from '../career.js';
 import { TABLES, NIGHT, Crowd } from '../crowd.js';
 import { NIGHTS, RARE, LEVELS, stakesAt, withNight, nightFor } from '../nights.js';
 import { TWISTS } from '../twists.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 // A career with money, where `kind` is what's on tonight.
 const booked = (kind, seed = 3) => { const c = new Career(seed); c.taught = true; c.nights = 6; c.bank = c.best = 5000; c.book(kind); return c; };

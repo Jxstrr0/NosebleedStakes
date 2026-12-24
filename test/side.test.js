@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { card, randomFrom } from '../rules.js';
 import { Career, ROOMS } from '../career.js';
 import { baccarat, paid, points, shoe, visit, bet, deal as deal21, move, hand, VISIT, PAYS, GAMES } from '../side.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 const deal = text => { const cards = text.split(' ').map(card); return baccarat(() => { assert.ok(cards.length, 'no card was due'); return cards.shift(); }); };
 const near = (a, b, by = 1e-5) => assert.ok(Math.abs(a - b) < by, `${a} should be ${b}`);
@@ -72,9 +75,9 @@ test('side games never cost you your seat at the staff game, and closing the pag
 });
 
 test('luck never opens a room, and poker money always does', () => {
-  const c = after('staff', 980); c.lucky(500); assert.equal(c.bank, 1480); assert.equal(c.best, 980); assert.equal(c.shut(ROOMS[1]), 'closed');
+  const c = after('staff', 780); c.lucky(500); assert.equal(c.bank, 1280); assert.equal(c.best, 780); assert.equal(c.shut(ROOMS[1]), 'closed');
   c.sit('staff'); c.night.stacks[0] += 20; c.night.end = 'left'; const out = c.finish(); assert.deepEqual(out.opened.map(r => r.id), ['floor']);
-  const d = after('staff', 980); d.lucky(-100); d.lucky(100); assert.equal(d.best, 980); assert.equal(d.luck, 0); // losing it and winning it back is not earning
+  const d = after('staff', 780); d.lucky(-100); d.lucky(100); assert.equal(d.best, 780); assert.equal(d.luck, 0); // losing it and winning it back is not earning
   d.lucky(300); d.bank = 0; d.earned(); assert.equal(d.luck, 0);
 });
 

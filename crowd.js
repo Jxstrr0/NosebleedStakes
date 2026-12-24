@@ -3,6 +3,7 @@
 // do after any hand. What the others brought is the most a table can pay.
 import { deal, play, viewFor, shuffled, randomFrom, chance, trueOdds, live, pot } from './rules.js';
 import { PEOPLE, CLEAR, decide, showFace, newTells, newMemory, noticeMove, noticeCards, showsBluff, manner } from './players.js';
+import { decideDeep } from './nolimit.js';
 import { FINALS } from './finals.js';
 import { GRUDGES, REVENGE } from './rivals.js';
 import { stakesAt, planRaid } from './nights.js';
@@ -18,6 +19,7 @@ import { turnNow } from './rounds.js';
 // `without` keeps someone away who'd make it too easy: Tanner bets, Dot calls, and all you'd have to do is wait.
 // Something that changes the rules (rivals.js, twists.js) works on a copy of the table, and can add:
 //   hands   the night ends after this many          grudges  the people here who play you their GRUDGES way
+//   deep    ordinary no-limit hold'em: people think the way nolimit.js says instead of players.js
 //   stakes  what everyone puts in, and the most that can go in one hand (the usual is in NIGHT)
 export const TABLES = {
   regulars: { name: 'The regulars', people: ['renata', 'dominic', 'terry'], stays: ['terry'], mood: { loose: .06, respect: .05 },
@@ -44,12 +46,12 @@ export function mixed(table, pool, random) {
 export const NIGHT = { stack: 200, theirs: 140, leaves: 24, stakes: { small: 2, big: 4, ante: 1, limit: 80 } }; // you bring 50 big blinds, they bring 35, and at most 20 go in one hand. Anyone down to 6 calls it a night
 
 export const LIT = .75; // how often the true look shows with a flashlight on it. Without one, see CLEAR in players.js
-export const TEMPER = { pot: 20, hands: 3 }; // losing this many chips in a hand makes a hothead angry for this many hands
+export const TEMPER = { pot: 20, deep: 120, hands: 3 }; // losing this many chips in a hand makes a hothead angry for this many hands
 
 export class Crowd {
   constructor(seed, table = TABLES.regulars, o = {}) {
     this.random = randomFrom(seed); this.table = table; this.people = [null, ...table.people];
-    this.stacks = [o.stack ?? table.mine ?? NIGHT.stack, ...table.people.map(w => w === table.rival ? REVENGE.brings : table.purse?.[w] ?? table.brings ?? NIGHT.theirs)];
+    this.stacks = [o.stack ?? table.mine ?? NIGHT.stack, ...table.people.map(w => w === table.rival ? table.deep ? REVENGE.deep : REVENGE.brings : table.purse?.[w] ?? table.brings ?? NIGHT.theirs)];
     this.cleaned = []; this.brokeBy = []; // seats you cleaned out yourself, and seats that cleaned you out
     // Everyone watches everyone. How the others play is common knowledge, one memory per seat. What they
     // think of you is their own, and it comes back with them the next night.
@@ -99,7 +101,7 @@ export class Crowd {
     const g = this.g, seat = g.turn, who = this.people[seat], view = viewFor(g, seat);
     // They think about whoever bet, or else about the next person still in.
     const about = view.facingBet ? view.bettor : live(g).find(i => i !== seat);
-    const mood = this.moodOf(seat), you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, mood), { dark } = this.table, clear = mood.grudge?.clear ?? this.clear, shown = showFace(who, a.mind, this.tells[seat], this.random, dark ? Math.max(clear, LIT) : clear, mood.fakes), how = this.table.plain ? { to: a.to, size: '', pace: '' } : manner(who, a, view, this.tells[seat], this.random); a.to = how.to;
+    const mood = this.moodOf(seat), you = this.you[seat], seen = about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, a = this.table.deep ? decideDeep(who, view, seen, this.story[seat], this.random, mood) : decide(who, view, seen, this.story[seat], this.random, 50, mood), { dark } = this.table, clear = mood.grudge?.clear ?? this.clear, shown = showFace(who, a.mind, this.tells[seat], this.random, dark ? Math.max(clear, LIT) : clear, mood.fakes), how = this.table.plain ? { to: a.to, size: '', pace: '' } : manner(who, a, view, this.tells[seat], this.random); a.to = how.to;
     const face = { ...dark && seat !== this.light ? { look: '', long: false } : shown, type: a.type, size: how.size, pace: how.pace }; // too dark to see a face, never a bet
     this.seen[seat].push({ mind: a.mind, look: face.look, long: face.long, type: a.type, street: g.street, size: how.size, pace: how.pace });
     this.faces[seat] = face; if (face.look || a.type === 'raise') this.looked = seat; this.watch(seat, a.type, view); play(g, a); this.sync();
@@ -143,17 +145,17 @@ export class Crowd {
     const money = g.log.findLast(m => m.chips);
     if (r.shown && !g.folded[0] && r.pot >= g.house.big * 15 && money && money.street < 3) out.odds = trueOdds(g.cards[0], live(g).filter(i => i).map(i => g.cards[i]), g.board.slice(0, [0, 3, 4][money.street]));
     // Broke, or too low to bother: they take what's left and go home.
-    for (let i = 1; i < this.people.length; i++) if (this.before[i] && this.stacks[i] < (this.table.leaves ?? NIGHT.leaves)) { out.busted.push(i); if (r.winners.includes(0)) this.cleaned.push(i); this.took[i] = this.stacks[i]; this.stacks[i] = 0; }
+    for (let i = 1; i < this.people.length; i++) if (this.before[i] && this.stacks[i] < (this.table.boss === this.people[i] ? this.table.quits : this.table.leaves ?? NIGHT.leaves)) { out.busted.push(i); if (r.winners.includes(0)) this.cleaned.push(i); this.took[i] = this.stacks[i]; this.stacks[i] = 0; }
     if (!this.stacks[0]) this.brokeBy.push(...r.winners);
     // Everyone sees a hothead lose a big one, and everyone sees them cool off.
     for (let i = 1; i < this.people.length; i++) {
       if (this.angry[i]) this.angry[i]--;
-      if (PEOPLE[this.people[i]].hot && this.stacks[i] && this.before[i] - this.stacks[i] >= TEMPER.pot * g.house.big / NIGHT.stakes.big) { if (!this.angry[i]) out.angry.push(i); this.angry[i] = TEMPER.hands; }
+      if (PEOPLE[this.people[i]].hot && this.stacks[i] && this.before[i] - this.stacks[i] >= (this.table.deep ? TEMPER.deep : TEMPER.pot) * g.house.big / NIGHT.stakes.big) { if (!this.angry[i]) out.angry.push(i); this.angry[i] = TEMPER.hands; }
     }
     if (this.light && !this.stacks[this.light]) { this.light = 0; this.lit = -1; this.shine(this.stacks.findIndex((s, i) => i && s)); } // they've gone home: the light finds somebody else
     this.outcome = out;
     if (this.sleeve !== null && r.shown && r.winners.includes(0)) out.twin = [...g.board, ...live(g).filter(i => i).flatMap(i => g.cards[i])].includes(this.sleeve);
-    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = this.table.prizes && this.stacks.filter(Boolean).length === 1 && !out.busted.some(i => this.before[i] > this.before[0]) ? 'second' : 'broke'; else if (this.stacks.filter(Boolean).length === 1) this.end = 'won'; else if (this.table.hands && this.hand >= this.table.hands) this.end = 'left';
+    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = this.table.prizes && this.stacks.filter(Boolean).length === 1 && !out.busted.some(i => this.before[i] > this.before[0]) ? 'second' : 'broke'; else if (this.stacks.filter(Boolean).length === 1 || this.table.boss && this.cleaned.some(i => this.people[i] === this.table.boss)) this.end = 'won'; else if (this.table.hands && this.hand >= this.table.hands) this.end = 'left';
     this.knock();
   }
 }

@@ -63,6 +63,6 @@ test('telling a friend gives away the score and nothing about the hands', () => 
   const d = new Daily(3); playNight(d, player(1)); const s = d.save(), { won, lost, folded } = s.tally; assert.equal(won + lost + folded, s.hands);
   const squares = shareText(s).split('\n').at(-1); assert.equal(squares, '🟩'.repeat(won) + '🟥'.repeat(lost) + '⬜'.repeat(folded)); // sorted, so no hand can be picked out
   assert.deepEqual(readCode(shareCode(s)), { day: 3, chips: s.chips, hands: s.hands });
-  for (const bad of ['', null, '3', '3-621-12', '3-200-13', '0-200-12', '3-200-0', '<b>-1-1', '3-200-12-1']) assert.equal(readCode(bad), null);
+  for (const bad of ['', null, '3', '2-621-12', '3-801-12', '3-200-13', '0-200-12', '3-200-0', '<b>-1-1', '3-200-12-1']) assert.equal(readCode(bad), null);
   const r = (chips, hands) => ({ chips, hands }); assert.ok(compare(r(300, 12), r(200, 12)) > 0); assert.ok(compare(r(620, 5), r(620, 9)) > 0); assert.ok(compare(r(0, 5), r(0, 9)) < 0); assert.equal(compare(r(210, 12), r(210, 12)), 0);
 });

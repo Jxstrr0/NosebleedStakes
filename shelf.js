@@ -4,6 +4,7 @@
 import { RANKS, score, handName } from './rules.js';
 import { TABLES } from './crowd.js';
 import { ROOMS } from './career.js';
+import { EXTRAS } from './climb.js';
 import { TWISTS } from './twists.js';
 
 // Drawn in a 100 by 100 box, standing on the bottom edge, lit from above like the people: a colour, its shadow, a
@@ -59,8 +60,10 @@ const picture = (art, name = '') => `<svg viewBox="-4 -4 108 104" ${name ? `role
 // The first time you beat a table, on the card that says so.
 export const prize = (career, table) => `<div class="prize">${picture(TROPHIES[table].art)}<p><b>${TROPHIES[table].what}</b><br>${TROPHIES[table].line} <span class="soft">${career.self.shelf.goes}</span></p></div>`;
 const owned = career => t => career.beaten.includes(t) || career.kept.includes(t); // `kept` came with you from another career
+// The other two final tables are only there for careers that already won them (climb.js).
+const slots = career => Object.keys(TROPHIES).filter(t => EXTRAS.on || !['crooked', 'between'].includes(t) || owned(career)(t));
 // The button in the lobby.
-export const shelfButton = career => { const all = Object.keys(TROPHIES); return `<button class="chip" value="shelf">${career.self.shelf.name} <small>${all.filter(owned(career)).length} of ${all.length}</small></button>`; };
+export const shelfButton = career => { const all = slots(career); return `<button class="chip" value="shelf">${career.self.shelf.name} <small>${all.filter(owned(career)).length} of ${all.length}</small></button>`; };
 
 const cards = five => { // pairs and better first, then high to low, the way you'd lay them out. A 5-high straight keeps its ace last
   const many = r => five.filter(c => c >> 2 === r).length, low = [12, 3, 2, 1, 0].every(r => many(r));
@@ -73,7 +76,7 @@ export async function openShelf(career, { dialog, dollars, pins = {} }) {
   const say = t => has(t) ? `<b>${TROPHIES[t].what}.</b> ${TROPHIES[t].line} <span class="soft">From ${TABLES[t].name.replace(/^The/, 'the')}.</span>` : `An empty spot. Beat a table and something from ${ROOMS.find(r => r.tables.includes(t)).name.replace(/^The/, 'the')} goes here.`;
   const rows = [['nosebleeds'], ['floor', 'limit'], ['staff']]; // best room on top
   const shut = dialog(`<div class="in"><h2>${own.name}</h2>
-    <div class="shelf">${rows.map(ids => `<div>${ROOMS.filter(r => ids.includes(r.id)).flatMap(r => r.tables).map(t => `<button type="button" data-t="${t}" aria-label="${has(t) ? TROPHIES[t].what : 'An empty spot'}">${has(t) ? picture(TROPHIES[t].art) : ''}</button>`).join('')}</div>`).join('')}</div>
+    <div class="shelf">${rows.map(ids => `<div>${ROOMS.filter(r => ids.includes(r.id)).flatMap(r => r.tables).filter(t => slots(career).includes(t)).map(t => `<button type="button" data-t="${t}" aria-label="${has(t) ? TROPHIES[t].what : 'An empty spot'}">${has(t) ? picture(TROPHIES[t].art) : ''}</button>`).join('')}</div>`).join('')}</div>
     <p id="about" role="status">${last ? say(last) : own.empty}</p>
     <h2>Your best hands</h2>${career.hands.length ? career.hands.map(h => `<div class="hand"><p class="cards">${cards(h.cards)}</p><p>${cap(handName(score(h.cards)))}<small>Night ${h.night}, ${TABLES[h.table].name.replace(/^The/, 'the')}<br>${h.won === null ? 'In a tournament' : `Won ${dollars(h.won)}`}</small></p></div>`).join('') : '<p class="soft">Win a pot with two pair or better and it goes up here.</p>'}
     ${hard.length ? `<h2>The hard way</h2>${hard.map(k => `<p><b>${TWISTS[k].pin}.</b> ${TWISTS[k].name}, all the way to the top.</p>`).join('')}` : ''}

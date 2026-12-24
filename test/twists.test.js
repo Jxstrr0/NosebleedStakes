@@ -7,6 +7,9 @@ import { STARTERS } from '../starters.js';
 import { GRUDGES } from '../rivals.js';
 import { TWISTS } from '../twists.js';
 import { KEY, WAITING, TOP, store, remember, unlocked, pins, waiting, swap, startHarder } from '../careers.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 const hard = (twist, who) => { const c = new Career(4, null, who, twist); c.bank = c.best = 9000; return c; };
 const finish = (c, set) => { Object.assign(c.night, { end: 'left' }, set); return c.finish(); };

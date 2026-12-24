@@ -5,6 +5,9 @@ import { Career } from '../career.js';
 import { NIGHTS } from '../nights.js';
 import { TWISTS } from '../twists.js';
 import { TRIES } from '../resume.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 const plain = x => JSON.parse(JSON.stringify(x)), reopen = c => { const d = new Career(0, plain(c.save())); assert.ok(d.night, 'the seat is kept'); return d; };
 function career({ seed = 3, kind = '', twist = '', who = 'cleaner', rival = '', top = false, edges = ['marked', 'breaker', 'ace', 'show', 'shoe', 'watch'] }) {

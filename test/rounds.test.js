@@ -7,6 +7,9 @@ import { Crowd, TABLES } from '../crowd.js';
 import { viewFor } from '../rules.js';
 import { SCENES, TURNS, EVERY, choose, place, price, turnNow, turnWords, newRounds, whoCame } from '../rounds.js';
 import { FRIENDS, FOES } from '../story.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 // A career a few nights in, where you've met everyone.
 const known = (seed = 3, who) => { const c = new Career(seed, null, who); c.nights = 4; c.taught = true; c.bank = c.best = 2500; for (const w in PEOPLE) c.tips[w] = [PEOPLE[w].tip ?? 'bluff']; return c; };

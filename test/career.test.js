@@ -4,6 +4,9 @@ import { choices, randomFrom } from '../rules.js';
 import { Career, ROOMS, EDGES, START, SHIFT, BAN, SPARE_ACE } from '../career.js';
 import { PEOPLE, newMemory, noticeShow } from '../players.js';
 import { TABLES, TEMPER } from '../crowd.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 // Plays a night with random but legal moves.
 function playNight(c, room, random, wild = .3, crooked = false) {

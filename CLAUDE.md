@@ -10,7 +10,13 @@ You play the night cleaner, who has watched these tables for years. Three others
 them during a career: the retired dealer, the priest and the banned legend. How a career starts and how each
 one plays lives in one table (`STARTERS` in `starters.js`), never hard-coded. The cleaner stays the default.
 
-**Where we are:** the core is built and playable: the full table, the career, the first
+**The climb (Kelbo, 24 December 2026) comes before everything in `docs/` and below.** The career is plain, non-gimmicky
+poker with the tables as the story: pure cash games, and each room has higher stakes, better players and its own feel. Your
+bankroll and who you've beaten are the story. Story scenes, nightly goals, edges, cheating, reputation and special nights are
+switched off, not deleted (`EXTRAS` in `climb.js`). `?extras` on the end of the address turns them back on, and their tests do the same.
+Rivalries, side games, the daily table and harder careers stay. Tells are very minor. Written up in `docs/straight-poker.md`.
+
+**Before that:** the core is built and playable: the full table, the career, the first
 night's lesson and the first sounds. On 23 December 2026 Kelbo asked to split the rest
 across many threads at once, so **the "stop at the fun check" in `docs/` no longer holds
 work back.** Being built side by side now: phone speed, table motion, career balance, the
@@ -48,7 +54,7 @@ save keys (`nosebleeds-...`) keep the old word: renaming a key loses careers.
 
 - A full table of four. When two are left, the dealer posts the small blind, acts first before the flop and
   last on every street after.
-- The most anyone can put in one hand is 20 big blinds. Everyone antes.
+- No-limit: everyone starts with 100 big blinds, there's no ante and no cap on a hand. (The old 20 big blind cap and the ante are only for `?extras`.)
 - Never rig the cards, for or against the player.
 - **Computer players never cheat.** They see only what `viewFor()` gives them:
   their own cards, the board, the bets, and what the player has done in the open.
@@ -71,6 +77,8 @@ tests and the pretend players after any change to `players.js`.
 | --- | --- |
 | `rules.js` | Cards, betting, showdown, odds, and `viewFor()` |
 | `players.js` | The people: how they play, what a bluff does to their bets (`manner`), their looks, what they notice about you |
+| `climb.js` | The career as cash games: the blinds, how well each room plays (`LEVEL`), when people go home, whose table it is, the ending, and the switch for everything that's off (`EXTRAS`). After changing it, or a room's opening amount in `career.js`, run `node sim/climb.js 40 60 good,waits` (about a minute) |
+| `nolimit.js` | How the people play ordinary no-limit hold'em with deep stacks. Used by every live table. After changing it run `node sim/deep.js 14000 regulars` (a table at a time). Written up in `docs/straight-poker.md` |
 | `crowd.js` | One night at a full table, how each table plays (`TABLES`), and who loses their temper. Only the people in `stays` are always at a table; the rest are drawn each night from the room's `people` in `career.js`. After changing either, or adding a person, run `node sim/mixes.js` |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
 | `resume.js` | Picking a night up where it stopped. The whole table is saved inside the career after every move, and `sitBack()` in `game.js` puts it back. Closing the game must never pay: what happened stays happened, and what's next is already decided. So anything new at a table goes on the `Crowd` or the `Career` as plain data (never only in `game.js`), uses their `random`, and is followed by `save()` before any waiting. A change that old saved nights can't be played on with raises `V`: people lose the night and keep their chips, never the career |

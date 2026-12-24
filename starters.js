@@ -9,6 +9,8 @@
 //   clean    never takes a crooked edge
 //   faces    how often people's true sign shows (the usual is CLEAR in players.js), and how big it is
 //   shelf    where they keep what they've won (shelf.js)
+//   studied  knows how bluffing changes everyone's bets, without needing the edge for it
+//   cash     what they're like now that a career is plain cash games (climb.js)
 //   bare     what they're like in a career with no edges (twists.js), if that's different
 //   fame     the least anyone thinks you bet, from 0 to 1. High means they won't believe you
 // An edge's name (marked, ace) gives this person's own words for it.
@@ -21,8 +23,9 @@ export const STARTERS = {
     shelf: { name: 'The closet', goes: 'It goes on the shelf in your closet.', empty: 'Bleach, rags and a cleared shelf. Beat a table and you’ll have something to put on it.' },
   },
   dealer: {
-    name: 'The retired dealer', drawn: 'retired', bank: 400, reads: 1, eyes: 2, strict: true,
+    name: 'The retired dealer', drawn: 'retired', bank: 400, reads: 1, eyes: 2, strict: true, studied: true,
     does: 'Reads the backs of one hand a night, and nobody sees. Pick the hand well. Cheat any other way and security is already watching.',
+    cash: 'Thirty years of watching people bet. You know what bluffing does to everyone’s bets, and a second small sign for each of them.',
     intro: 'You dealt here for thirty years. You know how a card wears, and security knows you know.',
     broke: 'There’s always a wedding that needs a blackjack table.', shift: ['Deal a wedding', 'Fake money, real tips. Enough to buy back in at the staff game.'],
     shelf: { name: 'Your old locker', goes: 'It goes in your old locker.', empty: 'They never asked for the key back. Beat a table and you’ll have something to put in it.' },
@@ -35,6 +38,7 @@ export const STARTERS = {
   priest: {
     name: 'The priest', drawn: 'priest', bank: 400, clean: true, faces: { clear: .8, size: 1.6 },
     does: 'People can’t hide much from you. The small signs are plainer to you, and more often true. You never cheat.',
+    cash: 'People can’t hide much from you. The small signs are plainer to you, and more often true.',
     intro: 'You’ve heard what they’ve all done. Now you’d like to see what they’re holding.',
     broke: 'You’ve preached about this.', shift: ['Run the bingo', 'The parish hall pays a little. Enough to buy back in at the staff game.'],
     shelf: { name: 'The vestry cupboard', goes: 'It goes in the vestry cupboard.', empty: 'Candles, and a cleared shelf. Beat a table and you’ll have something to put on it.' },
@@ -45,8 +49,9 @@ export const STARTERS = {
   legend: {
     name: 'The banned legend', drawn: 'legend', bank: 2000, edges: ['marked'], strict: true, ban: 6, faces: { clear: .3, size: .8 }, fame: .4,
     does: 'Starts rich, with marked cards. But everyone’s on guard: faces give less away and nobody believes your bets. Caught once and you’re out of that room for six nights.',
+    cash: 'Starts rich. But everyone’s on guard: faces give less away and nobody believes your bets.',
     bare: 'Starts rich, but they took the marked cards. Everyone’s on guard: faces give less away and nobody believes your bets.',
-    intro: 'They took your picture down, but they all remember it. You’re back, with money and a deck you’ve been at.',
+    intro: 'They took your picture down, but they all remember it. You’re back, with money.',
     broke: 'You’ve been here before.', shift: ['Sell the watch', 'You have a drawer of them. Enough to buy back in at the staff game.'],
     shelf: { name: 'The hotel safe', goes: 'It goes in the hotel safe.', empty: 'They took the last lot when they threw you out. Beat a table and start again.' },
     know: 'You asked around first.',

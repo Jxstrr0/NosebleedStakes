@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import { Career } from '../career.js';
 import { NIGHTS } from '../nights.js';
 import { KEY } from '../careers.js';
+import { EXTRAS } from '../climb.js';
 import { openChrome, skip } from './chrome.js';
 import { choices } from '../rules.js';
 
 // When the game gets closed, in this order, once each in every night.
 const MOMENTS = ['welcome', 'dealt', 'mine', 'theirs', 'flop', 'folded', 'over', 'between', 'asked', 'mine'];
-const KINDS = [['', 'staff'], ['', 'nosebleeds'], ...Object.keys(NIGHTS).map(k => [k, ''])];
+const KINDS = [['climb', 'staff'], ['climb', 'nosebleeds'], ['', 'staff'], ['', 'nosebleeds'], // the climb is the game as it is now; the rest is what's switched off (climb.js)
+  ...Object.keys(NIGHTS).map(k => [k, ''])];
 
 // Nights closed at an awkward moment, set up here and opened there. Each has to carry on to the lobby.
 const mid = o => { const c = new Career(5); Object.assign(c, { taught: true, nights: 2, bank: 20000, best: 2000, told: ['up', 'lift'], edges: ['marked', 'breaker', 'shoe', 'watch'] }, o); c.rounds.last = 9; c.sit('staff'); c.night.startHand(); while (c.night.g.turn) c.night.theirs(); return c; };
@@ -51,10 +53,10 @@ async function playUntil([moment, first, key]) {
 test('close the game at any moment of a night and you get your seat back', { skip, timeout: 420000 }, async t => {
   const visit = await openChrome(t), jobs = [...KINDS, ...Object.keys(AWKWARD).map(what => [what])], hit = new Set();
   await Promise.all([1, 2, 3, 4].map(async () => { for (let job; job = jobs.shift();) {
-    const [kind, room] = job, set = AWKWARD[kind]?.(), c = set || new Career(5), what = kind || room; if (!set) { Object.assign(c, { taught: true, nights: kind ? 6 : 2, bank: 20000, best: room === 'nosebleeds' ? 20000 : 2000, told: ['up', 'lift'] }); c.rounds.last = c.nights; if (kind) c.book(kind); assert.equal(c.event?.kind ?? '', kind); }
+    const plain = job[0] === 'climb', [kind, room] = plain ? ['', job[1]] : job; EXTRAS.on = !plain; const set = AWKWARD[kind]?.(), c = set || new Career(5), what = `${plain ? 'climb, ' : ''}${kind || room}`; if (!set) { Object.assign(c, { taught: true, nights: kind ? 6 : 2, bank: 20000, best: room === 'nosebleeds' ? 20000 : 2000, told: ['up', 'lift'] }); c.rounds.last = c.nights; if (kind) c.book(kind); assert.equal(c.event?.kind ?? '', kind); }
     let was = c.save();
     for (const moment of [...set ? [] : MOMENTS, 'leave']) { // each time, a phone with only the save on it
-      const at = `${what}, on the way to ${moment}`, now = await visit(at, was, '?speed=.02', playUntil, [moment, room || 'staff', KEY]);
+      const at = `${what}, on the way to ${moment}`, now = await visit(at, was, `?speed=.02${plain ? '' : '&extras'}`, playUntil, [moment, room || 'staff', KEY]);
       for (const words of now.seen) assert.doesNotMatch(words, /undefined|NaN|\[object|couldn’t be picked up/, at);
       if (was.sitting) { assert.match(now.seen[0], new RegExp(`Continue\\s+.*Night ${was.nights}\\. The `), at); assert.equal(now.save.nights, was.nights, at); assert.equal(now.hand, was.sitting.night.night.hand, `${at}: the same hand`); }
       if (set) { assert.equal(now.at, 'lobby', at); assert.ok(!now.save.offer, at); }

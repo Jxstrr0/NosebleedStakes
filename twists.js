@@ -11,7 +11,8 @@
 export const TWISTS = {
   empty: {
     name: 'Empty pockets', bare: true, strangers: true, pin: 'A pocket, inside out',
-    does: 'No edges, ever. And nobody’s small signs are in your notes, so everyone starts as a blank page.',
+    bank: 200,
+    does: 'You start with one buy-in instead of two. And nobody’s small signs are in your notes, so everyone starts as a blank page.',
     play: 'Your notes are all you’ve got. Watch the hands you’re not in, too.',
   },
   grudges: {
