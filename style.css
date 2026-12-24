@@ -132,7 +132,7 @@ dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; border
 .slab[aria-pressed=true] { border-color: #fff; background: linear-gradient(135deg, #f7fffc, #cdf3e6 50%, #a5e4d0); color: var(--dark); font-weight: 600; box-shadow: 0 7px 0 -1px #8fdcc4, 0 8px 0 0 #f2fffa, 0 12px 44px rgb(130 235 205 / .45); } .slab[aria-pressed=true]::before { border-color: rgb(4 17 13 / .25); } .slab[aria-pressed=true]::after { filter: invert(1); } .slab[aria-pressed=true] small { color: #0b3a2e; font-weight: 500; }
 .slab:disabled { border-color: #3d5c54; background: #070e0c; color: #a3bdb5; box-shadow: 0 7px 0 -1px #0a1412, 0 8px 0 0 #2f4a43; cursor: default; } .slab:disabled small { color: #a3bdb5; } .slab:disabled::before { border-color: rgb(190 240 224 / .13); }
 #who { display: grid; gap: 8px; text-align: center; color: var(--soft); } #who div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; } #who figure { margin: 0; color: var(--ink); line-height: 1.2; } #who canvas { display: block; width: 100%; height: 84px; margin-bottom: 5px; border-radius: 5px; background: var(--face); box-shadow: inset 0 0 0 1px var(--line); } #who small { display: block; font-size: 15px; color: #8ff0d0; } #who .goal { display: block; font-style: normal; }
-.chips { display: flex; gap: 8px; } .chips .chip { flex: auto; min-width: min-content; padding: 0 7px; font-size: 15px; line-height: 1.15; } .chips .icon { flex: none; } .chips small { display: none; }
+.chips { display: flex; gap: 8px; } .chips .chip { flex: auto; min-width: min-content; padding: 0 5px; font-size: 15px; line-height: 1.15; } .chips .icon { flex: none; } .chips small { display: none; }
 #sent textarea { width: 100%; margin-top: 6px; font: inherit; user-select: text; -webkit-user-select: text; } .chip small { font-size: 15px; font-weight: 400; color: var(--soft); }
 
 /* the title screen: the name over the empty, lit table */
@@ -188,4 +188,3 @@ dialog.title { width: 100vw; height: 100dvh; max-height: none; margin: 0; border
   .desk h1 { grid-area: 1 / 1; font-size: min(96px, 8.4vw); } .bank { grid-area: 2 / 1; text-align: left; font-size: 19px; } .bank strong { font-size: 52px; } .chips { grid-area: 3 / 1; } .chips .chip:not(.icon) { flex: none; padding: 0 16px; }
   .desk > .in, .climb { grid-area: 1 / 2 / 4 / 3; align-self: center; } .rooms { gap: 26px; } .slab { min-height: min(108px, 12.5vh); font-size: 23px; } .slab small { font-size: 18px; }
 }
-.room i { font-style: normal; font-weight: 400; opacity: .75; } /* the blinds, beside a room's name */
