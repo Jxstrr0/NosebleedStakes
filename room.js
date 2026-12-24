@@ -24,7 +24,7 @@ const TABLE = { rx: 1.98, rz: 1.62, z: .1 }; // half the felt's width and depth.
 const SEATS = [
   { stack: [[-.92, 1.06], [-1.18, .96], [-1.24, 1.22], [-.96, 1.32]], cards: [[-.13, 1.12, .1], [.24, 1.14, -.08]], show: [0, .62], button: [.85, .98] },
   { x: -2.3, z: -.4, half: .38, up: 0, yaw: .45, turn: 1.05, stack: [[-1.52, .5], [-1.71, .42], [-1.7, .66], [-1.5, .74]], cards: [[-1.5, -.72, .5], [-1.36, -.62, .3]], button: [-1.25, .72], show: [-1.6, -.62] },
-  { x: 1.58, z: -2.04, half: .335, up: 0, yaw: -.14, turn: 0, stack: [[.62, -1.08], [.4, -1.12], [.58, -1.3], [.42, -.9]], cards: [[.92, -1.02, .14], [1.12, -1.0, -.1]], button: [1.36, -.98], show: [.76, -.95] },
+  { x: 1.58, z: -1.94, half: .335, up: 0, yaw: -.14, turn: -.3, stack: [[.68, -1.08], [.46, -1.12], [.64, -1.3], [.48, -.9]], cards: [[.98, -1.02, .14], [1.18, -1.0, -.1]], button: [1.36, -.98], show: [.76, -.95] },
   { x: 2.34, z: -.3, half: .38, up: 0, yaw: -.45, turn: -1.05, stack: [[1.52, .5], [1.71, .42], [1.7, .66], [1.5, .74]], cards: [[1.36, -.62, -.3], [1.5, -.72, -.5]], button: [1.25, .72], show: [1.6, -.62] },
   { x: -.1, z: -2.04, half: .33, up: 0, yaw: 0, turn: 0 },
 ];
@@ -41,7 +41,7 @@ const WIDE = {
   SEATS: [
     { stack: [[-1.0, 1.12], [-1.27, 1.02], [-1.32, 1.28], [-1.04, 1.38]], cards: [[-.22, 1.12, .1], [.25, 1.15, -.08]], show: [0, .68], button: [.95, .75] },
     { x: -3.98, z: -1.05, half: .47, yaw: .45, turn: 1.05, stack: [[-2.72, -.03], [-2.94, -.15], [-2.96, .13], [-2.72, .23]], cards: [[-2.22, -.45, .5], [-2.04, -.33, .3]], button: [-2.3, .09], show: [-2.55, -.42] },
-{ x: 2.25, z: -2.6, half: .45, yaw: -.14, turn: 0, stack: [[1.05, -1.3], [.81, -1.34], [1.01, -1.54], [.83, -1.1]], cards: [[1.5, -1.2, .14], [1.74, -1.18, -.1]], button: [2.2, -1.2], show: [1.6, -1.25] },
+    { x: 2.25, z: -2.6, half: .45, yaw: -.14, turn: 0, stack: [[1.05, -1.3], [.81, -1.34], [1.01, -1.54], [.83, -1.1]], cards: [[1.5, -1.2, .14], [1.74, -1.18, -.1]], button: [2.2, -1.2], show: [1.6, -1.25] },
     { x: 3.98, z: -1.05, half: .47, yaw: -.45, turn: -1.05, stack: [[2.72, -.03], [2.94, -.15], [2.96, .13], [2.72, .23]], cards: [[2.04, -.33, -.3], [2.22, -.45, -.5]], button: [2.3, .09], show: [2.55, -.42] },
     { x: 0, z: -2.65, half: .47, turn: 0 },
   ],
@@ -159,13 +159,14 @@ export function openRoom(canvas) {
   }
   // Turns over whatever isn't up yet. `slow` is for an all-in: it lands face down, waits, and comes over a corner at a time.
   function showBoard(cards, slow) {
-    let n = 0; if (cards.length > board.length) { attend('board'); gesture(HOUSE, 'pitch'); }
+    let n = 0; const over = BOARD.size * .74; // over: high enough that an edge never dips through the glass
+    if (cards.length > board.length) { attend('board'); gesture(HOUSE, 'pitch'); }
     for (let i = board.length; i < cards.length; i++) {
-      const g = card(cards[i]), p = [(i - 2) * BOARD.gap, .012, BOARD.z], turn = (i % 2 ? -1 : 1) * .02, wait = n++ * (slow ? .1 : .12); g.scale.setScalar(BOARD.size); g.rotation.z = turn - 2; board.push(g); g.visible = false; after(wait, () => { g.visible = true; hear('deal'); });
-      if (!slow) { g.rotation.set(DOWN, 0, turn); move(g, { p, r: [UP, 0, turn], ease: 'soft' }, .36, wait, .3, () => hear('turn')); continue; }
-      move(g, { p, r: [DOWN, 0, turn], ease: 'slide' }, .35, wait, .04, () => move(g, { bend: [0, -.5], ease: 'soft' }, .4, .12, 0, () => { hear('turn'); move(g, { p, r: [UP, 0, turn], ease: 'soft' }, .34, 0, .34); }));
+      const g = card(cards[i]), p = [(i - 2) * BOARD.gap, .012, BOARD.z], turn = (i % 2 ? -1 : 1) * .02, wait = n++ * (slow ? .1 : .08); g.scale.setScalar(BOARD.size); g.rotation.z = turn - 2; board.push(g); g.visible = false; after(wait, () => { g.visible = true; hear('deal'); });
+      if (!slow) { g.rotation.set(DOWN, 0, turn - .5); move(g, { p, r: [DOWN, 0, turn], bend: [-.14, 0], ease: 'slide' }, .24, wait, .03, () => { hear('turn'); move(g, { p, r: [UP, 0, turn], bend: [0, 0], ease: 'soft' }, .26, .02, over); }); continue; } // slid out face down, then turned over
+      move(g, { p, r: [DOWN, 0, turn], ease: 'slide' }, .35, wait, .04, () => move(g, { bend: [0, -.5], ease: 'soft' }, .4, .12, 0, () => { hear('turn'); move(g, { p, r: [UP, 0, turn], ease: 'soft' }, .34, 0, over); }));
     }
-    return n ? n * .12 + (slow ? 1.25 : .3) : 0;
+    return n ? slow ? n * .12 + 1.25 : n * .08 + .46 : 0;
   }
   function fold(seat) { // flicked across the felt, spinning, onto the pile in the middle
     if (!seat) holding = false; else sitters[seat].dim = 1; tricks.muck(seat);
@@ -239,25 +240,25 @@ export function openRoom(canvas) {
   function throwChips(from, to, n, worth, loud = 1) {
     n = Math.max(1, Math.min(n, 10)); const list = [], base = piles[to].length + coming[to]; coming[to] += n; let left = n;
     for (let i = 0; i < n; i++) {
-      const a = spot(from, Math.max(0, piles[from].length - 1 - i)), b = slot(to, base + i), m = chip(a.kind), wait = i * .05; m.position.set(a.x, a.y, a.z); m.visible = false; list.push(m); clink(m, i, n, loud);
-      after(wait, () => { m.visible = true; }); move(m, { p: [b.x, b.y, b.z], r: [(i % 2 ? -1 : 1) * Math.PI * 2, 5 + i, 0], land: 'toss' }, .5, wait, .3 + (i % 3) * .06, () => { m.rotation.x = 0; if (!--left) join(to, list, worth); });
+      const a = spot(from, Math.min(27, piles[from].length + n - 1 - i)), b = slot(to, base + i), m = chip(a.kind), wait = i * .05; m.position.set(a.x, a.y, a.z); list.push(m); clink(m, i, n, loud); // off the top of the pile, where they just were
+      move(m, { p: [b.x, b.y, b.z], r: [(i % 2 ? -1 : 1) * Math.PI * 2, 5 + i, 0], land: 'toss' }, .5, wait, .3 + (i % 3) * .06, () => { m.rotation.x = 0; if (!--left) join(to, list, worth); });
     }
     return n * .05 + .5;
   }
   // A whole pile pushed across the felt, still standing in its stacks, then set down on the other one. All in, or a pot won.
-  function pushChips(from, to, worth, share = 1, part = 0) {
+  function pushChips(from, to, worth, share = 1, part = 0, lead = 0) { // lead: how long to wait for the hands that push it
     const list = piles[from].filter((_, i) => Math.floor(i / 4) % share === part), base = piles[to].length + coming[to]; if (!list.length) return join(to, [], worth); coming[to] += list.length; let left = list.length;
     const mid = list.reduce((a, m) => a.add(m.position), new THREE.Vector3()).divideScalar(list.length), goal = slot(to, base), dx = goal.x - mid.x, dz = goal.z - mid.z, stop = Math.max(0, 1 - .22 / (Math.hypot(dx, dz) || 1));
     list.forEach((m, i) => { const b = slot(to, base + i), p = m.position; clink(m, i, list.length, 1);
-      move(m, { p: [p.x + dx * stop, p.y, p.z + dz * stop], ease: 'soft' }, .46, Math.abs(p.z - mid.z) * .12, 0, () => move(m, { p: [b.x, b.y, b.z], land: 'toss' }, .3, i * .012, .1, () => { if (!--left) join(to, list, worth); })); });
+      move(m, { p: [p.x + dx * stop, p.y, p.z + dz * stop], ease: 'soft' }, .46, lead + Math.abs(p.z - mid.z) * .12, 0, () => move(m, { p: [b.x, b.y, b.z], land: 'toss' }, .3, i * .012, .1, () => { if (!--left) join(to, list, worth); })); });
     return list;
   }
   const takeChips = (from, list) => { piles[from] = piles[from].filter(m => !list.includes(m)); };
   function sweep() { // a new hand is starting: anything still in the air is put away
     const down = new Set([...piles.flat(), ...poured]); for (const m of [...chips]) if (!down.has(m)) { m.swept = true; moves = moves.filter(v => v.m !== m); lift(m); } coming.fill(0);
   }
-  function shove(seat, worth) { const list = pushChips(seat, 4, worth); if (list) takeChips(seat, list); }                 // all in
-  function pushPot(to) { const all = to.map(([seat, worth], k) => pushChips(4, seat, worth, to.length, k) || []); all.forEach(list => takeChips(4, list)); setPile(4, 0); } // the pot to whoever won it: [[seat, worth], ...]
+  function shove(seat, worth) { const list = pushChips(seat, 4, worth, 1, 0, seat && !calm ? .2 : 0); if (list) takeChips(seat, list); }                 // all in
+  function pushPot(to) { const all = to.map(([seat, worth], k) => pushChips(4, seat, worth, to.length, k, seat && !calm ? .3 : 0) || []); all.forEach(list => takeChips(4, list)); setPile(4, 0); } // the pot to whoever won it: [[seat, worth], ...]
   // The table is yours: chips pour down around you and stay in a heap.
   let poured = [];
   function pour(n = 70) {
@@ -288,7 +289,7 @@ export function openRoom(canvas) {
   let shaped = -1, shape = 0;
   function reshape() {
     shaped = shape; for (const k in WIDE) blend(PLACES[k], UPRIGHT[k], WIDE[k], shape); table.fit(TABLE, BOARD); chair.position.set(CHAIR.x, 0, CHAIR.z); chair.scale.setScalar(CHAIR.size); chair.rotation.y = .18; lamp.position.y = 5.4 + 1.2 * shape; eye.set(...VIEW.at); eyes.wide = shape;
-    for (const p of sitters) if (p) { const s = p.seat, r = s.half * 1.9; p.y = .04 + 2.65 * s.half + s.up; if (p.chair) { p.chair.position.set(s.x + Math.sign(s.x) * s.half * .35, 0, s.z); p.chair.scale.set(r, 1, r); p.chair.rotation.y = Math.atan2(s.x, s.z); } }
+    for (const p of sitters) if (p) { const s = p.seat, r = s.half * 1.9; p.at = null; p.y = .04 + 2.65 * s.half + s.up; if (p.chair) { p.chair.position.set(s.x + Math.sign(s.x) * s.half * .35, 0, s.z); p.chair.scale.set(r, 1, r); p.chair.rotation.y = Math.atan2(s.x, s.z); } }
     piles.forEach((list, pile) => list.forEach((m, i) => { const at = spot(pile, i); m.position.set(at.x, at.y, at.z); }));
     hands.forEach((hand, i) => hand.forEach((g, k) => { if (g.thrown) return; const s = SEATS[i], up = i ? sitters[i].shown : low; if (up) { g.position.x = s.show[0] + (k ? 1 : -1) * (i ? .185 : .24); g.position.z = s.show[1]; } else { [g.position.x, g.position.z] = s.cards[k]; if (!i) { g.scale.setScalar(tricks.down ? .5 : HERE.size); if (!tricks.down) { g.position.x *= HERE.size / .6; g.position.y = HERE.up + k * .02; g.position.z += HERE.out; } } } }));
     board.forEach((g, i) => { if (!g.home) { g.position.x = (i - 2) * BOARD.gap; g.position.z = BOARD.z; g.scale.setScalar(BOARD.size); } });
@@ -298,35 +299,64 @@ export function openRoom(canvas) {
     const p = sitters[i]; p.who = who && VOICES[who].drawn; p.id = PEOPLE[who] ? who : ''; p.fade = 1; p.back = 0; p.look = ''; p.until = 0; p.flush = 0; p.dim = 0; p.drawn = -1; p.act = null; p.left = 0; if (p.model) scene.remove(p.model.all); p.model = null; if (p.chair) p.chair.visible = !!who; if (!who) return;
     const m = p.model = cast[p.who + i] ??= solid(p.who), taken = sitters.map(o => o !== p && o?.who && o.model?.resting), first = WAYS.indexOf(HABIT[p.who] || 'flat');
     m.rest = WAYS.map((_, n) => WAYS[(first + n) % WAYS.length]).find(name => !taken.includes(name)) || WAYS[first]; // nobody sits the same way as somebody else here
-    m.order(p.order); m.pose(); scene.add(m.all);
+    p.at = p.hands = null; m.order(p.order); m.pose(); scene.add(m.all);
   }
   // Out of money: they push back from the light and are gone. Nobody waits for them.
   function leave(i) { const p = sitters[i]; if (!p.who || p.left) return; if (calm) return seat(i, null); p.left = clock; }
   function going(p, i) { const t = Math.min(1, (clock - p.left) / .9), s = p.seat; p.fade = 1 - t * t; p.back = t * .5; p.dim = 1; if (t === 1) seat(i, null); }
 
   // ---------- hands ----------
-  // Each is a list of [seconds, near hand, far hand]. A hand is [out, down] from where it rests; near is the one beside
-  // their chips. None of these say anything about the cards, and everyone does them the same way.
-  const REST = [0, 0], GESTURES = {
-    bet: [[0, REST, REST], [.16, [.42, .42], REST], [.34, [.12, 1.3], REST], [.48, [.1, 1.25], REST], [.85, REST, REST]],
-    shove: [[0, REST, REST], [.2, [.45, .35], [.3, .3]], [.5, [.05, 1.4], [.05, 1.4]], [.75, [.05, 1.35], [.05, 1.35]], [1.2, REST, REST]],
-    knock: [[0, REST, REST], [.12, [0, -.2], REST], [.19, [0, .12], REST], [.28, [0, -.12], REST], [.35, [0, .12], REST], [.55, REST, REST]],
-    fold: [[0, REST, REST], [.12, REST, [-.1, .45]], [.24, REST, [-.35, .95]], [.55, REST, REST]],
-    peek: [[0, REST, REST], [.16, [-.12, .5], [-.12, .5]], [.6, [-.12, .5], [-.12, .5]], [.85, REST, REST]],
-    rake: [[0, REST, REST], [.25, [.1, 1.1], [.1, 1.1]], [.4, [.05, 1.1], [.05, 1.1]], [.85, REST, REST]],
-    pitch: [[0, REST, REST], [.12, [-.12, .5], [-.05, .2]], [.45, [-.1, .55], [-.05, .2]], [.7, REST, REST]], // the dealer, giving out cards
-    settle: [[0, REST, REST], [.5, [.12, .1], REST], [1.6, [.12, .1], REST], [2.2, REST, REST]],
-    drum: [[0, REST, REST], [1.5, REST, REST]],
+  // Each is a list of [seconds, near hand, far hand]; near is the one beside their chips. A hand is 0 at rest, or [where, how far
+  // off the table, how curled]. The times line up with the chips and cards they move. None of these say anything about
+  // the cards, and everyone does them the same way.
+  const GESTURES = {
+    bet: [[0, 0, 0], [.15, ['chips', .3, .5], 0], [.23, ['chips', .04, .75], 0], [.52, ['out', .05, .65], 0], [.68, ['out', .2, .05], 0], [1.15, 0, 0]],
+    shove: [[0, 0, 0], [.2, ['chips', .1, .2], ['beside', .1, .2]], [.66, ['out', .06, .1], ['out2', .06, .1]], [.82, ['out', .16, 0], ['out2', .16, 0]], [1.4, 0, 0]],
+    knock: [[0, 0, 0], [.11, ['rest', .26, 1.1], 0], [.19, ['rest', 0, 1.2], 0], [.27, ['rest', .2, 1.1], 0], [.35, ['rest', 0, 1.2], 0], [.7, 0, 0]],
+    fold: [[0, 0, 0], [.15, 0, ['cards', .08, .2]], [.32, 0, ['away', .1, 0]], [.46, 0, ['away', .24, 0]], [.95, 0, 0]],
+    peek: [[0, 0, 0], [.18, ['card1', .08, .5], ['card0', .08, .5]], [.66, ['card1', .1, .6], ['card0', .1, .6]], [1.1, 0, 0]],
+    rake: [[0, 0, 0], [.3, ['out', .14, .1], ['out2', .14, .1]], [.44, ['out', .04, .5], ['out2', .04, .5]], [.9, ['chips', .05, .6], ['beside', .05, .6]], [1.35, 0, 0]],
+    pitch: [[0, 0, 0], [.13, ['out', .16, .4], ['cards', .08, .6]], [.24, ['out', .05, .1], ['cards', .08, .6]], [.5, ['out', .08, .1], ['cards', .08, .6]], [1, 0, 0]], // the dealer, turning up cards
+    settle: [[0, 0, 0], [.55, ['shift', .05, .3], 0], [1.7, ['shift', 0, .3], 0], [2.4, 0, 0]],
+    drum: [[0, 0, 0], [1.6, 0, 0]],
   };
-  const BIG = { bet: 1, shove: 1, rake: 1 }, IDLE = { settle: 1, drum: 1 };
-  function gesture(i, name, wait = 0) { const p = sitters[i]; if (!p?.who || calm) return; if (p.act && name === 'peek') return; p.act = { keys: GESTURES[name], start: clock + wait, name, drawn: -1 }; if (name === 'knock') for (const s of [.19, .35]) after(wait + s, () => hear('knock', .7)); }
-  // Hands are redrawn 30 times a second at most, and only one person's in each picture: whoever has waited longest.
+    const IDLE = { settle: 1, drum: 1 }; // anything else can cut into these
+  // Between the room and somebody's own measure, where they sit at 0 and face +z.
+  const local = ({ model: { all } }, [x, z]) => { const c = Math.cos(all.rotation.y), n = Math.sin(all.rotation.y), X = (x - all.position.x) / all.scale.x, Z = (z - all.position.z) / all.scale.x; return [X * c - Z * n, X * n + Z * c]; };
+  const global = ({ model: { all } }, [x, z]) => { const c = Math.cos(all.rotation.y), n = Math.sin(all.rotation.y), h = all.scale.x; return [all.position.x + (x * c + z * n) * h, all.position.z + (z * c - x * n) * h]; };
+  // Where somebody's hands rest: the way they like to, but on the glass, and never in their own chips or over the board.
+  function restAt(p, i) {
+    const r = p.model.rests, h = p.model.all.scale.x; return ['left', 'right'].map(side => {
+      const { at, turn = 0 } = r[side]; let [x, z] = global(p, at); const [px, pz] = global(p, [at[0] + Math.sin(turn) * .55, at[1] + Math.cos(turn) * .55]), mx = px - x, mz = pz - z; // the wrist, and the middle of the hand from there
+      for (let n = 0; n < 4; n++) {
+        for (const [cx, cz] of p.seat.stack || []) { const dx = x + mx - cx, dz = z + mz - cz, d = Math.hypot(dx, dz) || .01, gap = .16 + .44 * h; if (d < gap) { x += dx / d * (gap - d); z += dz / d * (gap - d); } }
+        const board = BOARD.gap * 2 + BOARD.size / 2 + .62 * h, X = x + mx; if (Math.abs(z + mz - BOARD.z) < BOARD.size * .7 + .3 * h && Math.abs(X) < board) x += Math.sign(p.seat.x) * board - X;
+        [x, z] = table.inside(x, z, .02 + .1 * h);
+      }
+      return local(p, [x, z]); });
+  }
+  const NEAR = i => i === 1 || i === 2 ? 0 : 1; // which hand is beside their chips: 0 is the one on the left of the picture
+  // Where a hand goes for something: a little short of it, so the fingers reach.
+  function reachFor(p, i, what, hand) {
+    const mine = p.at[hand], s = p.seat, end = i === 1 || i === 3, mid = list => list.reduce((a, [x, z]) => [a[0] + x / list.length, a[1] + z / list.length], [0, 0]), toward = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    if (what === 'rest') return mine; if (what === 'shift') return [mine[0] * .94, mine[1] + .14];
+    const chips = s.stack ? mid(s.stack) : [s.x, s.z + .5], cards = s.cards ? mid(s.cards) : dealFrom().filter((_, j) => j !== 1), centre = i === HOUSE ? [0, BOARD.z] : i === 2 ? [chips[0], BOARD.z] : POT[0], push = end ? .22 + .2 * shaped : .45; // the board is close to the ends on a phone, so hands stop short of it. Beside the dealer they go straight out, never across the dealer
+    const spot = { chips, beside: chips, out: toward(chips, centre, push), out2: toward(chips, centre, push), cards, away: toward(cards, HERE.muck, i === 2 ? .2 : push), card0: s.cards?.[0] || cards, card1: s.cards?.[1] || cards }[what];
+    const [x, z] = local(p, spot), sx = (hand ? 1 : -1) * 1.5, d = Math.hypot(x - sx, z) || 1, side = what === 'beside' || what === 'out2' ? (hand ? .5 : -.5) : what === 'chips' || what === 'out' ? (i === 2 ? .35 : 0) : (hand ? .15 : -.15); return [x - (x - sx) / d * .75 + side, z - z / d * .75];
+  }
+  function gesture(i, name, wait = 0) {
+    const p = sitters[i]; if (!p?.who || calm) return; if (p.act && !IDLE[p.act.name] && name === 'peek') return; p.act = { name, start: clock + wait, keys: null }; if (name === 'knock') for (const s of [.19, .35]) after(wait + s, () => hear('knock', .7)); }
+  // One smooth line through every key, that never swings past one. A hand passes through a key without stopping, unless it's meant to wait there.
+  function through(keys, t, get) {
+    const n = keys.findIndex(k => k[0] > t), slope = i => (get(keys[i + 1]) - get(keys[i])) / (keys[i + 1][0] - keys[i][0]), speed = i => { if (!i || i === keys.length - 1) return 0; const a = slope(i - 1), b = slope(i); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+    const a = keys[n - 1], b = keys[n], w = b[0] - a[0], u = (t - a[0]) / w, v = u * u, c = v * u; return (2 * c - 3 * v + 1) * get(a) + (c - 2 * v + u) * w * speed(n - 1) + (3 * v - 2 * c) * get(b) + (c - v) * w * speed(n);
+  }
   function moveHands() {
-    const p = sitters.filter(p => p?.who && p.act && clock >= p.act.start).sort((a, b) => a.act.drawn - b.act.drawn)[0]; if (!p) return; const i = sitters.indexOf(p), a = p.act, t = clock - a.start, end = a.keys.at(-1)[0];
-    if (t >= end) { p.act = null; return p.model.pose(); } if (real - a.drawn < (IDLE[a.name] ? .06 : .03)) return; a.drawn = real;
-    const n = a.keys.findIndex(k => k[0] > t), [t0, a0, b0] = a.keys[n - 1], [t1, a1, b1] = a.keys[n], k = EASE.soft((t - t0) / (t1 - t0)), at = (u, v) => u.map((x, j) => x + (v[j] - x) * k), near = at(a0, a1), far = at(b0, b1), left = i === 1;
-    const tap = a.name === 'drum' ? t * 15 + .01 : 0; const pose = `${near} ${far} ${tap}`; if (pose === a.pose) return; a.pose = pose; // a hand holding still needs no new drawing
-    p.model.pose(left ? [near, far] : [far, near], left ? [tap, 0] : [0, tap]);
+    sitters.forEach((p, i) => { if (!p?.who || !p.at || !p.act || clock < p.act.start) return; const a = p.act, m = p.model, r = m.rests, home = [0, 1].map(k => [...p.at[k], 0, r[k ? 'right' : 'left'].curl ?? .15, 0]);
+      // It starts from wherever the hands are now, so one move can cut into another.
+      a.keys ??= GESTURES[a.name].map(([t, near, far], n) => { const both = NEAR(i) ? [far, near] : [near, far]; return [t, ...both.map((h, k) => !n ? p.hands?.[k] || home[k] : h ? [...reachFor(p, i, h[0], k), h[1], h[2], h[0] === 'rest' ? 0 : 1] : home[k])]; });
+      const t = clock - a.start; if (t >= a.keys.at(-1)[0]) { p.act = null; p.hands = null; return m.pose(); }
+      p.hands = [1, 2].map(k => [0, 1, 2, 3, 4].map(j => through(a.keys, t, key => key[k][j]))); const tap = a.name === 'drum' ? t * 13 + .01 : 0; m.pose(p.hands, NEAR(i) ? [0, tap] : [tap, 0]); });
   }
   // Eyes follow the hand: to whoever is up, or down to a new card. It's small, it's the same for everyone, and it never
   // happens to the person who's acting, so it can't be mistaken for a look.
@@ -345,7 +375,7 @@ export function openRoom(canvas) {
   // Everyone does the same small things between turns, at random, and then they mean nothing. Never while it's their turn, and
   // the same with less motion on: otherwise the only thing that moved would be the one that counts.
   function quirk(p, i) { if (real < p.quirk || i === HOUSE || !p.id || p.dim) return; if (watching === i && real < watchUntil) { p.quirk = real + 1; return; } const l = PEOPLE[p.id].looks; sign(i, l[Math.floor(Math.random() * l.length)]); }
-  let beamOn = -1; const litTo = i => beamOn < 0 || i === beamOn ? 1.12 : .4; // whose face your flashlight is on, see shineOn
+  const HEAVY = { yaw: 1, pitch: 1, roll: 1 }; let beamOn = -1; const litTo = i => beamOn < 0 || i === beamOn ? 1.12 : .4; // whose face your flashlight is on, see shineOn
   let frank = 1; // how big their signs are, for the player you are
   function act(p, i, dt) {
     if (p.left) { going(p, i); if (!p.who) return; }
@@ -356,14 +386,14 @@ export function openRoom(canvas) {
     if (!on) { // between looks: a glance at their own cards, at the board, at whoever's turn it is
       const to = real < watchUntil ? watching : null, side = to > 0 && to !== i ? Math.sign(SEATS[to].x - p.seat.x) : 0;
       if (p.act?.name === 'peek') { target.ey += .8; target.pitch += .14; } else if (to === 'board') { target.ey += .55; target.pitch += .07; } else if (side && !p.dim) { target.ex += side * .5 - p.seat.yaw * .9; target.yaw += side * .09; }
-      if (real > p.fidget) { p.fidget = real + 7 + Math.random() * 12; if (!p.act && !p.dim && i !== HOUSE) gesture(i, Math.random() < .5 ? 'drum' : 'settle'); } // idle hands, at random: nothing to do with the cards
+      if (real > p.fidget) { p.fidget = real + 10 + Math.random() * 16; if (!p.act && !p.dim && i !== HOUSE) gesture(i, Math.random() < .5 ? 'drum' : 'settle'); } // idle hands, at random: nothing to do with the cards
     }
     if (!frozen) {
       if (!calm) { target.yaw += Math.sin(real * .7 + i * 2) * .06; target.roll += Math.sin(real * .5 + i) * .02; target.ex += Math.sin(real * .37 + i * 3) * .14; }
       if (on) p.blink = real + 1; // never blink during a look, or it could be mistaken for one
       if (real > p.blink) { target.lid = 1; if (real > p.blink + .14) p.blink = real + 2 + Math.random() * 3; }
     }
-    const q = 1 - Math.exp(-dt * 13); for (const k in target) p.pose[k] += (target[k] - p.pose[k]) * q;
+    const q = 1 - Math.exp(-dt * 13), slow = 1 - Math.exp(-dt * 8); for (const k in target) p.pose[k] += (target[k] - p.pose[k]) * (HEAVY[k] ? slow : q); // eyes get there first, and the head follows
     // Over 0: time for a new drawing. Often while the face is really changing, 3 times a second for breathing and swaying,
     // which move less than a dot in that time. New drawings are the hottest thing the phone does here.
     const changing = on || real > p.blink - .05 || !p.last || Object.keys(p.pose).some(k => Math.abs(p.pose[k] - p.last[k]) > .03);
@@ -375,8 +405,9 @@ export function openRoom(canvas) {
   function sit(p, i, k) {
     const m = p.model, s = p.seat, h = s.half * .95, end = i === 1 || i === 3, turn = s.turn, q = p.pose;
     m.all.scale.setScalar(h); m.all.rotation.y = turn; m.all.position.set(s.x + (end ? Math.sign(s.x) * (.58 * shaped - .28) * h : 0), RAIL + TABLE_AT * h, s.z - (end ? -.05 : .75 * h) - p.back);
-    m.far = end ? .25 + .8 * shaped : 1.05; // the board is close to the ends on a phone, so hands stop short of it
-    m.turn(q, (q.yaw - s.yaw) * 1.1 + (end ? -turn * .3 : s.yaw)); m.settle(calm ? 0 : Math.sin(real * 1.6 + i) * .018); m.light(k, p.fade);
+    m.lean = end ? .24 - .12 * shaped : 0; // the two at the ends lean in, so their chests are behind the edge of the glass and not over it
+    if (!p.at) m.at = p.at = restAt(p, i);
+    m.turn(q, (q.yaw - s.yaw) * 1.1 + (end ? -turn * .3 : s.yaw - turn)); m.settle(calm ? 0 : Math.sin(real * 1.6 + i) * .018); m.light(k, p.fade);
   }
 
   // Whoever is showing something is redrawn often, the others less. Only the person who has waited longest is redrawn
@@ -392,7 +423,7 @@ export function openRoom(canvas) {
 
   // ---------- seeing ----------
   let sharp = 2; // dots drawn for each point on the screen. More than 2 is work nobody can see
-  let wide = 1, high = 1, lobby = true, lean = 0, leanTo = 0, push = 0, pushTo = 0, lampTo = 1;
+  let wide = 1, high = 1, lobby = true, lean = 0, leanTo = 0, leanV = 0, push = 0, pushTo = 0, pushV = 0, lampTo = 1;
   function size() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; wide = w; high = h;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); renderer.setSize(w, h, false);
@@ -422,6 +453,8 @@ export function openRoom(canvas) {
     jolt *= Math.exp(-dt * 9); if (jolt > .002) camera.position.y += Math.sin(clock * 70) * jolt; else jolt = 0;
   }
 
+  // Goes to `to` starting softly and stopping softly, with no overshoot, however long each picture takes. Gives [where, how fast].
+  const ease = (x, v, to, k, dt) => { const far = x - to, b = (v + k * far) * dt, e = Math.exp(-k * dt); return [to + (far + b) * e, (v - k * b) * e]; };
   function step(dt, now) {
     real = now; rate += ((real < slowUntil ? .3 : pace) - rate) * (1 - Math.exp(-dt * 14)); clock += dt * rate;
     const due = later.filter(([t]) => clock >= t); later = later.filter(([t]) => clock < t); due.forEach(([, fn]) => fn()); // sorted out first, so one of them can plan something new
@@ -437,9 +470,9 @@ export function openRoom(canvas) {
     if (runs.length) { const on = runs.filter(a => clock >= a.start), done = on.filter(a => { const t = Math.min(1, (clock - a.start) / a.time); a.fn(t); return t === 1; }); runs = runs.filter(a => !done.includes(a)); done.forEach(a => a.then?.()); if (on.length) shadows(); }
     if (shape !== shaped && !moves.length && !runs.length && !later.length) { reshape(); aim(1); }
     lamp.intensity += (P.lamp[1] * (1 + .38 * shaped) * lampTo * brightTo - lamp.intensity) * (1 - Math.exp(-dt * 3));
-    push += (pushTo - push) * (1 - Math.exp(-dt * 3)); lean += (leanTo - lean) * (1 - Math.exp(-dt * 6)); aim(1 - Math.exp(-dt * 7));
+    [push, pushV] = ease(push, pushV, pushTo, 5, dt); [lean, leanV] = ease(lean, leanV, leanTo, 11, dt); aim(1 - Math.exp(-dt * 7));
     camera.position.set(eye.x + lean * .5 + (calm ? 0 : Math.sin(real * .3) * .03), eye.y - push * .15, eye.z - push * .35); sway(dt); camera.lookAt(...VIEW.look); camera.updateMatrixWorld();
-    glow(dt); eyes.step(dt, real); sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt); moveHands();
+    glow(dt); moveHands(); eyes.step(dt, real); sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt);
   }
   // The phone can take the 3D away while the page is in the background. Ask for it back, and catch up when it comes.
   let lost = false;
@@ -479,7 +512,7 @@ export function openRoom(canvas) {
     get moving() { return moves.length > 0 || runs.length > 0 || later.length > 0; },
     // Is anything sliding, or are you leaning or looking up? Then every picture counts.
     get busy() { return moves.length > 0 || swinging() || jolt > 0 || runs.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming || sitters.some((p, i) => p?.who && (p.left || Math.abs(litTo(i) - p.lit) > .01)) || eyes.moving || Math.abs(brightTo - bright) > .01 || Math.abs(sunTo - sun) > .01; },
-    get acting() { return sitters.some(p => p?.who && (p.act && !IDLE[p.act.name] || real < p.until || real > p.blink - .05)); }, get drawings() { return drawings; },
+    get acting() { return sitters.some(p => p?.who && (p.act || real < p.until || real > p.blink - .05)); }, get drawings() { return drawings; },
     sitters, get lost() { return lost; }, get sharp() { return sharp; }, set sharp(x) { sharp = x; size(); }, info: renderer.info,
   };
 }

@@ -65,14 +65,15 @@ function pin() { // keep the words where the people are
   put(el, inside(el, tall ? room.words('pot') : [room.words('pot')[0], Math.max(room.words('pot')[1], low + 38)])); put($('mine'), room.words('mine')); put($('have'), inside($('have'), have()));
 }
 function tell(seat, text, bet) { did[seat] = text ? `<em class="${bet ? 'bet' : ''}">${text}</em>` : ''; }
+const write = (el, html) => { if (el.said === html && el.innerHTML) return; el.said = html; el.innerHTML = html; }; // only when it changes, so nothing that's already up arrives twice
 let settled = true; // false while a finished hand is still being shown, so the money doesn't give it away
 function words() {
   const g = night.g, over = g?.over && settled;
-  tags.forEach((el, i) => { if (!el) return; const here = g ? night.before[i] > 0 : night.stacks[i] > 0; el.hidden = !here; if (!here) return;
+  tags.forEach((el, i) => { if (!el) return; const here = g ? night.before[i] > 0 : night.stacks[i] > 0; el.hidden = !here; if (!here) { el.said = ''; return; }
     const has = !g ? night.stacks[i] : over ? night.stacks[i] : night.before[i] - g.put[i];
-    el.className = `tag${g && !g.over && g.turn === i ? ' turn' : ''}${g?.folded[i] ? ' out' : ''}`; el.innerHTML = g?.folded[i] && did[i] ? `<span class="tape">${name(i)} folds</span>` : `<span class="tape">${name(i)} <b>${has ? money(has) : over ? 'out' : 'all in'}</b></span>${backs[i]}${night.angry[i] ? '<small>Steaming</small>' : night.after(night.people[i]) ? '<small>Rival</small>' : ''}${i === night.light ? '<small>Your light</small>' : ''}${did[i]}`; });
+    el.className = `tag${g && !g.over && g.turn === i ? ' turn' : ''}${g?.folded[i] ? ' out' : ''}`; write(el, g?.folded[i] && did[i] ? `<span class="tape">${name(i)} folds</span>` : `<span class="tape">${name(i)} <b>${has ? money(has) : over ? 'out' : 'all in'}</b></span>${backs[i]}${night.angry[i] ? '<small>Steaming</small>' : night.after(night.people[i]) ? '<small>Rival</small>' : ''}${i === night.light ? '<small>Your light</small>' : ''}${did[i]}`); });
   const mine = !g ? night.stacks[0] : over ? night.stacks[0] : night.before[0] - g.put[0];
-  $('pot').innerHTML = g && !over ? `<small>Pot</small> ${money(pot(g))}` : ''; $('have').innerHTML = `You have <b>${money(mine)}</b>`; $('have').classList.toggle('turn', !!g && !g.over && g.turn === 0);
+  write($('pot'), g && !over ? `<small>Pot</small> ${money(pot(g))}` : ''); write($('have'), `You have <b>${money(mine)}</b>`); $('have').classList.toggle('turn', !!g && !g.over && g.turn === 0);
   const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : room.tricks.down ? `<small>${seen().includes('lift') ? 'Lift your cards' : 'Tap your cards to look'}</small>` : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
 }
 // Tonight's goal, on one line at the top of the table. On a special night, what everyone's watching for instead.
@@ -88,10 +89,11 @@ function nightLine() { // [words, true if it's urgent], or null on an ordinary n
   if (!levels) return null; const more = levels.every - (Math.max(1, night.hand) - 1) % levels.every - (night.g?.over ? 1 : 0); return [`Blinds ${small} and ${big}. ${more ? `Up in ${more} hand${more === 1 ? '' : 's'}` : 'Up next hand'}`, false];
 }
 let told = 0; // which words are up
-const story = html => { told++; $('story').innerHTML = html; };
+const rise = (el, from = '0 5px') => { if (!prefs.calm) el.animate([{ opacity: 0, translate: from }, { opacity: 1, translate: '0 0' }], { duration: 180, easing: 'cubic-bezier(.2, .8, .3, 1)' }); }; // words arrive, they don't blink on
+const story = html => { told++; const el = $('story'), same = el.innerHTML === html; el.innerHTML = html; if (html && !same) rise(el); };
 const aside = html => { story(html); const mine = told; setTimeout(() => { if (told === mine) story(''); }, 4000); }; // on your turn it lies over your cards, so it doesn't stay
 // Speech sits above the head, or beside it when the head is right under the top row of buttons.
-function says(seat, text, ms = 2800) { speak(night.people[seat], text); const el = $('says'); el.textContent = text; el.hidden = false; const w = $('table').clientWidth, top = document.querySelector('header').offsetHeight + el.offsetHeight + 2; let [x, y] = room.crown(seat);
+function says(seat, text, ms = 2800) { speak(night.people[seat], text); const el = $('says'); el.textContent = text; el.hidden = false; rise(el); const w = $('table').clientWidth, top = document.querySelector('header').offsetHeight + el.offsetHeight + 2; let [x, y] = room.crown(seat);
   if (y < top) x += el.offsetWidth / 2 + (room.chest(seat)[1] - y) * .4; // no room above the head: beside it, never over the face
   put(el, [Math.max(100, Math.min(w - 100, x)), Math.max(top, y)]); clearTimeout(says.t); says.t = setTimeout(() => { el.hidden = true; }, ms); }
 
@@ -406,7 +408,7 @@ const light = () => { room.light = night?.table.dark ? night.light : -1; $('tabl
 $('notes').onclick = () => openNotes(0);
 $('card').addEventListener('click', e => { if (e.target === $('card') && e.target.className === 'notes') e.target.querySelector('[data-close]').click(); }); // tap beside the notebook to shut it
 $('leave').onclick = () => { leaving = !leaving; $('leave').textContent = leaving ? 'Leaving' : 'Get up'; story(!leaving ? 'You stay.' : career.day ? 'You’ll take a break after this hand. Your seat is kept until the next table opens.' : 'You’ll cash out after this hand. Tap again to stay.'); };
-let knocked = 0;
+let knocked = 0, hurried = -999;
 $('room').addEventListener('click', e => {
   if (runout) { room.pace = 4; return wake?.(); }
   const b = $('room').getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
@@ -414,6 +416,8 @@ $('room').addEventListener('click', e => {
   if (room.overChips(x, y) && room.tricks.riffle()) return;
   if (room.tricks.down) return lift();
   if (night?.g && !night.g.over && night.g.folded[0]) { hurry = true; room.pace = 2; wake?.(); return; }
+  if (night?.g && !night.g.over && night.g.turn > 0) { hurried = e.timeStamp; knocked = 0; return wake?.(); } // they've decided already: a tap skips the rest of their thinking
+  if (e.timeStamp - hurried < 800) { hurried = e.timeStamp; return; } // still tapping to hurry them. That must never check for you
   if (e.timeStamp - knocked < 350) { knocked = 0; quick?.('check'); } else knocked = e.timeStamp;
 });
 
