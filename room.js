@@ -31,7 +31,7 @@ const SEATS = [
 const HOUSE = 4, CHAIR = { x: -1.3, z: -2.25, size: .8 }; // and one empty chair
 const POT = [[-.25, -.74], [.03, -.66], [-.05, -.86], [.2, -.78], [-.47, -.66], [-.35, -.89]];
 const BOARD = { size: .6, gap: .62, z: -.1 }, HERE = { muck: [-.75, -.92], pour: .8, size: 1.42, up: .3, out: 1.55 }; // the five in the middle, where folded cards and winnings go, and your own cards once you've picked them up: how big, how high, and how much closer to you
-const WORDS = { pot: [0, 0, .86], board: [-1, 0, .36], mine: [1.12, .1, 1.75], have: [-1.95, .05, 1.95] }; // where game.js hangs its words
+const WORDS = { pot: [0, 0, .86], board: [-1, 0, .36], mine: [1.5, .1, 1.9], have: [-1.95, .05, 1.95] }; // where game.js hangs its words
 // All of that is for an upright phone. A wide window gets a wider table, with people further apart and the camera closer.
 // Only what differs is listed. In between, `shape` mixes the two.
 const PLACES = { VIEW, TABLE, CHAIR, SEATS, POT, BOARD, HERE, WORDS }, UPRIGHT = structuredClone(PLACES);

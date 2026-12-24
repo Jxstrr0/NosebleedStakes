@@ -3,7 +3,7 @@ export const PAINT = {
   ink: '#020504', dark: '#030605', steps: [40, 120, 255], // shapes that aren't glass go smoothly between these three
   glass: '#04110e', edge: '#d8fff0', line: '#c9f5e6', rail: '#0c1110', seat: '#18211f', brass: '#9fd6c5', brassDark: '#010303',
   sky: ['#020606', '#071614', '#123029'], city: [['#0a1a18', '#8fd6c4'], ['#071311', '#e8dcc0'], ['#040b0a', '#c9efe4']],
-  dawn: ['#28404a', '#8fa9a4', '#f0d9b8'], dawnCity: [['#4c6563', '#f3e9d2'], ['#33494a', '#ffe9c4'], ['#1c2c2d', '#d9efe6']], moon: '#eafff6', sun: '#fff2d6', drape: '#1b2a27', floor: '#030706', camera: '#26322f', lens: '#d3203a',
+  dawn: ['#28404a', '#8fa9a4', '#f0d9b8'], dawnCity: [['#4c6563', '#f3e9d2'], ['#33494a', '#ffe9c4'], ['#1c2c2d', '#d9efe6']], moon: '#eafff6', sun: '#fff2d6', floor: '#030706', camera: '#26322f', lens: '#d3203a',
   glow: '#eafff6', card: '#f4f8f6', red: '#ff5468', black: '#0b1412', back: '#0b1f1a', backLine: '#96f0d2',
   chips: [['#eafff6', '#16624f'], ['#0f5a48', '#c9ffee'], ['#1b2624', '#8fe3c8']],
   fill: ['#9fc4bd', '#1c3a34', .75], lamp: ['#eef6f2', 78],

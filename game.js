@@ -10,6 +10,7 @@ import { openRoom, portrait } from './room.js';
 import { ENTRANCE, inOrder } from './flair.js';
 import { sideTable } from './side-table.js';
 import { dailyTable } from './daily-table.js';
+import { betBar } from './bet.js';
 import { openTitle } from './title.js';
 import { sound, play, hush } from './sound.js';
 import { prefs, GEAR } from './settings.js';
@@ -71,7 +72,7 @@ function words() {
     el.className = `tag${g && !g.over && g.turn === i ? ' turn' : ''}${g?.folded[i] ? ' out' : ''}`; el.innerHTML = g?.folded[i] && did[i] ? `<span class="tape">${name(i)} folds</span>` : `<span class="tape">${name(i)} <b>${has ? money(has) : over ? 'out' : 'all in'}</b></span>${backs[i]}${night.angry[i] ? '<small>Steaming</small>' : night.after(night.people[i]) ? '<small>Rival</small>' : ''}${i === night.light ? '<small>Your light</small>' : ''}${did[i]}`; });
   const mine = !g ? night.stacks[0] : over ? night.stacks[0] : night.before[0] - g.put[0];
   $('pot').innerHTML = g && !over ? `<small>Pot</small> ${money(pot(g))}` : ''; $('have').innerHTML = `You have <b>${money(mine)}</b>`; $('have').classList.toggle('turn', !!g && !g.over && g.turn === 0);
-  const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : room.tricks.down ? `<small>${seen().includes('lift') ? 'Lift your cards' : 'Drag up on your cards to look, or tap them'}</small>` : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
+  const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : room.tricks.down ? `<small>${seen().includes('lift') ? 'Lift your cards' : 'Tap your cards to look'}</small>` : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
 }
 // Tonight's goal, on one line at the top of the table. On a special night, what everyone's watching for instead.
 function goalLine() {
@@ -99,23 +100,6 @@ function buttons(list, kind = '') {
   if (career.sitting?.tries) { career.sitting.tries = 0; save(); } // a night you came back to is running again
   return new Promise(ok => { quick = v => { const b = list.find(b => b.value === v && !b.off); if (!b) return false; quick = null; $('moves').innerHTML = ''; ok(v); return true; }; const box = $('moves'); box.innerHTML = ''; box.className = kind;
     for (const b of list) { const el = document.createElement('button'); el.type = 'button'; el.className = b.kind || ''; el.disabled = !!b.off; el.innerHTML = b.text + (b.small ? `<small>${b.small}</small>` : ''); el.onclick = () => { quick = null; box.innerHTML = ''; ok(b.value); }; box.append(el); } });
-}
-
-// How much to bet: the pot is circled to start with. Tap another size to circle that, then the dark button. 0 is Back.
-// Exact swaps the sizes for a slider in the same space, starting from the circled one, and Back brings the sizes again.
-// It moves a chip at a time with the two buttons or the arrow keys, and stops at the least and the most you're allowed.
-function howMuch(word, sizes, { min, max, cost }) {
-  return new Promise(ok => {
-    quick = null; const box = $('moves'); let at = Math.max(0, sizes.findIndex(s => s.pot)), own = 0; if (!sizes.some(s => s.pot)) at = sizes.length - 1;
-    box.className = 'raise'; box.innerHTML = `<div class="order"><div role="group" aria-label="How much">${sizes.map(s => `<button type="button" data-size>${s.text}<b>${cost(s.value)}</b></button>`).join('')}${max > min ? '<button type="button" id="exact">Exact<b>− +</b></button>' : ''}</div>
-      <div class="exact" hidden><button type="button" aria-label="Less">−</button><input type="range" min="${min}" max="${max}" step="1" aria-label="Exactly how much"><button type="button" aria-label="More">+</button></div><div><button type="button">Back</button><button type="button" class="do"></button></div></div>`;
-    const [group, exact, last] = box.firstChild.children, all = [...box.querySelectorAll('[data-size]')], [less, slider, more] = exact.children, [back, go] = last.children, done = v => { box.innerHTML = ''; ok(v); };
-    const show = () => { const v = own || sizes[at].value; all.forEach((b, i) => b.setAttribute('aria-pressed', i === at)); group.hidden = !!own; exact.hidden = !own; less.disabled = v <= min; more.disabled = v >= max; slider.value = v; slider.setAttribute('aria-valuetext', cost(v)); go.textContent = `${v === max && sizes.at(-1).text === 'All in' ? 'All in' : word} ${cost(v)}`; }; show();
-    const set = v => { own = Math.max(min, Math.min(max, v)); show(); };
-    all.forEach((b, i) => { b.onclick = () => { at = i; show(); }; }); if ($('exact')) $('exact').onclick = () => { set(sizes[at].value); slider.focus({ focusVisible: false }); };
-    less.onclick = () => set(own - 1); more.onclick = () => set(own + 1); slider.oninput = () => set(+slider.value); slider.onkeydown = e => { if (e.key === 'Enter') go.click(); };
-    back.onclick = () => { if (!own) return done(0); own = 0; show(); $('exact').focus({ focusVisible: false }); }; go.onclick = () => done(own || sizes[at].value);
-  });
 }
 
 // ---------- the first night teaches ----------
@@ -158,9 +142,9 @@ async function yourMove() {
     if (career.can('breaker')) extra.push({ text: 'Trip the breaker', small: eyes, kind: 'edge', value: 'dark' });
     // One edge gets its own button. More than one go behind a single button, so your cards stay the main thing.
     const row = extra.length > 1 ? [{ text: 'Your edges', kind: 'edge', value: 'edges' }] : extra;
-    let m = await buttons([...row,
+    const asked = buttons([...row,
       { text: 'Fold', kind: 'fold', value: 'fold', off: !can.fold }, can.check ? { text: 'Check', kind: 'call', value: 'check' } : { text: 'Call', small: money(can.call), kind: 'call', value: 'call' },
-      { text: bet, kind: 'bet', value: 'raise', off: !can.raise }]);
+      { text: bet, kind: 'bet', value: 'raise', off: !can.raise }]), amount = can.raise && betBar($('moves'), betSizes(g, can, bet)); let m = await asked;
     if (m === 'edges') m = await buttons([...extra, { text: 'Back', kind: 'edge', value: '' }], 'list');
     if (!m) continue;
     if (m === 'watch') { const f = career.watchAgain(lastLook); save(); room.sign(lastLook, f.look, f.long, 1.7); aside(`${name(lastLook)}, once more.${f.type === 'raise' ? ` ${[MANNER[f.size], MANNER[f.pace]].filter(Boolean).join(' and ').replace(/^./, x => x.toUpperCase()) || 'A normal bet for them'}.` : ''}`); continue; }
@@ -173,12 +157,16 @@ async function yourMove() {
       lift(); room.swapMine(k, SPARE_ACE); rate(); words(); aside('The spare ace of spades is in your hand. Don’t win with it if the real one is showing.'); continue;
     }
     if (m === 'dark') { const r = career.tripBreaker(); play('camera'); room.watch(watching(career)); if (r !== 'caught') career.sitting.chips = night.worth; save(); return null; }
-    if (m !== 'raise') return { type: m };
-    const { min, max } = can.raise, size = pot(g) + can.call, sizes = [];
-    for (const [text, share] of [['Small', .5], ['The pot', 1]]) { const to = Math.max(min, Math.min(max, Math.round(g.level + size * share))); if (to < max && !sizes.some(s => s.value === to)) sizes.push({ text, value: to, pot: share === 1 }); }
-    sizes.push({ text: max >= g.stacks[0] + g.put[0] ? 'All in' : 'The most', value: max });
-    const to = await howMuch(bet, sizes, { min, max, cost: to => money(to - g.put[0]) }); if (to) return { type: 'raise', to };
+    return m === 'raise' ? { type: m, to: amount() } : { type: m };
   }
+}
+
+// The sizes for bet.js: shares of the pot, and everything. A pot-sized raise is marked before the flop, and two thirds after it.
+function betSizes(g, can, bet) {
+  const { min, max } = can.raise, size = pot(g) + can.call, all = max >= g.stacks[0] + g.put[0], sizes = [];
+  for (const [text, share] of [['Half pot', .5], ['⅔ pot', 2 / 3], ['Pot', 1]]) { const value = Math.max(min, Math.round(g.level + size * share)); if (value < max && !sizes.some(s => s.value === value)) sizes.push({ text, value }); }
+  const at = Math.max(0, sizes.length - (g.street ? 2 : 1)); sizes.push({ text: all ? 'All in' : 'The most', value: max });
+  return { sizes, at, min, max, step: g.house.big, cost: to => money(to - g.put[0]), name: to => all && to === max ? 'All in' : bet };
 }
 
 // ---------- your cards, before you've looked ----------
@@ -528,7 +516,7 @@ const beaten = r => { const all = r.people || FINALS.clean.people, n = all.filte
 // Who's sitting in a room tonight, and whether it's a special night.
 function tonight(r) { const id = career.tableFor(r), t = career.seated(r); return t ? `${t.name}: ${career.peopleFor(r).map(w => PEOPLE[w].name).join(', ')}${career.beaten.includes(id) ? '. Beaten' : ''}${t.rival ? `. <b>${PEOPLE[career.rival.who].name} wants revenge</b>` : ''}${t.night ? `<em class="goal">${NIGHTS[t.night].lobby}</em>` : ''}` : ''; }
 // The small goal waiting there. A chip is worth more in a bigger room, so the sums are done for this one.
-function goalFor(r) { if (!EXTRAS.on) return `<em class="goal">${beaten(r)}</em>`; const goal = career.goalFor(r); return goal ? `<em class="goal">Goal: ${goalText(goal, chips => dollars(chips * r.buyIn / NIGHT.stack)).replace(/^./, c => c.toLowerCase())} <b>+${dollars(r.tip)}</b></em>` : ''; }
+function goalFor(r) { const goal = career.goalFor(r); return goal ? `<em class="goal">Goal: ${goalText(goal, chips => dollars(chips * r.buyIn / NIGHT.stack)).replace(/^./, c => c.toLowerCase())} <b>+${dollars(r.tip)}</b></em>` : ''; }
 // People who could sit in your chair next time. Meet them once and they're yours to play, on this phone.
 const met = (() => { try { return JSON.parse(localStorage.getItem(`${KEY}-met`)) || []; } catch { return []; } })();
 async function meetSomeone() {
@@ -554,13 +542,14 @@ async function lobby() {
   const edges = !EXTRAS.on ? '' : c.edges.map(e => EDGES[e].name).join(', ');
   // The room you sat in last is marked. If it's shut, the best one you can afford twice over, so one bad night isn't the end of you.
   const open = ROOMS.filter(r => !c.shut(r)), at = open.find(r => r.id === chosen) || open.findLast(r => c.bank >= r.buyIn * 2) || open[0]; chosen = at?.id;
-  const list = ROOMS.map(r => { const why = c.shut(r); return `<button class="room" type="button" data-room="${r.id}" ${why ? 'disabled' : ''}><div>${r.name}${EXTRAS.on ? '' : ` <i>${stakes(r)}</i>`}</div><span>${why ? '' : dollars(r.buyIn)}</span><small>${why ? SHUT[why](r) : tonight(r)}</small>${why ? '' : goalFor(r)}</button>`; }).reverse().join(''); // the top room at the top
-  const answer = dialog(`<div class="desk"><h1>Nosebleed Stakes</h1><div class="clip"><div class="in">${simple ? '' : `<div class="bank"><span>Night ${c.nights + 1}</span><strong>${dollars(c.bank)}</strong></div>`}${fresh ? `<p>${me.intro}</p>` : ''}
+  const list = ROOMS.map(r => { const why = c.shut(r); return `<button class="slab" type="button" data-room="${r.id}" ${why ? 'disabled' : ''}>${r.name}<small>${why ? SHUT[why](r) : EXTRAS.on ? dollars(r.buyIn) : `${stakes(r)} blinds`}</small></button>`; }).reverse().join(''); // the top room at the top
+  const answer = dialog(`<div class="desk"><h1>Nosebleed Stakes</h1>${simple ? '' : `<p class="bank">Night ${c.nights + 1}<strong>${dollars(c.bank)}</strong></p>`}<div class="${simple ? 'in' : 'climb'}">${fresh ? `<p>${me.intro}</p>` : ''}
     ${walked ? `<p>${walked}</p>` : ''}${c.twist ? `<p><b>${c.hard.name}.</b>${fresh ? ` ${c.hard.does}` : ''}</p>` : ''}${c.endings.length ? `<p>${(EXTRAS.on ? ENDINGS[c.endings.at(-1)] : climbed(c)).after}</p>` : ''}${STANDING[c.standing] ? `<p class="soft">${STANDING[c.standing]}</p>` : ''}${c.who === 'cleaner' ? '' : `<p class="soft">${me.name}.${fresh ? ` ${!EXTRAS.on && me.cash || c.hard.bare && me.bare || me.does}` : ''}</p>`}${edges ? `<p class="soft">You have: ${edges}.</p>` : ''}
-    ${simple ? `<p class="soft">You have ${dollars(c.bank)} saved up. It’s all pretend money.</p><button class="go" value="staff">Sit down with ${dollars(ROOMS[0].buyIn)}</button>` : `<div class="rooms">${list}</div>${at ? '<button class="go" id="sit"></button>' : ''}`}
-    ${stuck ? `<p class="soft">${me.shift[1]}</p><button class="go" value="shift">${me.shift[0]}</button>` : ''}</div></div>
+    ${simple ? `<p class="soft">You have ${dollars(c.bank)} saved up. It’s all pretend money.</p><button class="go" value="staff">Sit down with ${dollars(ROOMS[0].buyIn)}</button>` : `<div class="rooms">${list}</div>${at ? '<div id="who"></div><button class="go" id="sit"></button>' : ''}`}
+    ${stuck ? `<p class="soft">${me.shift[1]}</p><button class="go" value="shift">${me.shift[0]}</button>` : ''}</div>
     <div class="chips">${daily.button()}${simple ? '' : shelfButton(c)}<button class="chip" value="title">Title screen</button><button class="chip icon" type="button" data-settings aria-label="Settings">${GEAR}</button></div></div>`, [], 'lobby');
-  const rows = $('card').querySelectorAll('[data-room]'), mark = id => { chosen = id; rows.forEach(b => b.setAttribute('aria-pressed', b.dataset.room === id)); $('sit').value = id; $('sit').textContent = `Sit down with ${dollars(ROOMS.find(r => r.id === id).buyIn)}`; };
+  const rows = $('card').querySelectorAll('[data-room]'), mark = id => { chosen = id; rows.forEach(b => b.setAttribute('aria-pressed', b.dataset.room === id)); const r = ROOMS.find(r => r.id === id), people = c.peopleFor(r); $('sit').value = id; $('sit').textContent = `Sit down with ${dollars(r.buyIn)}`;
+    $('who').innerHTML = `<div>${people.map(w => `<figure><canvas></canvas><figcaption>${PEOPLE[w].name}${!EXTRAS.on && c.beat.includes(w) ? '<small>Beaten</small>' : ''}</figcaption></figure>`).join('')}</div><p>${EXTRAS.on ? tonight(r) + goalFor(r) : `${c.seated(r).name}. ${beaten(r)}`}</p>`; $('who').querySelectorAll('canvas').forEach((el, i) => portrait(el, people[i], '')); };
   rows.forEach(b => { b.onclick = () => mark(b.dataset.room); }); if ($('sit')) mark(chosen);
   const choice = await answer;
   walked = ''; if (choice === 'shift') { c.shift(); save(); } else if (choice === 'daily') await sitDaily(); else if (choice === 'shelf') await openShelf(c, { dialog, dollars, pins: pins() }); else if (choice === 'title') await title(); else if (choice) await sitDown(choice);
@@ -598,7 +587,7 @@ let last = 0;
 const pace = () => room.busy ? 15 : room.acting ? 31 : $('card').open ? 98 : 64;
 function frame(now) {
   requestAnimationFrame(frame); const gap = now - last; if (document.hidden || room.lost || gap < pace()) return;
-  last = now; const moving = room.busy, t = performance.now(); room.step(Math.min(.1, gap / 1000), now / 1000); room.draw(); if (night) pin(); else side.pin(); if (moving) keepUp(gap); if (speed) speed(now, gap, t);
+  last = now; const moving = room.busy, t = performance.now(); room.step(Math.min(.1, gap / 1000), now / 1000); if (!($('card').open && $('card').className === 'lobby')) room.draw(); if (night) pin(); else side.pin(); if (moving) keepUp(gap); if (speed) speed(now, gap, t);
 }
 // Hold the table (or the lamp) with two fingers for a second to see how fast it's running. Again to hide it.
 let speed = null, hold = 0;
