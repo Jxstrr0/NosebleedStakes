@@ -1,8 +1,9 @@
 // The settings page: how loud each sound is, skipping ahead after you fold, less motion, and the lesson again.
 // It opens over anything, from any button marked data-settings or by calling openSettings(), and the game waits
-// behind it. Kept on this phone, apart from your career, so nothing here can change one.
+// behind it. Kept on this phone, apart from your career, so nothing here can change one, except loading a career from a file (backup.js).
 import { sound, play } from './sound.js';
 import { sample } from './voices.js';
+import { backupPart } from './backup.js';
 
 const KEY = 'nosebleeds-settings', phone = matchMedia('(prefers-reduced-motion: reduce)');
 let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* unreadable: start over */ }
@@ -10,6 +11,7 @@ const keep = (name, value) => { kept[name] = value; try { localStorage.setItem(K
 let moved = () => {}; // tells the room when less motion changes
 export const prefs = {
   get skip() { return !!kept.skip; },            // go straight to the end of the hand whenever you fold
+  get topUp() { return !!kept.topUp; },          // back to a full stack between hands, whenever your bankroll covers all of it
   get calm() { return kept.calm ?? phone.matches; }, // less motion: your phone's own setting, until you choose here
   lesson: null, // the lesson again: which cards you've had this time around. null when it isn't running
   set onmotion(fn) { moved = fn; },
@@ -28,10 +30,13 @@ export function openSettings() {
     ${toggle('set-sound', 'Sound', '', sound.on)}
     <div class="volumes">${VOLUMES.map(([kind, name]) => `<label>${name}<input type="range" min="0" max="100" step="5" data-kind="${kind}" value="${Math.round(sound.volumes[kind] * 100)}"></label>`).join('')}</div>
     ${toggle('set-skip', 'Always skip ahead when I fold', 'Straight to the end of the hand. You still see who won and what they showed.', prefs.skip)}
+    ${toggle('set-topup', 'Top up by itself', 'Between hands, back to a full stack from your bankroll, if it can cover all of it.', prefs.topUp)}
     ${toggle('set-calm', 'Less motion', 'Quicker, calmer cards and a still camera.', prefs.calm)}
     <button type="button" class="plain" id="set-lesson">Show me the lesson again</button><p class="soft" id="set-said" role="status" hidden></p>
+    <div id="set-file"></div>
     <button type="button" class="go" id="set-done">Done</button></div>`;
   document.body.append(d); const $ = id => d.querySelector(`#${id}`);
+  backupPart($('set-file'));
   $('set-sound').onchange = e => { sound.on = e.target.checked; };
   d.querySelectorAll('[data-kind]').forEach(r => {
     const say = () => r.setAttribute('aria-valuetext', +r.value ? `${r.value}%` : 'Off'); say();
@@ -39,6 +44,7 @@ export function openSettings() {
     r.onchange = () => { if (+r.value) ({ effects: () => play('chips'), voices: sample })[r.dataset.kind]?.(); }; // let go, and hear how loud that is. Music is already playing
   });
   $('set-skip').onchange = e => keep('skip', e.target.checked);
+  $('set-topup').onchange = e => keep('topUp', e.target.checked);
   $('set-calm').onchange = e => { keep('calm', e.target.checked); motion(); };
   $('set-lesson').onclick = () => { prefs.lesson = []; $('set-lesson').disabled = true; $('set-said').hidden = false; $('set-said').textContent = 'It comes back a card at a time as you play. Your career stays as it is.'; };
   if (prefs.lesson) $('set-lesson').click();

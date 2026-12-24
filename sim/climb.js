@@ -1,6 +1,7 @@
 // Whole careers in the climb (climb.js), with the real career.js and crowd.js.
 //   node sim/climb.js 60 100               60 careers a player, up to 100 nights
 //   node sim/climb.js 60 100 good+bus      a harder career
+//   TOPUP=1 node sim/climb.js 60 100       the same, topping up after every hand
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { viewFor } from '../rules.js';
@@ -9,6 +10,7 @@ import { Career, ROOMS } from '../career.js';
 import { LEVEL } from '../climb.js';
 import { HEROES, run } from './deep.js';
 
+const TOPS = !!process.env.TOPUP; // TOPUP=1: back to a full stack after every hand, when they can afford all of it
 // plays: a brain in deep.js. rolls: buy-ins they want in the bank before sitting in a room. hands: when they get up
 for (const [k, v] of Object.entries(JSON.parse(process.env.OPENS || '{}'))) ROOMS.find(r => r.id === k).opens = v; // try other numbers: OPENS='{"limit":2400}'
 Object.assign(LEVEL, JSON.parse(process.env.LEVELS || '{}')); // and how well each room plays: LEVELS='{"floor":-0.8}'
@@ -30,7 +32,7 @@ export function career(name, seed, nights, know) {
     c.taught = c.nights > 0; if (c.stuck) { c.shift(); log.shifts++; continue; }
     const open = ROOMS.filter(r => !c.shut(r) && (!p.only || r.id === p.only)), room = open.findLast(r => c.bank >= r.buyIn * p.rolls) || open[0]; if (!room) { c.nights++; continue; }
     const t = c.sit(room.id).night, seat = [0, 1, 2].map(i => know[t.people[i + 1]] ?? USUAL);
-    while (!t.end) { const g = t.startHand(); while (!g.over) g.turn ? t.theirs() : t.yours(HEROES[p.plays]({ view: viewFor(g, 0), random: t.random, g, t, know: seat })); c.afterHand(); if (!t.end && (t.hand >= p.hands || p.lucky && t.stacks[0] >= 200 + p.lucky)) t.cashOut(); }
+    while (!t.end) { const g = t.startHand(); while (!g.over) g.turn ? t.theirs() : t.yours(HEROES[p.plays]({ view: viewFor(g, 0), random: t.random, g, t, know: seat })); c.afterHand(); if (TOPS && !t.end && t.hand < p.hands && c.refill === c.short) c.topUp(); if (!t.end && (t.hand >= p.hands || p.lucky && t.stacks[0] >= 200 + p.lucky)) t.cashOut(); }
     const hands = t.hand, busted = t.cleaned.length, out = c.finish(), s = log.rooms[room.id] ??= { nights: 0, up: 0, sq: 0, hands: 0, broke: 0, won: 0, busted: 0 }, up = out.won / room.buyIn * 100;
     s.nights++; s.up += up; s.sq += up * up; s.hands += hands; s.broke += out.end === 'broke'; s.won += out.end === 'won'; s.busted += busted; log.hands += hands;
     for (const r of out.opened) log.opened[r.id] ??= c.nights; if (out.ending) { log.end = c.nights; break; }
