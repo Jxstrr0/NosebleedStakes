@@ -351,12 +351,14 @@ export function openRoom(canvas) {
     const n = keys.findIndex(k => k[0] > t), slope = i => (get(keys[i + 1]) - get(keys[i])) / (keys[i + 1][0] - keys[i][0]), speed = i => { if (!i || i === keys.length - 1) return 0; const a = slope(i - 1), b = slope(i); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
     const a = keys[n - 1], b = keys[n], w = b[0] - a[0], u = (t - a[0]) / w, v = u * u, c = v * u; return (2 * c - 3 * v + 1) * get(a) + (c - 2 * v + u) * w * speed(n - 1) + (3 * v - 2 * c) * get(b) + (c - v) * w * speed(n);
   }
-  function moveHands() {
+  const FASTEST = 17; // how far a hand can go in a second. A move that starts from far away catches up, it never jumps
+  function moveHands(dt) {
     sitters.forEach((p, i) => { if (!p?.who || !p.at || !p.act || clock < p.act.start) return; const a = p.act, m = p.model, r = m.rests, home = [0, 1].map(k => [...p.at[k], 0, r[k ? 'right' : 'left'].curl ?? .15, 0]);
       // It starts from wherever the hands are now, so one move can cut into another.
       a.keys ??= GESTURES[a.name].map(([t, near, far], n) => { const both = NEAR(i) ? [far, near] : [near, far]; return [t, ...both.map((h, k) => !n ? p.hands?.[k] || home[k] : h ? [...reachFor(p, i, h[0], k), h[1], h[2], h[0] === 'rest' ? 0 : 1] : home[k])]; });
-      const t = clock - a.start; if (t >= a.keys.at(-1)[0]) { p.act = null; p.hands = null; return m.pose(); }
-      p.hands = [1, 2].map(k => [0, 1, 2, 3, 4].map(j => through(a.keys, t, key => key[k][j]))); const tap = a.name === 'drum' ? t * 13 + .01 : 0; m.pose(p.hands, NEAR(i) ? [0, tap] : [tap, 0]); });
+      const t = clock - a.start, over = t >= a.keys.at(-1)[0], was = p.hands || home; let late = false;
+      p.hands = [1, 2].map((k, n) => { const to = over ? home[n] : [0, 1, 2, 3, 4].map(j => through(a.keys, t, key => key[k][j])), far = Math.hypot(to[0] - was[n][0], to[1] - was[n][1]), some = Math.min(1, FASTEST * dt / (far || 1)); if (some === 1) return to; late = true; return to.map((v, j) => was[n][j] + (v - was[n][j]) * some); });
+      if (over && !late) { p.act = null; p.hands = null; return m.pose(); } const tap = a.name === 'drum' ? t * 13 + .01 : 0; m.pose(p.hands, NEAR(i) ? [0, tap] : [tap, 0]); });
   }
   // Eyes follow the hand: to whoever is up, or down to a new card. It's small, it's the same for everyone, and it never
   // happens to the person who's acting, so it can't be mistaken for a look.
@@ -472,7 +474,7 @@ export function openRoom(canvas) {
     lamp.intensity += (P.lamp[1] * (1 + .38 * shaped) * lampTo * brightTo - lamp.intensity) * (1 - Math.exp(-dt * 3));
     [push, pushV] = ease(push, pushV, pushTo, 5, dt); [lean, leanV] = ease(lean, leanV, leanTo, 11, dt); aim(1 - Math.exp(-dt * 7));
     camera.position.set(eye.x + lean * .5 + (calm ? 0 : Math.sin(real * .3) * .03), eye.y - push * .15, eye.z - push * .35); sway(dt); camera.lookAt(...VIEW.look); camera.updateMatrixWorld();
-    glow(dt); moveHands(); eyes.step(dt, real); sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt);
+    glow(dt); moveHands(dt * rate); eyes.step(dt, real); sitters.forEach((p, i) => { if (p?.who) act(p, i, dt); }); repaint(dt);
   }
   // The phone can take the 3D away while the page is in the background. Ask for it back, and catch up when it comes.
   let lost = false;
