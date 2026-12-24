@@ -5,7 +5,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { viewFor, chance, live, pot } from '../rules.js';
-import { place, guess, against, decideDeep } from '../nolimit.js';
+import { place, guess, against } from '../nolimit.js';
 import { PEOPLE } from '../players.js';
 import { Crowd, TABLES } from '../crowd.js';
 
