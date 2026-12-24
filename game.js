@@ -67,9 +67,9 @@ function words() {
   const g = night.g, over = g?.over && settled;
   tags.forEach((el, i) => { if (!el) return; const here = g ? night.before[i] > 0 : night.stacks[i] > 0; el.hidden = !here; if (!here) return;
     const has = !g ? night.stacks[i] : over ? night.stacks[i] : night.before[i] - g.put[i];
-    el.className = `tag${g && !g.over && g.turn === i ? ' turn' : ''}${g?.folded[i] ? ' out' : ''}`; el.innerHTML = g?.folded[i] && did[i] ? `<span class="tape">${name(i)} folds</span>` : `<span class="tape">${name(i)} ${has ? money(has) : over ? 'out' : 'all in'}</span>${backs[i]}${night.angry[i] ? '<small>Steaming</small>' : night.after(night.people[i]) ? '<small>Rival</small>' : ''}${i === night.light ? '<small>Your light</small>' : ''}${did[i]}`; });
+    el.className = `tag${g && !g.over && g.turn === i ? ' turn' : ''}${g?.folded[i] ? ' out' : ''}`; el.innerHTML = g?.folded[i] && did[i] ? `<span class="tape">${name(i)} folds</span>` : `<span class="tape">${name(i)} <b>${has ? money(has) : over ? 'out' : 'all in'}</b></span>${backs[i]}${night.angry[i] ? '<small>Steaming</small>' : night.after(night.people[i]) ? '<small>Rival</small>' : ''}${i === night.light ? '<small>Your light</small>' : ''}${did[i]}`; });
   const mine = !g ? night.stacks[0] : over ? night.stacks[0] : night.before[0] - g.put[0];
-  $('pot').textContent = g && !over ? `Pot ${money(pot(g))}` : ''; $('have').textContent = `You have ${money(mine)}`;
+  $('pot').innerHTML = g && !over ? `<small>Pot</small> ${money(pot(g))}` : ''; $('have').innerHTML = `You have <b>${money(mine)}</b>`; $('have').classList.toggle('turn', !!g && !g.over && g.turn === 0);
   const up = room.up, c = g?.cards[0]; $('mine').innerHTML = !c?.length || g.folded[0] || over ? '' : room.tricks.down ? `<small>${seen().includes('lift') ? 'Lift your cards' : 'Drag up on your cards to look, or tap them'}</small>` : (up ? cap(handName(score([...c, ...g.board.slice(0, up)]))) : c[0] >> 2 === c[1] >> 2 ? 'A pair' : '') + (hint ? `<small>${hint}</small>` : '');
 }
 // Tonight's goal, on one line at the top of the table. On a special night, what everyone's watching for instead.
@@ -157,7 +157,7 @@ async function yourMove() {
     // One edge gets its own button. More than one go behind a single button, so your cards stay the main thing.
     const row = extra.length > 1 ? [{ text: 'Your edges', kind: 'edge', value: 'edges' }] : extra;
     let m = await buttons([...row,
-      { text: 'Fold', kind: 'fold', value: 'fold', off: !can.fold }, can.check ? { text: 'Check', value: 'check' } : { text: 'Call', small: money(can.call), value: 'call' },
+      { text: 'Fold', kind: 'fold', value: 'fold', off: !can.fold }, can.check ? { text: 'Check', kind: 'call', value: 'check' } : { text: 'Call', small: money(can.call), kind: 'call', value: 'call' },
       { text: bet, kind: 'bet', value: 'raise', off: !can.raise }]);
     if (m === 'edges') m = await buttons([...extra, { text: 'Back', kind: 'edge', value: '' }], 'list');
     if (!m) continue;
@@ -577,7 +577,7 @@ try { room = openRoom($('room')); } catch (e) { story('This phone couldn’t sta
 const upright = matchMedia('(max-aspect-ratio: 11/10)'), fit = () => { room.inset = upright.matches ? 66 + parseFloat(getComputedStyle($('moves')).paddingBottom) : 0; };
 fit(); addEventListener('resize', fit); new ResizeObserver(() => document.documentElement.style.setProperty('--moves', `${$('moves').offsetHeight}px`)).observe($('moves'));
 room.calm = prefs.calm; prefs.onmotion = yes => { room.calm = yes; };
-room.dress({ face: 'dark' }); // the deck Kelbo picked, After dark: black cards with bright suits
+room.dress({ face: 'glass' }); // the deck that goes with the look Kelbo picked, Lit glass
 // Drag to lean in your seat. Start on your cards instead and you've picked them up: push them away and let go to fold.
 room.onhear = (what, loud) => { if (what === 'turn') hush('tension'); play(what === 'turn' ? 'flip' : what, 0, loud); }; // cards and knuckles are heard when they land, even in slow motion
 let drag = null, held = null, peeling = null; // peeling: rolling back the edge of your own cards to see them. Let go and you pick them up

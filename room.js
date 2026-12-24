@@ -1,8 +1,7 @@
 // The table in 3D: the room, the dealer, three players, cards and chips. It only shows things. What happens is
 // decided in crowd.js, and game.js tells this file what to draw.
 //
-// The room is 3D with flat, stepped light and ink outlines. Each person is a live drawing on two flat
-// sheets, the body behind and the arms in front, lit by the same lamp.
+// The look is "Lit glass" (docs/art-style.md): a dark room, and a glass table that is most of the light in it.
 import * as THREE from './vendor/three-0.180.0/three.module.min.js';
 import { PAINT as P, LAMP } from './paint.js';
 import { LOOKS, VOICES } from './looks.js';
@@ -10,7 +9,8 @@ import { PEOPLE } from './players.js';
 import { penthouse, watchers } from './penthouse.js';
 import { CARD, ROOMS_LOOK, paintFace, paintBack } from './deck.js';
 import { flair } from './flair.js';
-import { casinoTable } from './table.js';
+import { glassTable, roomFor } from './table.js';
+import { rooms, reflections } from './rooms.js';
 import { solidPeople, paintPerson, TABLE_AT } from './solid.js';
 import { WAYS, HABIT } from './solid-looks.js';
 
@@ -30,8 +30,8 @@ const SEATS = [
 ];
 const HOUSE = 4, CHAIR = { x: -1.3, z: -2.25, size: .8 }; // and one empty chair
 const POT = [[-.25, -.74], [.03, -.66], [-.05, -.86], [.2, -.78], [-.47, -.66], [-.35, -.89]];
-const BOARD = { size: .54, gap: .56, z: -.04 }, HERE = { muck: [-.75, -.92], pour: .8, size: 1.02, up: .3, out: 1.15 }; // the five in the middle, where folded cards and winnings go, and your own cards once you've picked them up: how big, how high, and how much closer to you
-const WORDS = { pot: [0, 0, .7], board: [-1, 0, .36], mine: [.92, .1, 1.8], have: [-1.3, .05, 1.8] }; // where game.js hangs its words
+const BOARD = { size: .6, gap: .62, z: -.1 }, HERE = { muck: [-.75, -.92], pour: .8, size: 1.42, up: .3, out: 1.55 }; // the five in the middle, where folded cards and winnings go, and your own cards once you've picked them up: how big, how high, and how much closer to you
+const WORDS = { pot: [0, 0, .86], board: [-1, 0, .36], mine: [1.12, .1, 1.75], have: [-1.95, .05, 1.95] }; // where game.js hangs its words
 // All of that is for an upright phone. A wide window gets a wider table, with people further apart and the camera closer.
 // Only what differs is listed. In between, `shape` mixes the two.
 const PLACES = { VIEW, TABLE, CHAIR, SEATS, POT, BOARD, HERE, WORDS }, UPRIGHT = structuredClone(PLACES);
@@ -55,12 +55,13 @@ const S = 130; // pixels in half a head, on the people's sheets
 export function openRoom(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap; renderer.shadowMap.autoUpdate = false; // hard edges on purpose
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(P.sky[0]);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(P.dark);
   const camera = new THREE.PerspectiveCamera(50, 1, .1, 60), eye = new THREE.Vector3(...VIEW.at);
 
   // ---------- helpers ----------
-  const steps = new THREE.DataTexture(new Uint8Array(P.steps.flatMap(v => [v, v, v, 255])), 3, 1); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
+  const steps = new THREE.DataTexture(new Uint8Array(P.steps.flatMap(v => [v, v, v, 255])), 3, 1); steps.minFilter = steps.magFilter = THREE.LinearFilter; steps.needsUpdate = true;
   const toon = (color, more = {}) => new THREE.MeshToonMaterial({ color, gradientMap: steps, ...more });
+  const shine = reflections(renderer), glass = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: .2, metalness: 0, envMap: shine, ...more });
   const flat = (color, more = {}) => new THREE.MeshBasicMaterial({ color, ...more });
   // Ink: the same shape again, pushed out a little and seen from behind.
   const inkFor = {};
@@ -81,56 +82,15 @@ export function openRoom(canvas) {
   scene.add(new THREE.HemisphereLight(...P.fill));
   const lamp = new THREE.SpotLight(P.lamp[0], P.lamp[1], 14, .57, .03, 1.6); lamp.position.set(-.5, 5.4, -.1); lamp.target.position.set(-.1, 0, .1);
   lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 9; lamp.shadow.bias = -.002; lamp.shadow.normalBias = .025; scene.add(lamp, lamp.target);
-  for (const [[col, power], x, y, z] of [[P.right, 4, 2.2, -3.4], [P.left, -4, 2, -3.2]]) { const l = new THREE.PointLight(col, power, 12, 1.6); l.position.set(x, y, z); scene.add(l); }
 
   // ---------- the room ----------
-  const city = picture(1024, 1024, (c, w, h) => { // the window, painted like a cartoon background
-    const g = c.createLinearGradient(0, 0, 0, h); P.sky.forEach((k, i) => g.addColorStop([0, .55, 1][i], k)); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    let r = 3; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,240,220,${.3 + rnd() * .6})`; c.fillRect(rnd() * w, rnd() * h * .5, 3, 3); }
-    [470, 600, 740].forEach((y0, n) => { const [col, lit] = P.city[n]; for (let x = -20; x < w;) {
-      const bw = 60 + rnd() * 90, y = y0 + rnd() * 150 - 60; c.fillStyle = col; c.fillRect(x, y, bw, h);
-      for (let a = x + 10; a < x + bw - 12; a += 20) for (let b = y + 16; b < h; b += 26) if (rnd() < .38) { c.fillStyle = lit; c.fillRect(a, b, 9, 12); } x += bw + rnd() * 8; } });
-  });
-  const brass = toon(P.brass), trim = flat(P.brassDark), back = -7;
-  { // a wall with tall arched windows cut out of it, and columns. A phone only sees the middle two; the rest are for a wide window
-    const s = new THREE.Shape([new THREE.Vector2(-16, -3), new THREE.Vector2(16, -3), new THREE.Vector2(16, 8), new THREE.Vector2(-16, 8)]);
-    for (const x of [-8.85, -5.3, -1.75, 1.75, 5.3, 8.85]) {
-      const p = new THREE.Path(); p.moveTo(x - 1.25, .3); p.lineTo(x + 1.25, .3); p.lineTo(x + 1.25, 3.9); p.absarc(x, 3.9, 1.25, 0, Math.PI); p.lineTo(x - 1.25, .3); s.holes.push(p);
-      const line = [new THREE.Vector3(x + 1.25, .3, 0), ...Array.from({ length: 17 }, (_, i) => new THREE.Vector3(x + Math.cos(i / 16 * Math.PI) * 1.25, 3.9 + Math.sin(i / 16 * Math.PI) * 1.25, 0)), new THREE.Vector3(x - 1.25, .3, 0)];
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line, false, 'catmullrom', .1), 60, .09, 6), trim, 0, 0, back + .3).far = Math.abs(x) > 4;
-      add(new THREE.BoxGeometry(.06, 4.9, .06), trim, x + Math.sign(x) * .1, 2.7, back + .1); for (const y of [1.6, 2.9]) add(new THREE.BoxGeometry(2.5, .05, .05), trim, x, y, back + .1);
-    }
-    add(new THREE.ShapeGeometry(s, 24), toon(P.wall), 0, 0, back); add(new THREE.PlaneGeometry(9, 9), flat('#ffffff', { map: city }), 0, 2.6, back - 2.5); for (const d of [-9, 9]) add(new THREE.PlaneGeometry(9, 9), flat('#ffffff', { map: city }), d, 2.6, back - 2.5);
-    for (const x of [-7.1, -3.55, 0, 3.55, 7.1]) { add(new THREE.CylinderGeometry(.27, .27, 9, 20), toon(P.column), x, 2, back + .55, { ink: .03 }); for (const y of [.35, 4.6]) add(new THREE.CylinderGeometry(.35, .35, .2, 20), trim, x, y, back + .55); }
+  const tools = { add, toon, flat, picture, scene }, scenes = rooms(tools), eyes = watchers(tools); let upstairs = null; // the top floor is only built once you get there
+  const hung = new THREE.Group(); hung.position.set(0, 7.4, -3.3); hung.visible = false; scene.add(hung);
+  { // a bar of light over the table, on two wires. It hangs from `hung`, so it can swing
+    const y = -4, to = { to: hung }; for (const x of [-1.2, 1.2]) add(new THREE.BoxGeometry(.012, 4, .012), flat('#26322f'), x, y + 2, 0, to);
+    add(new THREE.BoxGeometry(3, .07, .12), flat('#0b100f'), 0, y, 0, to); add(new THREE.BoxGeometry(2.96, .03, .1), flat(P.glow), 0, y - .05, 0, to);
   }
-  { // curtain
-    const g = new THREE.PlaneGeometry(2.6, 8, 60, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 11) * .14); g.computeVertexNormals();
-    add(g, toon(P.curtain, { side: THREE.DoubleSide }), -3.3, 2, -5.3, { ry: .5 });
-  }
-  const reel = k => picture(256, 256, (c, w, h) => { c.fillStyle = '#0c4a58'; c.fillRect(0, 0, w, h); c.fillStyle = '#eafff8'; c.fillRect(16, 60, 224, 130); c.font = 'bold 84px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let i = 0; i < 3; i++) { const s = '7♦♣♥'[(i * k + k) % 4]; c.fillStyle = s === '♣' ? '#1b1238' : '#d2284a'; c.fillText(s, 54 + i * 74, 128); } c.fillStyle = '#0c4a58'; c.fillRect(86, 60, 6, 130); c.fillRect(162, 60, 6, 130); c.fillStyle = LAMP.rim; c.fillRect(16, 18, 224, 24); c.fillStyle = P.left[0]; c.fillRect(16, 208, 224, 24); });
-  for (let i = 0; i < 3; i++) { // slot machines
-    const g = new THREE.Group(); g.position.set(1.8 + i * .75, .1, -4.6 + i * .75); g.rotation.y = -.75; scene.add(g);
-    add(new THREE.BoxGeometry(.95, 2.7, .7), toon(P.slot), 0, 1, 0, { to: g }); add(new THREE.PlaneGeometry(.78, .78), flat(P.screen, { map: reel(i + 1) }), 0, 1.6, .36, { to: g });
-    add(new THREE.CylinderGeometry(.47, .47, .7, 20, 1, false, -Math.PI / 2, Math.PI), flat(P.brass), 0, 2.35, 0, { to: g, rx: -Math.PI / 2, ink: .025 });
-  }
-  { // carpet
-    const t = picture(256, 256, (c, w) => { c.fillStyle = P.carpet[0]; c.fillRect(0, 0, w, w); c.strokeStyle = P.carpet[1]; c.lineWidth = 7; for (const [x, y] of [[128, 128], [0, 0], [256, 0], [0, 256], [256, 256]]) for (const r of [92, 56]) { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.stroke(); } });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 9); add(new THREE.PlaneGeometry(32, 14), flat('#ffffff', { map: t }), 0, -1.45, -.2, { rx: -Math.PI / 2 });
-  }
-  // Everything so far is the casino downstairs. The nosebleeds swaps it for the top floor.
-  const casino = new THREE.Group(); casino.add(...scene.children.filter(m => !m.isLight && m !== lamp.target)); scene.add(casino);
-  const far = casino.children.filter(m => m.far || Math.abs(m.position.x) > 4); // only drawn in a wide window
-  const tools = { add, toon, flat, picture, scene }, eyes = watchers(tools); let upstairs = null; // the top floor is only built once you get there
-  const hung = new THREE.Group(); hung.position.set(0, 7.4, -3.3); scene.add(hung);
-  { // the lamp, and its beam behind the people. It hangs from `hung`, so it can swing
-    const y = -4, z = 0, to = hung; add(new THREE.CylinderGeometry(.02, .02, 4, 6), trim, 0, y + 2, z, { to });
-    add(lathe([[.12, .5], [.2, .42], [.62, .1], [.98, -.1], [1, -.16]]), toon(P.shade, { side: THREE.DoubleSide }), 0, y, z, { ink: .025, to });
-    add(new THREE.TorusGeometry(1, .035, 8, 48), flat(P.brass), 0, y - .16, z, { rx: Math.PI / 2, to }); add(new THREE.CircleGeometry(.93, 40), flat(P.glow), 0, y - .14, z, { rx: Math.PI / 2, to });
-    for (const r of [1.9, 1.45]) add(new THREE.CylinderGeometry(.9, r, 3.4, 48, 1, true), flat(P.beam, { transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false }), 0, y - 1.8, z, { to }).renderOrder = -20;
-  }
-  const table = casinoTable({ add, toon, flat, picture, scene, ink: inkPaint });
+  const table = glassTable({ add, flat, glass, picture, scene });
   const chair = new THREE.Group(); scene.add(chair);
   for (const [w, h, y, z, col] of [[1.05, 1.25, .1, 0, P.rail], [.8, .98, .12, .06, P.seat]]) { // nobody's in it: a padded back, just over the edge of the table
     const o = new THREE.Shape(), a = w / 2, q = .3; o.moveTo(-a * .9, -h / 2 - .6); o.lineTo(-a, h / 2 - q); o.quadraticCurveTo(-a, h / 2, -a + q, h / 2); o.lineTo(a - q, h / 2); o.quadraticCurveTo(a, h / 2, a, h / 2 - q); o.lineTo(a * .9, -h / 2 - .6);
@@ -317,7 +277,7 @@ export function openRoom(canvas) {
   // The two at the ends are seen from the side, so they get a round chair: open toward the table, its near arm in front of them.
   function tub() {
     const g = new THREE.Group(), wall = [[.98, -1.45], [1.06, -.5], [1.1, .02], [1.05, .1], [.95, .1], [.9, .02], [.88, -.5]].map(([x, y]) => new THREE.Vector2(x, y)); scene.add(g);
-    add(new THREE.LatheGeometry(wall, 32, -Math.PI * .6, Math.PI * 1.2), toon(P.rail, { side: THREE.DoubleSide }), 0, 0, 0, { to: g }); add(new THREE.CylinderGeometry(.9, .9, .3, 32), toon(P.seat), 0, -.62, 0, { to: g });
+    add(new THREE.LatheGeometry(wall, 32, -Math.PI * .6, Math.PI * 1.2), glass(P.rail, { roughness: .35, side: THREE.DoubleSide }), 0, 0, 0, { to: g }); add(new THREE.CylinderGeometry(.9, .9, .3, 32), toon(P.seat), 0, -.62, 0, { to: g });
     return g;
   }
   [HOUSE, 2, 1, 3].forEach((seat, n) => { // back to front
@@ -327,7 +287,7 @@ export function openRoom(canvas) {
   // The window has a new shape: move the table and everybody at it. Waits until nothing is sliding.
   let shaped = -1, shape = 0;
   function reshape() {
-    shaped = shape; for (const k in WIDE) blend(PLACES[k], UPRIGHT[k], WIDE[k], shape); table.fit(TABLE, BOARD); chair.position.set(CHAIR.x, 0, CHAIR.z); chair.scale.setScalar(CHAIR.size); chair.rotation.y = .18; lamp.position.y = 5.4 + 1.2 * shape; eye.set(...VIEW.at); eyes.wide = shape; for (const m of far) m.visible = shape > 0;
+    shaped = shape; for (const k in WIDE) blend(PLACES[k], UPRIGHT[k], WIDE[k], shape); table.fit(TABLE, BOARD); chair.position.set(CHAIR.x, 0, CHAIR.z); chair.scale.setScalar(CHAIR.size); chair.rotation.y = .18; lamp.position.y = 5.4 + 1.2 * shape; eye.set(...VIEW.at); eyes.wide = shape;
     for (const p of sitters) if (p) { const s = p.seat, r = s.half * 1.9; p.y = .04 + 2.65 * s.half + s.up; if (p.chair) { p.chair.position.set(s.x + Math.sign(s.x) * s.half * .35, 0, s.z); p.chair.scale.set(r, 1, r); p.chair.rotation.y = Math.atan2(s.x, s.z); } }
     piles.forEach((list, pile) => list.forEach((m, i) => { const at = spot(pile, i); m.position.set(at.x, at.y, at.z); }));
     hands.forEach((hand, i) => hand.forEach((g, k) => { if (g.thrown) return; const s = SEATS[i], up = i ? sitters[i].shown : low; if (up) { g.position.x = s.show[0] + (k ? 1 : -1) * (i ? .185 : .24); g.position.z = s.show[1]; } else { [g.position.x, g.position.z] = s.cards[k]; if (!i) { g.scale.setScalar(tricks.down ? .5 : HERE.size); if (!tricks.down) { g.position.x *= HERE.size / .6; g.position.y = HERE.up + k * .02; g.position.z += HERE.out; } } } }));
@@ -487,12 +447,14 @@ export function openRoom(canvas) {
   canvas.addEventListener('webglcontextrestored', () => { lost = false; size(); shadows(); });
   const draw = () => { if (lost) return; if (renderer.shadowMap.needsUpdate) layChips(); renderer.render(scene, camera); };
   // The room for the night, how closely you're watched, and the light during a scene.
-  function scenery(top) { if (top && !upstairs) scene.add((upstairs = penthouse(tools)).group); casino.visible = !top; if (upstairs) upstairs.group.visible = top; }
+  let here = 'limit'; // the room you're in, whatever is shown for a moment instead
+  function enter(id) { paints = null; const top = id === 'nosebleeds'; if (top && !upstairs) scene.add((upstairs = penthouse(tools)).group); if (upstairs) upstairs.group.visible = top; scenes.show(id); table.wear(id); }
+  const scenery = top => enter(top ? 'nosebleeds' : here);
   // A blackout: the lamp is off, the room is nearly black, and your flashlight is on one person. -1 is an ordinary night.
   const torch = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flat('#ffffff', { map: picture(128, 128, c => { const g = c.createRadialGradient(64, 64, 8, 64, 64, 64); g.addColorStop(0, 'rgba(255,240,200,.75)'); g.addColorStop(.55, 'rgba(255,225,160,.35)'); g.addColorStop(1, 'rgba(255,215,140,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }), transparent: true, depthWrite: false })); torch.renderOrder = -12; torch.visible = false; scene.add(torch);
   let paints = null;
   function shineOn(i) {
-    if ((i >= 0) !== (beamOn >= 0)) { paints ??= [...new Set([casino, hung].flatMap(o => { const all = []; o.traverse(m => m.material?.color && all.push(m.material)); return all; }))].map(m => [m, m.color.clone()]); for (const [m, c] of paints) m.color.copy(c).multiplyScalar(i < 0 ? 1 : .3); }
+    if ((i >= 0) !== (beamOn >= 0)) { paints ??= [...new Set([scenes.group, hung].filter(Boolean).flatMap(o => { const all = []; o.traverse(m => m.material?.color && all.push(m.material)); return all; }))].map(m => [m, m.color.clone()]); for (const [m, c] of paints) m.color.copy(c).multiplyScalar(i < 0 ? 1 : .3); }
     beamOn = i; torch.visible = i > 0; if (i > 0) { const s = SEATS[i]; torch.position.set(s.x, s.half * 3.1, s.z - .06); torch.scale.setScalar(s.half * 7); }
   }
   let bright = 1, brightTo = 1, sun = 0, sunTo = 0;
@@ -503,16 +465,17 @@ export function openRoom(canvas) {
   // Puts a style on: { face, four, room }. Cards already on the table change where they lie.
   function dress(style) {
     if (Object.entries(style).every(([k, v]) => wearing[k] === v)) return;
-    wearing = { ...wearing, ...style }; const old = [...Object.values(faces), cardBack]; faces = {}; cardBack = picture(...CARD, c => paintBack(c, wearing));
+    wearing = { ...wearing, ...style }; if (style.room) enter(here = roomFor(style.room)); const old = [...Object.values(faces), cardBack]; faces = {}; cardBack = picture(...CARD, c => paintBack(c, wearing));
     for (const g of pack) { g.front.material.map = g.shows == null ? cardBack : cardFace(g.shows); g.rear.material.map = cardBack; } old.forEach(t => t.dispose());
     plaque = dressChips(); heaps.forEach((h, i) => { h.geometry = rims[i].geometry = i === plaque ? slab : geo; }); shadows();
   }
+  enter(here);
   return {
     dress, tricks, HOUSE,
     knock() { hear('knock'); after(.16, () => hear('knock')); }, deal, peek, showBoard, lay, reveal, slideTo, fold, hold, overMine, overChips, gesture, attend, slow(s) { if (!calm) slowUntil = real + s; }, set pace(x) { pace = x; }, set calm(yes) { calm = yes; }, set onhear(fn) { ears = fn; },
     turnUp, swapMine, flush(i, x) { sitters[i].flush = x; }, spotlight, clear, setPile, throwChips, pushPot, shove, pour, unpour, leave, dealer, seat, look, sign, place, chest, crown, words: name => place(...WORDS[name]), step, draw, scenery, mood, watch: eyes.set,
     pile: i => piles[i].length, undim() { sitters.forEach(p => { if (p) { p.dim = 0; p.shown = false; } }); },
-    set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set light(i) { shineOn(i); }, set inset(px) { inset = px; size(); }, set lobby(on) { lobby = on; size(); }, // between nights you look up at the lamp
+    set lean(x) { leanTo = x; }, set frank(x) { frank = x; }, set push(x) { pushTo = x; }, set lamp(x) { lampTo = x; }, set light(i) { shineOn(i); }, set inset(px) { inset = px; size(); }, set lobby(on) { lobby = on; hung.visible = !on; size(); }, // between nights you look up at the lamp
     get moving() { return moves.length > 0 || runs.length > 0 || later.length > 0; },
     // Is anything sliding, or are you leaning or looking up? Then every picture counts.
     get busy() { return moves.length > 0 || swinging() || jolt > 0 || runs.length > 0 || holding || Math.abs(leanTo - lean) > .01 || Math.abs(pushTo - push) > .01 || aiming || sitters.some((p, i) => p?.who && (p.left || Math.abs(litTo(i) - p.lit) > .01)) || eyes.moving || Math.abs(brightTo - bright) > .01 || Math.abs(sunTo - sun) > .01; },
