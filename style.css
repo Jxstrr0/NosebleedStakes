@@ -188,3 +188,4 @@ dialog.title { width: 100vw; height: 100dvh; max-height: none; margin: 0; border
   .desk h1 { grid-area: 1 / 1; font-size: min(96px, 8.4vw); } .bank { grid-area: 2 / 1; text-align: left; font-size: 19px; } .bank strong { font-size: 52px; } .chips { grid-area: 3 / 1; } .chips .chip:not(.icon) { flex: none; padding: 0 16px; }
   .desk > .in, .climb { grid-area: 1 / 2 / 4 / 3; align-self: center; } .rooms { gap: 26px; } .slab { min-height: min(108px, 12.5vh); font-size: 23px; } .slab small { font-size: 18px; }
 }
+.room i { font-style: normal; font-weight: 400; opacity: .75; } /* the blinds, beside a room's name */
