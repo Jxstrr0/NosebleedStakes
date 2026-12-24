@@ -7,6 +7,9 @@ import { newMemory, noticeMove, PEOPLE } from '../players.js';
 import { FINALS, habit, watching } from '../finals.js';
 import { ARRIVE, ENDINGS, LOST } from '../story.js';
 import { LOOKS } from '../looks.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 const DEEDS = { clean: { honest: 9 }, crooked: { cheats: 9 }, between: {} };
 const upstairs = (standing, seed = 3) => { const c = new Career(seed); c.bank = c.best = 20000; Object.assign(c.deeds, DEEDS[standing]); return c; };

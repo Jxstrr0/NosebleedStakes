@@ -5,6 +5,9 @@ import { TABLES } from '../crowd.js';
 import { Career, KEEP } from '../career.js';
 import { STARTERS } from '../starters.js';
 import { TROPHIES, shelfButton, prize } from '../shelf.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 const hand = s => s.split(' ').map(card);
 // Ends a hand at the staff game with these cards. You win unless it says otherwise.

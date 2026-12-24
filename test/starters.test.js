@@ -4,6 +4,9 @@ import { choices, randomFrom } from '../rules.js';
 import { Career, ROOMS, EDGES, CAUGHT } from '../career.js';
 import { STARTERS } from '../starters.js';
 import { CLEAR } from '../players.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 const seat = (who, room = 'staff') => { const c = new Career(3, null, who); c.sit(room); c.night.startHand(); return c; };
 const win = c => { c.night.end = 'won'; c.night.stacks[0] = 620; return c.finish(); };

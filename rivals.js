@@ -7,7 +7,7 @@
 
 import { cheap } from './players.js';
 
-export const REVENGE = { brings: 200, rest: 3 }; // what they sit down with, and how many nights before anyone else takes it personally
+export const REVENGE = { brings: 200, deep: 300, rest: 3 }; // what they sit down with (`deep` in a cash game, climb.js), and how many nights before anyone else takes it personally
 
 // changes  what's different about how they play, over what's in PEOPLE (players.js)
 // want     what they say when they sit down        plays    what you're told about it
@@ -19,7 +19,7 @@ export const GRUDGES = {
   ambrose: { changes: { fakes: .55 }, want: 'Sit. I have some new faces to show you.', plays: 'He’s faking more than half of what his face does. A fake is still held too long, and his bets still say what they always did.', settled: 'You saw through all of them. Good.', even: 'You believed me. People do.' },
   dot: { changes: { bluffs: () => .4, strong: [.6, .68] }, want: 'I’ve decided to be sneaky tonight, dear.', plays: 'She’s started bluffing. She still can’t stand to fold.', settled: 'Well, that was more fun than winning.', even: 'Oh! Did I get you? I got you!' },
   marcel: { changes: { size: 1, bluffs: () => .34 }, want: 'You. I’ve been chopping onions about you.', plays: 'He hasn’t cooled off. He’ll bet at you with nothing far more often, and that’s before he loses a pot.', settled: 'Fine. FINE. I’ll make you a sandwich.', even: 'Now I can sleep.' },
-  odette: { changes: { size: .7, bluffs: () => .32, trap: .1 }, want: 'I’ve learned to do small. Just for you.', plays: 'No all-ins tonight. She’s betting like everyone else, with a hand or without one.', settled: 'Never again. All or nothing, from now on.', even: 'So that’s what patience is for.' },
+  odette: { changes: { size: .7, bluffs: () => .32, trap: .1 }, want: 'I’ve learned to do small. Just for you.', plays: 'No huge bets tonight. She’s betting like everyone else, with a hand or without one.', settled: 'Never again. All or nothing, from now on.', even: 'So that’s what patience is for.' },
   penny: { changes: { trap: 0, bluffs: () => .06, size: .9 }, want: 'I’ve checked the figures. I know what I did wrong.', plays: 'He’s playing it straight. Tonight his bets are real, and a check means he has nothing much.', settled: 'I’ll have to start a new page for you.', even: 'The books balance.' },
   lorne: { changes: { waits: 0, bluffs: () => .15 }, want: 'Figured I’d come back and see about that.', plays: 'He isn’t waiting for the last card tonight. He’ll bet a good hand as soon as he has it.', settled: 'Well. You got her done, fair and square.', even: 'No hard feelings. Good game.' },
   tanner: { changes: { back: .95, size: 1.2 }, want: 'Oh, it’s on, bud. It is so on.', plays: 'He’ll raise nearly every bet you make, and bigger. Bet a good hand and let him.', settled: 'Okay, okay. You’re just better, bud.', even: 'Let’s go! Next round’s on me.' },

@@ -6,6 +6,9 @@ import { PEOPLE, newMemory, decide } from '../players.js';
 import { deal, play, shuffled, randomFrom, viewFor, choices } from '../rules.js';
 import { GRUDGES, REVENGE, withRival, rivalNews } from '../rivals.js';
 import { VOICES } from '../looks.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 // A career where Marcel wants revenge at your next table.
 const wronged = (who = 'marcel') => { const c = new Career(3); c.bank = 900; c.rival = { who, room: 'staff', back: 0 }; return c; };

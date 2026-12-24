@@ -46,12 +46,12 @@ export function mixed(table, pool, random) {
 export const NIGHT = { stack: 200, theirs: 140, leaves: 24, stakes: { small: 2, big: 4, ante: 1, limit: 80 } }; // you bring 50 big blinds, they bring 35, and at most 20 go in one hand. Anyone down to 6 calls it a night
 
 export const LIT = .75; // how often the true look shows with a flashlight on it. Without one, see CLEAR in players.js
-export const TEMPER = { pot: 20, hands: 3 }; // losing this many chips in a hand makes a hothead angry for this many hands
+export const TEMPER = { pot: 20, deep: 120, hands: 3 }; // losing this many chips in a hand makes a hothead angry for this many hands
 
 export class Crowd {
   constructor(seed, table = TABLES.regulars, o = {}) {
     this.random = randomFrom(seed); this.table = table; this.people = [null, ...table.people];
-    this.stacks = [o.stack ?? table.mine ?? NIGHT.stack, ...table.people.map(w => w === table.rival ? REVENGE.brings : table.purse?.[w] ?? table.brings ?? NIGHT.theirs)];
+    this.stacks = [o.stack ?? table.mine ?? NIGHT.stack, ...table.people.map(w => w === table.rival ? table.deep ? REVENGE.deep : REVENGE.brings : table.purse?.[w] ?? table.brings ?? NIGHT.theirs)];
     this.cleaned = []; this.brokeBy = []; // seats you cleaned out yourself, and seats that cleaned you out
     // Everyone watches everyone. How the others play is common knowledge, one memory per seat. What they
     // think of you is their own, and it comes back with them the next night.
@@ -145,17 +145,17 @@ export class Crowd {
     const money = g.log.findLast(m => m.chips);
     if (r.shown && !g.folded[0] && r.pot >= g.house.big * 15 && money && money.street < 3) out.odds = trueOdds(g.cards[0], live(g).filter(i => i).map(i => g.cards[i]), g.board.slice(0, [0, 3, 4][money.street]));
     // Broke, or too low to bother: they take what's left and go home.
-    for (let i = 1; i < this.people.length; i++) if (this.before[i] && this.stacks[i] < (this.table.leaves ?? NIGHT.leaves)) { out.busted.push(i); if (r.winners.includes(0)) this.cleaned.push(i); this.took[i] = this.stacks[i]; this.stacks[i] = 0; }
+    for (let i = 1; i < this.people.length; i++) if (this.before[i] && this.stacks[i] < (this.table.boss === this.people[i] ? this.table.quits : this.table.leaves ?? NIGHT.leaves)) { out.busted.push(i); if (r.winners.includes(0)) this.cleaned.push(i); this.took[i] = this.stacks[i]; this.stacks[i] = 0; }
     if (!this.stacks[0]) this.brokeBy.push(...r.winners);
     // Everyone sees a hothead lose a big one, and everyone sees them cool off.
     for (let i = 1; i < this.people.length; i++) {
       if (this.angry[i]) this.angry[i]--;
-      if (PEOPLE[this.people[i]].hot && this.stacks[i] && this.before[i] - this.stacks[i] >= TEMPER.pot * g.house.big / NIGHT.stakes.big) { if (!this.angry[i]) out.angry.push(i); this.angry[i] = TEMPER.hands; }
+      if (PEOPLE[this.people[i]].hot && this.stacks[i] && this.before[i] - this.stacks[i] >= (this.table.deep ? TEMPER.deep : TEMPER.pot) * g.house.big / NIGHT.stakes.big) { if (!this.angry[i]) out.angry.push(i); this.angry[i] = TEMPER.hands; }
     }
     if (this.light && !this.stacks[this.light]) { this.light = 0; this.lit = -1; this.shine(this.stacks.findIndex((s, i) => i && s)); } // they've gone home: the light finds somebody else
     this.outcome = out;
     if (this.sleeve !== null && r.shown && r.winners.includes(0)) out.twin = [...g.board, ...live(g).filter(i => i).flatMap(i => g.cards[i])].includes(this.sleeve);
-    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = this.table.prizes && this.stacks.filter(Boolean).length === 1 && !out.busted.some(i => this.before[i] > this.before[0]) ? 'second' : 'broke'; else if (this.stacks.filter(Boolean).length === 1) this.end = 'won'; else if (this.table.hands && this.hand >= this.table.hands) this.end = 'left';
+    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = this.table.prizes && this.stacks.filter(Boolean).length === 1 && !out.busted.some(i => this.before[i] > this.before[0]) ? 'second' : 'broke'; else if (this.stacks.filter(Boolean).length === 1 || this.table.boss && this.cleaned.some(i => this.people[i] === this.table.boss)) this.end = 'won'; else if (this.table.hands && this.hand >= this.table.hands) this.end = 'left';
     this.knock();
   }
 }

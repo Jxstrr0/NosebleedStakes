@@ -48,6 +48,17 @@ export const STYLE = {
   elaine:     { plays: .27, opens: .20, again: .05, fires: .32, more: .25, calls: 0, size: .6, trap: .1, price: true },
 };
 
+// How they change when they're here for you. The words are in GRUDGES (rivals.js), and the two have to say the same thing.
+export const REMATCH = {
+  dominic: { size: 1.4 }, renata: { fires: .55, more: .4, trap: .1 }, terry: { opens: .28, again: .1, fires: .6, more: .55 }, ambrose: {},
+  dot: { opens: .16, fires: .5, more: .4 }, marcel: { fires: .7, more: .6, size: .85 }, odette: { size: .65, fires: .5, trap: .1 }, penny: { trap: 0, fires: .08, size: .8 },
+  lorne: { only: 0, fires: .15 }, tanner: { back: .6, size: 1 }, konstantin: { floats: .75, size: 1 }, marek: { fires: .5, more: .4, unwanted: 0 },
+  ioana: { fires: .5, more: .55, calls: .01 }, marivic: { more: .7 }, harpreet: { size: .66 }, elaine: { price: 'big' },
+};
+// Good all-round poker. A room's level moves everyone toward it, or away from it lower down (climb.js), where people also pay too much to see your cards. Their own habits stay.
+const SOUND = { plays: .27, opens: .22, again: .07, fires: .45, more: .4, calls: 0, size: .66, trap: .15 };
+const atLevel = (p, level) => { if (level) for (const k in SOUND) if (typeof p[k] === 'number') p[k] = Math.max(k === 'calls' ? -.1 : 0, p[k] + (SOUND[k] - p[k]) * level); if (level < 0) p.calls -= level * .11; return p; };
+
 // ---------- what the others might have ----------
 
 // A hand's worth on this board, for putting hands in order. A big draw counts for about a pair while cards are still to come.
@@ -105,8 +116,8 @@ export function against(view, lists, random, tries, top = 1) {
 const raiseTo = (view, to) => { const { min, max } = view.can.raise; to = Math.round(to); if (to > max * .8) to = max; return { type: 'raise', to: between(to, min, max) }; };
 // Same shape as decide() in players.js: { type, to, mind }.
 export function decideDeep(who, view, memory, story, random, mood = {}) {
-  const p = { ...STYLE[who], ...mood.hot && STYLE[who].hot }; if (p.copies) { const h = between(memory.heat / .3, .6, 1.8); p.opens *= h; p.again *= h; p.fires = between(p.fires * h, 0, .8); }
-  const wild = (mood.bluffs ?? 1) * (mood.grudge?.bluffs ? 1.3 : 1), calls = p.calls + (mood.nerve ?? 0) - (mood.respect ?? 0) * .2;
+  const p = atLevel({ ...STYLE[who], ...mood.grudge && REMATCH[who], ...mood.hot && STYLE[who].hot }, mood.level ?? 0); if (p.copies) { const h = between(memory.heat / .3, .6, 1.8); p.opens *= h; p.again *= h; p.fires = between(p.fires * h, 0, .8); }
+  const wild = mood.bluffs ?? 1, calls = p.calls + (mood.nerve ?? 0) - (mood.respect ?? 0) * .2;
   return view.street ? after(view, memory, story, random, p, wild, calls, mood) : before(view, memory, random, p, wild, calls, mood);
 }
 
@@ -155,7 +166,7 @@ function after(view, memory, story, random, p, wild, calls, mood) {
   // Raising with nothing: mostly with a draw, rarely with a lot of people about.
   if (p.back && alone && street < 3 && view.raises < 2 && can.raise && good < .45 && left > view.pot && random() < p.back * wild * (good > .25 ? 1.4 : .5)) { story.bluffing = true; return { ...sized(.8), mind: 'bluff' }; }
   // Chips can still go in later, so a hand that's behind now needs a better price early, and a draw can take a little worse.
-  const later = street < 3 ? (good < price + .1 && good > .25 ? -.02 : .015) : 0, stubborn = p.price ? (bet < .6 ? .06 : -.05) : 0;
+  const later = street < 3 ? (good < price + .1 && good > .25 ? -.02 : .015) : 0, stubborn = p.price ? ((bet < .6) === (p.price !== 'big') ? .07 : -.06) : 0;
   if (p.floats && alone && street < 3 && good < .4 && bet < .9 && random() < p.floats) { story.floated = street; return { type: 'call', mind: 'weak' }; }
   // The more of their chips it takes, the surer they want to be.
   const scared = .06 * Math.min(1, view.toCall / (40 * view.big));
