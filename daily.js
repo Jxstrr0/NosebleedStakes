@@ -8,6 +8,7 @@ import { choices, randomFrom, shuffled } from './rules.js';
 import { PEOPLE, newMemory, newTells } from './players.js';
 import { Crowd, TABLES, NIGHT } from './crowd.js';
 import { ROOMS } from './career.js';
+import { cashGame, STACK } from './climb.js';
 import { STARTERS } from './starters.js';
 
 export const HANDS = 12;
@@ -16,6 +17,7 @@ export const HANDS = 12;
 // changing a line that's in use would give people different tables on the same day. A test checks.
 export const WEEKS = [
   { from: 1, tables: ['prairie', 'late', 'regulars', 'fuses', 'loud', 'waiting', 'quiet'] },
+  { from: 3, cash: true, tables: ['prairie', 'late', 'regulars', 'fuses', 'loud', 'waiting', 'quiet'] }, // Christmas Day 2026: a plain cash game, like the career (climb.js)
 ];
 
 // ---------- which day it is ----------
@@ -25,7 +27,8 @@ const DAY = 864e5, SHIFT = 6 * 36e5, FIRST = Date.UTC(2026, 11, 23);
 export const dayAt = time => Math.max(1, Math.floor((time - SHIFT - FIRST) / DAY) + 1);
 export const opensAt = day => FIRST + SHIFT + (day - 1) * DAY; // when that day's table opened
 export const dateOf = day => new Date(FIRST + (day - 1) * DAY).toLocaleDateString('en-CA', { timeZone: 'UTC', month: 'long', day: 'numeric' });
-export const tableOn = day => WEEKS.findLast(w => w.from <= day).tables[(day + 1) % 7]; // day 1 was a Wednesday
+const weekOf = day => WEEKS.findLast(w => w.from <= day);
+export const tableOn = day => weekOf(day).tables[(day + 1) % 7]; // day 1 was a Wednesday
 
 // A stream of random numbers for one thing on one day.
 function stream(...parts) {
@@ -39,7 +42,7 @@ const KEPT = ['stacks', 'cleaned', 'brokeBy', 'you', 'memory', 'notes', 'angry',
 
 export class DailyNight extends Crowd {
   constructor(day, saved) {
-    const table = { ...TABLES[tableOn(day)], plain: day < 2 }, tells = dayTells(day); // plain: day 1 had already begun when people's bets started saying something (docs/tells.md)
+    const id = tableOn(day), old = { ...TABLES[id], plain: day < 2 }, table = weekOf(day).cash ? cashGame(old, ROOMS.find(r => r.tables.includes(id))) : old, tells = dayTells(day); // plain: day 1 had already begun when people's bets started saying something (docs/tells.md)
     super(0, table, { tells: table.people.map(w => tells[w]) });
     this.day = day; this.dealer = Math.floor(stream(day, 0)() * 4);
     this.moves = saved?.moves || []; this.at = 0; // your moves this hand, and how many have been played
@@ -115,8 +118,8 @@ export function shareText(s) {
 export const shareCode = s => [s.day, s.chips, s.hands].join('-');
 export function readCode(text) {
   const m = /^(\d{1,5})-(\d{1,3})-(\d{1,2})$/.exec(text || ''); if (!m) return null; const [day, chips, hands] = m.slice(1).map(Number);
-  return day >= 1 && chips <= MOST && hands >= 1 && hands <= HANDS ? { day, chips, hands } : null;
+  return day >= 1 && chips <= most(day) && hands >= 1 && hands <= HANDS ? { day, chips, hands } : null;
 }
-const MOST = NIGHT.stack + 3 * NIGHT.theirs;
+const most = day => NIGHT.stack + 3 * (weekOf(day).cash ? STACK : 140); // all the chips on the table: everyone brought 140 before the cash games
 // Who did better: more money, and if it's the same, fewer hands to clean them out. Above zero is you.
 export const compare = (a, b) => a.chips - b.chips || (a.chips ? b.hands - a.hands : a.hands - b.hands);

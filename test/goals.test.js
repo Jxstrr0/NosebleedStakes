@@ -5,6 +5,9 @@ import { Career, ROOMS } from '../career.js';
 import { TABLES } from '../crowd.js';
 import { FINALS } from '../finals.js';
 import { GOALS, pickGoal, checkGoal } from '../goals.js';
+import { EXTRAS } from '../climb.js';
+
+EXTRAS.on = true; // the career as it was before the climb, which is switched off but still looked after
 
 const cards = s => s.split(' ').map(card);
 // A finished hand at the regulars, with only what a goal looks at. Seats: you, Renata, Dominic, Terry.

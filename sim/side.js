@@ -10,6 +10,8 @@ import { Career, ROOMS } from '../career.js';
 import { visit, bet, deal, move } from '../side.js';
 import { best } from './blackjack.js';
 import { sit, measure } from './crowd.js';
+import { EXTRAS } from '../climb.js';
+EXTRAS.on = true; // the career from before the climb. For the climb it's sim/climb.js
 
 const HEROES = ['good cards', 'habits'], LONG = 150; // nights before we stop watching a career
 const PLANS = { 'never gambles': null, 'most on the banker': ['banker', c => c.max], 'most on a tie': ['tie', c => c.max], 'least on the player': ['player', c => c.min] };

@@ -257,7 +257,7 @@ export function viewFor(g, seat) {
     raises: g.raises, facingBet: g.lastBettor >= 0 && g.lastBettor !== seat, bettor: g.lastBettor,
     foes: live(g).filter(i => i !== seat).length,           // people still in, not counting you
     seated: g.cap.filter(c => c > 0).length,                // people dealt in
-    most: g.most, can: g.turn === seat ? choices(g) : null,
+    in: g.folded.map(f => !f), most: g.most, can: g.turn === seat ? choices(g) : null,
     log: g.log.map(m => ({ ...m })),
   };
 }

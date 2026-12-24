@@ -180,3 +180,4 @@ dialog.title { width: 100vw; height: 100dvh; max-height: none; margin: 0; border
   .desk { width: min(100%, 1240px); grid-template: 1fr auto / minmax(0, 1fr) min(440px, 46vw); column-gap: 40px; padding: 40px 48px; }
   .desk h1 { font-size: min(96px, 8.4vw); font-weight: 300; width: min-content; } .clip { grid-area: 1 / 2 / 3 / 3; align-self: center; } .chips { align-self: end; } .chips .chip:not(.icon) { flex: none; padding: 0 16px; }
 }
+.room i { font-style: normal; font-weight: 400; opacity: .75; } /* the blinds, beside a room's name */

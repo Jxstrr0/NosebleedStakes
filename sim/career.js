@@ -18,6 +18,8 @@ import * as CAREER from '../career.js';
 import { HEROES, PLANS as SIT, learner, bettor, measure } from './crowd.js';
 import { TWISTS } from '../twists.js';
 import { choose, afford } from '../rounds.js';
+import { EXTRAS } from '../climb.js';
+EXTRAS.on = true; // the career from before the climb. For the climb it's sim/climb.js
 
 const { Career, ROOMS, EDGES } = CAREER;
 // Numbers to try out. "ROOMS.limit.opens" finds a room by its id; a list is swapped whole.

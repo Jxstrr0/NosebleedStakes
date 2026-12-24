@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { ROOMS } from '../career.js';
 import { TABLES } from '../crowd.js';
 import { sit, measure } from './crowd.js';
+import { EXTRAS } from '../climb.js';
+EXTRAS.on = true; // the career from before the climb. For the climb it's sim/climb.js
 
 const PLAYERS = ['  patient', 'habits', 'reads faces'];
 // Everyone who can fill the chairs beside the people who always sit there.
