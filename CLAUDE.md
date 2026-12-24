@@ -71,6 +71,7 @@ tests and the pretend players after any change to `players.js`.
 | --- | --- |
 | `rules.js` | Cards, betting, showdown, odds, and `viewFor()` |
 | `players.js` | The people: how they play, what a bluff does to their bets (`manner`), their looks, what they notice about you |
+| `nolimit.js` | How the people play ordinary no-limit hold'em with deep stacks. Only used by a table with `deep: true`, and no live table has it yet. After changing it run `node sim/deep.js 14000 regulars` (a table at a time). Written up in `docs/straight-poker.md` |
 | `crowd.js` | One night at a full table, how each table plays (`TABLES`), and who loses their temper. Only the people in `stays` are always at a table; the rest are drawn each night from the room's `people` in `career.js`. After changing either, or adding a person, run `node sim/mixes.js` |
 | `career.js` | Bankroll, rooms, edges, getting caught, reputation, saving |
 | `resume.js` | Picking a night up where it stopped. The whole table is saved inside the career after every move, and `sitBack()` in `game.js` puts it back. Closing the game must never pay: what happened stays happened, and what's next is already decided. So anything new at a table goes on the `Crowd` or the `Career` as plain data (never only in `game.js`), uses their `random`, and is followed by `save()` before any waiting. A change that old saved nights can't be played on with raises `V`: people lose the night and keep their chips, never the career |

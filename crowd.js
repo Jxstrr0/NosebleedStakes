@@ -3,6 +3,7 @@
 // do after any hand. What the others brought is the most a table can pay.
 import { deal, play, viewFor, shuffled, randomFrom, chance, trueOdds, live, pot } from './rules.js';
 import { PEOPLE, CLEAR, decide, showFace, newTells, newMemory, noticeMove, noticeCards, showsBluff, manner } from './players.js';
+import { decideDeep } from './nolimit.js';
 import { FINALS } from './finals.js';
 import { GRUDGES, REVENGE } from './rivals.js';
 import { stakesAt, planRaid } from './nights.js';
@@ -18,6 +19,7 @@ import { turnNow } from './rounds.js';
 // `without` keeps someone away who'd make it too easy: Tanner bets, Dot calls, and all you'd have to do is wait.
 // Something that changes the rules (rivals.js, twists.js) works on a copy of the table, and can add:
 //   hands   the night ends after this many          grudges  the people here who play you their GRUDGES way
+//   deep    ordinary no-limit hold'em: people think the way nolimit.js says instead of players.js
 //   stakes  what everyone puts in, and the most that can go in one hand (the usual is in NIGHT)
 export const TABLES = {
   regulars: { name: 'The regulars', people: ['renata', 'dominic', 'terry'], stays: ['terry'], mood: { loose: .06, respect: .05 },
@@ -99,7 +101,7 @@ export class Crowd {
     const g = this.g, seat = g.turn, who = this.people[seat], view = viewFor(g, seat);
     // They think about whoever bet, or else about the next person still in.
     const about = view.facingBet ? view.bettor : live(g).find(i => i !== seat);
-    const mood = this.moodOf(seat), you = this.you[seat], a = decide(who, view, about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, this.story[seat], this.random, 50, mood), { dark } = this.table, clear = mood.grudge?.clear ?? this.clear, shown = showFace(who, a.mind, this.tells[seat], this.random, dark ? Math.max(clear, LIT) : clear, mood.fakes), how = this.table.plain ? { to: a.to, size: '', pace: '' } : manner(who, a, view, this.tells[seat], this.random); a.to = how.to;
+    const mood = this.moodOf(seat), you = this.you[seat], seen = about ? this.memory[about] : { ...you, heat: Math.max(you.heat, this.fame) }, a = this.table.deep ? decideDeep(who, view, seen, this.story[seat], this.random, mood) : decide(who, view, seen, this.story[seat], this.random, 50, mood), { dark } = this.table, clear = mood.grudge?.clear ?? this.clear, shown = showFace(who, a.mind, this.tells[seat], this.random, dark ? Math.max(clear, LIT) : clear, mood.fakes), how = this.table.plain ? { to: a.to, size: '', pace: '' } : manner(who, a, view, this.tells[seat], this.random); a.to = how.to;
     const face = { ...dark && seat !== this.light ? { look: '', long: false } : shown, type: a.type, size: how.size, pace: how.pace }; // too dark to see a face, never a bet
     this.seen[seat].push({ mind: a.mind, look: face.look, long: face.long, type: a.type, street: g.street, size: how.size, pace: how.pace });
     this.faces[seat] = face; if (face.look || a.type === 'raise') this.looked = seat; this.watch(seat, a.type, view); play(g, a); this.sync();
