@@ -39,7 +39,7 @@ export function openSettings() {
   backupPart($('set-file'));
   $('set-sound').onchange = e => { sound.on = e.target.checked; };
   d.querySelectorAll('[data-kind]').forEach(r => {
-    const say = () => r.setAttribute('aria-valuetext', +r.value ? `${r.value}%` : 'Off'); say();
+    const say = () => { r.setAttribute('aria-valuetext', +r.value ? `${r.value}%` : 'Off'); r.style.setProperty('--at', `${r.value}%`); }; say();
     r.oninput = () => { say(); sound.setVolume(r.dataset.kind, r.value / 100); if (!sound.on) { sound.on = true; $('set-sound').checked = true; } };
     r.onchange = () => { if (+r.value) ({ effects: () => play('chips'), voices: sample })[r.dataset.kind]?.(); }; // let go, and hear how loud that is. Music is already playing
   });
