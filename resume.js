@@ -29,7 +29,8 @@ const fine = (ok, what) => { if (!ok) throw new Error(`saved night: ${what}`); }
 export function unpackNight(c) {
   const s = c.sitting.night; if (s?.v !== V || c.sitting.tries >= TRIES) return null;
   try {
-    const { table, stacks, g, before } = s.night; fine(table.people.length === 3 && table.people.every(w => PEOPLE[w] && c.tells[w] && c.tips[w]), 'people'); fine(chips(stacks) && stacks.some(Boolean), 'chips'); fine(Number.isInteger(s.next) && Number.isInteger(s.career), 'chance');
+    const { table, stacks, g, before, dealer } = s.night; fine([0, 1, 2, 3].includes(dealer), 'the dealer'); // or passing the deal on would never end
+    fine(table.people.length === 3 && table.people.every(w => PEOPLE[w] && c.tells[w] && c.tips[w]), 'people'); fine(chips(stacks) && stacks.some(Boolean), 'chips'); fine(Number.isInteger(s.next) && Number.isInteger(s.career), 'chance');
     if (g) { fine(chips(g.stacks) && chips(g.put) && chips(before) && [0, 1, 2, 3].includes(g.street), 'the hand'); fine(new Set(g.deck).size === 52 && g.deck.every(x => x >= 0 && x < 52), 'the deck'); }
     // Play a copy to the end of the hand and deal the next one. If that works, so will the real thing.
     const copy = build(structuredClone({ tells: c.tells, notes: c.notes, you: c.you }), s); let moves = 0;

@@ -26,7 +26,7 @@ test('a file that’s wrong changes nothing and says so', () => {
     'no text': '', 'not a file of ours': '{"a":1}', 'a list': '[]', 'nothing': 'null', 'cut short': JSON.stringify(good).slice(0, -40), 'a photo': '\u0089PNG\r\n',
     ...Object.fromEntries(Object.entries({
       'no career': f => { delete f.career; }, 'bank in words': f => { f.career.bank = 'lots'; }, 'below zero': f => { f.career.bank = -5; }, 'no bank': f => { delete f.career.bank; }, 'unknown edge': f => { f.career.edges = ['wings']; },
-      'edges not a list': f => { f.career.edges = {}; }, 'nobody': f => { f.career.who = 'nobody'; }, 'an unknown twist': f => { f.career.twist = 'x'; }, 'a room that isn’t there': f => { f.career.sitting.room = 'x'; }, 'chips in words': f => { f.career.sitting.chips = 'x'; },
+      'edges not a list': f => { f.career.edges = {}; }, 'nobody': f => { f.career.who = 'nobody'; }, 'a word every list has': f => { f.career.who = 'constructor'; }, 'an unknown twist': f => { f.career.twist = 'x'; }, 'a room that isn’t there': f => { f.career.sitting.room = 'x'; }, 'chips in words': f => { f.career.sitting.chips = 'x'; },
       'a script': f => { f.career.last = '<img src=x onerror=alert(1)>'; }, 'a script for a name': f => { f.career.notes['<script>'] = {}; }, 'breaking out of a button': f => { f.career.last = '" onclick="x'; }, 'a card that isn’t one': f => { f.career.hands = [{ cards: [1, 2, 3, 4, 99] }]; },
       'a bad one waiting': f => { f.waiting = { v: 1 }; }, 'pins': f => { f.top = { pins: [] }; },
     }).map(([what, spoil]) => { const f = structuredClone(good); spoil(f); return [what, JSON.stringify(f)]; })),

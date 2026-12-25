@@ -75,3 +75,9 @@ test('the edge you won waits until you’ve picked it', () => {
   const d = new Career(0, c.save()); assert.deepEqual(d.offer, offer); d.take(offer[0]); assert.equal(new Career(0, d.save()).offer, null); assert.deepEqual(d.edges, [offer[0]]);
   const old = new Career(1).save(); delete old.offer; assert.equal(new Career(0, old).offer, null);
 });
+
+test('a saved night with a dealer who isn’t there is let go, not waited on for ever', () => {
+  const c = new Career(5); c.bank = 9000; c.sit('staff'); c.night.startHand(); const save = c.save();
+  for (const dealer of ['x', {}, null, 9]) { const s = structuredClone(save); s.sitting.night.night.dealer = dealer; assert.ok(!new Career(s.seed, s).night, String(dealer)); }
+  assert.ok(new Career(save.seed, structuredClone(save)).night);
+});
