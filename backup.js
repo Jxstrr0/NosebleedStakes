@@ -24,7 +24,7 @@ function plain(x, deep = 0) {
 }
 // One career out of a file: every field the kind of thing it should be, and it has to open, save and find you a table.
 function checked(save) {
-  fine(kindOf(save) === 'object' && save.v === 1, 'not a career'); fine(STARTERS[save.who ?? 'cleaner'] && (!save.twist || TWISTS[save.twist]), 'who');
+  fine(kindOf(save) === 'object' && save.v === 1, 'not a career'); fine(Object.hasOwn(STARTERS, save.who ?? 'cleaner') && (!save.twist || Object.hasOwn(TWISTS, save.twist)), 'who');
   const usual = new Career(1).save(); for (const [k, v] of Object.entries(usual)) if (k in save && v !== null) fine(kindOf(save[k]) === kindOf(v), k);
   for (const k of ['seed', 'nights', 'bank', 'best']) fine(Number.isFinite(save[k]) && save[k] >= 0, k); fine(save.edges.every(e => EDGES[e]), 'edges');
   fine((save.hands || []).every(h => h?.cards?.length === 5 && h.cards.every(c => Number.isInteger(c) && c >= 0 && c < 52)), 'hands');
