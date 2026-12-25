@@ -48,7 +48,7 @@ save keys (`nosebleeds-...`) keep the old word: renaming a key loses careers.
 - Assets are CC0, CC BY or ElevenLabs. Spending ElevenLabs credits needs
   Kelbo's yes to the amount first. Credit every asset.
 - Runs in the browser. Plain HTML, CSS and JavaScript, no build step.
-- The page policy at the top of `index.html` lets the browser load only the game's own files, and no script written inside the page. A new outside address goes in there too, in the same pull request.
+- The page policy at the top of `index.html` lets the browser load only the game's own files and Cloudflare's visit counter (cookieless, Kelbo, 25 December 2026), and no script written inside the page. A new outside address goes in there too, in the same pull request.
 - Work on a branch, open a pull request, merge to `main` when the check is green.
 
 ## Poker rules we keep

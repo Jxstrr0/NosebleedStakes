@@ -16,7 +16,7 @@ export const skip = !chrome && !process.env.CI && 'no Chrome on this machine'; /
 export async function openChrome(t) {
   assert.ok(chrome, 'Chrome is missing');
   const server = createServer((q, r) => { try { const p = decodeURIComponent(q.url.split('?')[0]), file = readFileSync(join(ROOT, p === '/' ? 'index.html' : p)); r.setHeader('content-type', TYPES[extname(p) || '.html'] || 'text/plain'); r.end(file); } catch { r.statusCode = 404; r.end(); } }).listen(0, '127.0.0.1');
-  const home = mkdtempSync(join(tmpdir(), 'nbs-')), browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=390,844', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const home = mkdtempSync(join(tmpdir(), 'nbs-')), browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--mute-audio', '--host-resolver-rules=MAP *.cloudflareinsights.com ~NOTFOUND', '--no-proxy-server', /* a test isn't a visit */ '--remote-debugging-port=0', `--user-data-dir=${home}`, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=390,844', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   t.after(async () => { server.close(); const gone = new Promise(ok => browser.once('exit', ok)); browser.kill(); await gone;
     // Chrome's helpers can still be writing for a moment after it stops. rmSync's own retries don't clear out new files, so start over instead.
     // Leftover files say nothing about the game, so after five seconds leave them behind rather than fail the test.
