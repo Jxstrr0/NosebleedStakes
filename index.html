@@ -2,8 +2,8 @@
 <html lang="en-CA">
 <head>
 <meta charset="utf-8">
-<!-- Page policy: only the game's own files. A new outside address has to be added here, or the browser blocks it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- Page policy: only the game's own files, and Cloudflare's visit counter. A new outside address has to be added here, or the browser blocks it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Nosebleed Stakes</title>
 <meta name="claude:search" content="Nosebleed Stakes, a poker career game for the phone. You're the night cleaner at a casino. Sit down with three people at a 3D table under one lamp, play real hold'em for pretend money, outplay them and earn your way up to bigger rooms.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -53,5 +53,7 @@
 <script src="locals-drawn.js"></script>
 <script src="newcomers-drawn.js"></script>
 <script type="module" src="game.js"></script>
+<!-- Counts visits without cookies. Cloudflare's free plan is nearly out of counters, so this shares Scrapline's; visits are told apart by address. -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1ca537ec2a4f491c8da70d54d2f5319f"}'></script>
 </body>
 </html>
