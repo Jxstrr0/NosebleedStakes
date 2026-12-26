@@ -30,6 +30,22 @@ async function shut() {
   return { open: card.open, buttons: card.querySelectorAll('button').length };
 }
 
+// Runs inside the page: Continue into a career whose last scene was cut off, and taps through to the lobby.
+async function owed() {
+  const card = document.querySelector('#card'), nap = ms => new Promise(ok => setTimeout(ok, ms)), seen = [];
+  for (let i = 0; i < 1200; i++) {
+    await nap(25); if (!window.nosebleeds) continue; nosebleeds.room.draw = () => {};
+    if (card.open && card.classList.contains('lobby')) return { seen, owed: JSON.parse(localStorage.getItem('nosebleeds-career')).owed };
+    if (card.open) { seen.push(card.innerText.replace(/\s+/g, ' ')); card.querySelector(card.classList.contains('title') ? '.first' : '.go').click(); } else document.querySelector('#moves button.next')?.click();
+  }
+  throw new Error('no lobby');
+}
+test('close the game during the last scene and it’s played again', { skip, timeout: 120000 }, async t => {
+  const visit = await openChrome(t), c = played(); c.endings = ['clean']; c.owed = 'clean';
+  const out = await visit('the last scene', c.save(), '?speed=.01', owed);
+  assert.match(out.seen.at(-1), /Keep playing Start a harder career/); assert.equal(out.owed, '');
+});
+
 test('the title screen leads everywhere and loses nothing', { skip, timeout: 120000 }, async t => {
   const visit = await openChrome(t), c = played();
   await Promise.all([
