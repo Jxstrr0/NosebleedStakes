@@ -2,10 +2,24 @@
 <html lang="en-CA">
 <head>
 <meta charset="utf-8">
-<!-- Page policy: only the game's own files, and Cloudflare's visit counter. A new outside address has to be added here, or the browser blocks it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- Page policy: only the game's own files, Longlight's services (cloud backup, Supporter sign-in, play counts) and Cloudflare's visit counter. A new outside address has to be added here, or the browser blocks it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://saves.longlight.games/v1/nbs/ https://account.longlight.games/api/me https://us.i.posthog.com https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Nosebleed Stakes</title>
 <meta name="claude:search" content="Nosebleed Stakes, a poker career game for the phone. You're the night cleaner at a casino. Sit down with three people at a 3D table under one lamp, play real hold'em for pretend money, outplay them and earn your way up to bigger rooms.">
+<meta name="description" content="Real hold'em against people with habits, one casino room at a time. Pretend money only. A free browser game in development by Longlight Interactive.">
+<!-- For Supporters while it's in development, so search engines are asked to skip it. Take this out when it's for everyone. -->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://nbs.longlight.games/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Longlight Interactive">
+<meta property="og:title" content="Nosebleed Stakes">
+<meta property="og:description" content="You're the night cleaner. Sit down, outplay the people there and climb to the nosebleeds. Pretend money only.">
+<meta property="og:url" content="https://nbs.longlight.games/">
+<meta property="og:image" content="https://nbs.longlight.games/icons/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three players and a dealer around a lit glass poker table, high over a city at night, with the words Nosebleed Stakes">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#030605">
 <!-- The icon, and opening full screen from a phone's home screen. The icon is drawn by art-styles/icon.html. -->

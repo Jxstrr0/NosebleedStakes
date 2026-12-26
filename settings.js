@@ -1,9 +1,10 @@
 // The settings page: how loud each sound is, skipping ahead after you fold, less motion, and the lesson again.
 // It opens over anything, from any button marked data-settings or by calling openSettings(), and the game waits
-// behind it. Kept on this phone, apart from your career, so nothing here can change one, except loading a career from a file (backup.js).
+// behind it. Kept on this phone, apart from your career, so nothing here can change one, except the saves page (saves.js), which has a button at the top.
 import { sound, play } from './sound.js';
 import { sample } from './voices.js';
-import { backupPart } from './backup.js';
+import { safe } from './saves.js';
+import { aboutPart } from './site/about.js';
 
 const KEY = 'nosebleeds-settings', phone = matchMedia('(prefers-reduced-motion: reduce)');
 let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* unreadable: start over */ }
@@ -27,16 +28,17 @@ let open = null;
 export function openSettings() {
   if (open) return open; const d = document.createElement('dialog'); d.id = 'settings';
   d.innerHTML = `<div class="in"><h2>Settings</h2>
+    <button type="button" class="room" data-saves>Saves<small id="set-safe"></small></button>
     ${toggle('set-sound', 'Sound', '', sound.on)}
     <div class="volumes">${VOLUMES.map(([kind, name]) => `<label>${name}<input type="range" min="0" max="100" step="5" data-kind="${kind}" value="${Math.round(sound.volumes[kind] * 100)}"></label>`).join('')}</div>
     ${toggle('set-skip', 'Always skip ahead when I fold', 'Straight to the end of the hand. You still see who won and what they showed.', prefs.skip)}
     ${toggle('set-topup', 'Top up by itself', 'Between hands, back to a full stack from your bankroll, if it can cover all of it.', prefs.topUp)}
     ${toggle('set-calm', 'Less motion', 'Quicker, calmer cards and a still camera.', prefs.calm)}
     <button type="button" class="plain" id="set-lesson">Show me the lesson again</button><p class="soft" id="set-said" role="status" hidden></p>
-    <div id="set-file"></div>
+    <div class="part" id="set-about"></div>
     <button type="button" class="go" id="set-done">Done</button></div>`;
   document.body.append(d); const $ = id => d.querySelector(`#${id}`);
-  backupPart($('set-file'));
+  const how = () => { $('set-safe').textContent = safe()?.words ?? 'Files, codes and cloud backup'; }; how(); document.addEventListener('sheetclosed', how); aboutPart($('set-about'));
   $('set-sound').onchange = e => { sound.on = e.target.checked; };
   d.querySelectorAll('[data-kind]').forEach(r => {
     const say = () => { r.setAttribute('aria-valuetext', +r.value ? `${r.value}%` : 'Off'); r.style.setProperty('--at', `${r.value}%`); }; say();
@@ -48,7 +50,7 @@ export function openSettings() {
   $('set-calm').onchange = e => { keep('calm', e.target.checked); motion(); };
   $('set-lesson').onclick = () => { prefs.lesson = []; $('set-lesson').disabled = true; $('set-said').hidden = false; $('set-said').textContent = 'It comes back a card at a time as you play. Your career stays as it is.'; };
   if (prefs.lesson) $('set-lesson').click();
-  open = new Promise(ok => { d.onclose = () => { d.remove(); open = null; ok(); }; }); $('set-done').onclick = () => d.close();
+  open = new Promise(ok => { d.onclose = () => { document.removeEventListener('sheetclosed', how); d.remove(); open = null; ok(); }; }); $('set-done').onclick = () => d.close();
   d.onclick = e => { if (e.target === d) d.close(); }; // tap beside it to shut it
   d.tabIndex = -1; d.showModal(); d.focus(); return open;
 }

@@ -12,7 +12,8 @@ const here = {}; // a private window may not let us save, so keep a copy for as 
 const read = k => { if (k in here) return here[k]; try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 let moved = false; // a file has just been loaded, and the page is about to open again: nothing may write the old career back over it
 const write = (k, v) => { if (moved) return; here[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* only until the page closes */ } };
-export const store = career => write(KEY, career.save());
+const hears = []; export const onStore = fn => { hears.push(fn); }; // told every time your career is saved (site/index.js)
+export const store = career => { const save = career.save(); write(KEY, save); for (const fn of hears) fn(save); };
 
 // Call when a career loads and when it reaches an ending. It counts endings from before there were harder careers.
 export function remember(c) {

@@ -128,7 +128,8 @@ dialog.notes { margin-bottom: 0; max-height: 62dvh; border-radius: 10px 10px 0 0
 input[type=range] { --at: 50%; appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 46px; margin: 0; background: linear-gradient(90deg, #dffbf1 var(--at), #35594f 0) center / 100% 3px no-repeat; cursor: pointer; touch-action: none; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f2fffa; box-shadow: 0 0 16px rgb(130 235 205 / .7); } input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f2fffa; box-shadow: 0 0 16px rgb(130 235 205 / .7); }
 
-#set-file { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); } #file-ask { display: grid; gap: 12px; scroll-margin-bottom: 84px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .two .plain:disabled { opacity: .5; }
+.part { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); } .in a { color: var(--ink); } .ask textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--night); color: var(--ink); font: inherit; user-select: text; -webkit-user-select: text; } #cloud-code { user-select: text; -webkit-user-select: text; font-weight: 600; letter-spacing: .02em; }
+.ask { display: grid; gap: 12px; scroll-margin-bottom: 84px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .two .plain:disabled { opacity: .5; }
 
 /* between nights */
 dialog.lobby { width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; } dialog.lobby::backdrop { background: linear-gradient(rgb(2 5 4 / .1), rgb(2 5 4 / .5)); }
@@ -153,6 +154,10 @@ dialog.title { width: 100vw; height: 100dvh; max-height: none; margin: 0; border
 .slips { display: grid; gap: 8px; width: min(100%, 480px); } .slips div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .slips button { min-height: 58px; padding: 8px 14px; border-radius: 6px; font-weight: 500; font-size: 18px; white-space: normal; } .slips button:not(.first) { border: 1px solid var(--line); background: rgb(7 16 14 / .94); }
 .slips .first { min-height: 80px; font-size: 24px; font-weight: 600; } .slips small { display: block; text-wrap: balance; margin-top: 3px; font-size: 16px; font-weight: 400; line-height: 1.25; color: var(--soft); } .slips .first small { color: #0b3a2e; }
+
+/* the row every Longlight game has, with a dot for how safe your career is: hollow while it's only on this phone, lit once there's a copy in the cloud */
+.dot { display: inline-block; width: 9px; height: 9px; margin-left: 7px; border: 1.5px solid var(--soft); border-radius: 50%; vertical-align: 2px; } .dot.good { border-color: #8ff0d0; background: #8ff0d0; }
+.credit { font-size: 15px; color: var(--soft); text-align: center; } .credit a { color: inherit; } .newer { min-height: 48px; width: 100%; border: 1px solid var(--edge); border-radius: 6px; background: #1d4339; color: var(--bright); font-weight: 600; }
 
 /* phones: the table's name goes, so the buttons keep their room */
 @media (max-width: 480px) { #where { visibility: hidden; height: 0; } }

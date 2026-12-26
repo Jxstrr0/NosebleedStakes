@@ -1,4 +1,4 @@
-// Your careers in a file: saved from the settings page, and loaded there again on this phone or another one. It's also how a
+// Your careers in a file: saved from the saves page, and loaded there again on this phone or another one. It's also how a
 // career moves from Safari to the home screen version, because an iPhone keeps their storage apart.
 //
 // The file holds what careers.js keeps: the career you're playing (with the night you're in the middle of), the one waiting, and what
@@ -43,9 +43,9 @@ export function unpack(text) {
   } catch (e) { console.warn(`career file: ${e.message}`); return { problem: no }; }
 }
 
-// ---------- on the settings page ----------
+// ---------- on the saves page (saves.js) ----------
 const who = save => whichCareer(new Career(save.seed, structuredClone(save)), dollars);
-const mine = () => { const e = everything(); return e.career && begun(new Career(e.career.seed, structuredClone(e.career)), !!e.waiting || !!e.top) ? e : null; }; // null: nothing here worth keeping yet
+export const mine = () => { const e = everything(); return e.career && begun(new Career(e.career.seed, structuredClone(e.career)), !!e.waiting || !!e.top) ? e : null; }; // null: nothing here worth keeping yet
 
 // A phone hands the file to its share sheet, where "Save to Files" is: a home screen game on an iPhone can't always download. Computers download.
 // Phones differ on what they'll share, so if a .json isn't allowed it goes as .txt, and if neither is, it's downloaded. Loading takes any of them.
@@ -58,21 +58,27 @@ async function hand(text, name) {
   return 'Saved. Look in your downloads.';
 }
 
+// Puts a career that came from outside in place of what's here, after asking if there's something to lose. `ask` is an empty box for the
+// question and `say` writes one line. `then` runs once it's in place.
+export function offer(got, ask, say, then = () => {}) {
+  ask.hidden = true; if (got.problem) return say(got.problem);
+  const go = () => { if (replaceEverything(got)) { then(); location.reload(); } else { ask.hidden = true; say('This browser won’t let the game save here, so nothing has changed. A private window does that.'); } };
+  const now = mine(); if (!now) return go();
+  const both = e => `${who(e.career)}${e.waiting ? `, and the one waiting: ${who(e.waiting)}` : ''}`;
+  ask.innerHTML = `<p><b>What you’re bringing in:</b> ${both(got)}.</p><p><b>On here now:</b> ${both(now)}. It’s replaced for good, so save it to a file first if you want it.</p><button type="button" class="plain" data-yes>Replace what’s here</button><button type="button" class="plain" data-no>Keep what’s here</button>`;
+  ask.hidden = false; ask.querySelector('[data-yes]').onclick = go; ask.querySelector('[data-no]').onclick = () => { ask.hidden = true; }; ask.scrollIntoView({ block: 'nearest' });
+}
+
 export function backupPart(box) {
   const old = mine();
-  box.innerHTML = `<p><b>Your career in a file</b></p><p class="soft">Keep a copy, or move your career to another phone or to the home screen version.</p>
+  box.innerHTML = `<p><b>In a file</b></p><p class="soft">Keep a copy, or move your career to another phone or to the home screen version.</p>
     <div class="two"><button type="button" class="plain" id="file-save" ${old ? '' : 'disabled'}>Save to a file</button><button type="button" class="plain" id="file-load">Load a file</button></div>
-    <input type="file" id="file-pick" hidden><div id="file-ask" hidden></div><p class="soft" id="file-said" role="status" hidden></p>`; // no `accept`: an iPhone can grey out the very file you want
+    <input type="file" id="file-pick" hidden><div class="ask" id="file-ask" hidden></div><p class="soft" id="file-said" role="status" hidden></p>`; // no `accept`: an iPhone can grey out the very file you want
   const $ = id => box.querySelector(`#${id}`), say = words => { $('file-said').hidden = !words; $('file-said').textContent = words; }, ask = $('file-ask');
   $('file-save').onclick = async () => { const now = mine(); if (now) say(await hand(pack(now), `nosebleed-stakes-night-${now.career.nights + !now.career.sitting}`)); };
   $('file-load').onclick = () => $('file-pick').click();
   $('file-pick').onchange = async () => {
     const [file] = $('file-pick').files; $('file-pick').value = ''; ask.hidden = true; say(''); if (!file) return;
-    const got = file.size > MOST ? unpack('') : unpack(await file.text().catch(() => '')); if (got.problem) return say(got.problem);
-    const go = () => { if (replaceEverything(got)) location.reload(); else { ask.hidden = true; say('This browser won’t let the game save here, so nothing has changed. A private window does that.'); } };
-    const now = mine(); if (!now) return go();
-    const both = e => `${who(e.career)}${e.waiting ? `, and the one waiting: ${who(e.waiting)}` : ''}`;
-    ask.innerHTML = `<p><b>In the file:</b> ${both(got)}.</p><p><b>On here now:</b> ${both(now)}. It’s replaced for good, so save it to a file first if you want it.</p><button type="button" class="plain" id="file-yes">Replace it with the file</button><button type="button" class="plain" id="file-no">Keep what’s here</button>`;
-    ask.hidden = false; $('file-yes').onclick = go; $('file-no').onclick = () => { ask.hidden = true; }; ask.scrollIntoView({ block: 'nearest' });
+    offer(file.size > MOST ? unpack('') : unpack(await file.text().catch(() => '')), ask, say);
   };
 }

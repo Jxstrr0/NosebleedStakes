@@ -36,20 +36,20 @@ test('a file that’s wrong changes nothing and says so', () => {
   assert.match(unpack(JSON.stringify({ ...good, v: 99 })).problem, /newer version/);
 });
 
-// Runs inside the page. Opens settings from the title screen, chooses a file the way a phone would, and answers.
+// Runs inside the page. Opens the saves page from the title screen, chooses a file the way a phone would, and answers.
 async function loadFile({ text, answer }) {
   const $ = s => document.querySelector(s), nap = ms => new Promise(ok => setTimeout(ok, ms)), until = async (what, fn) => { for (let i = 0; i < 1600; i++) { const got = fn(); if (got) return got; await nap(15); } throw new Error(`waited too long for ${what}`); };
-  await until('the title', () => window.nosebleeds && $('dialog.title[open]')); nosebleeds.room.draw = () => {}; $('dialog.title [data-settings]').click(); const out = { canSave: !$('#file-save').disabled };
+  await until('the title', () => window.nosebleeds && $('dialog.title[open]')); nosebleeds.room.draw = () => {}; $('dialog.title [data-saves]').click(); const out = { canSave: !$('#file-save').disabled };
   if (out.canSave) { let made; const { createObjectURL } = URL; URL.createObjectURL = b => { made = b; return createObjectURL(b); }; HTMLAnchorElement.prototype.click = function () { out.name = this.download; }; $('#file-save').click(); await until('the file', () => made); out.saved = await made.text(); }
   const t = new DataTransfer(); t.items.add(new File([text], 'career.json')); $('#file-pick').files = t.files; $('#file-pick').dispatchEvent(new Event('change'));
   await until('an answer', () => !$('#file-ask').hidden || !$('#file-said').hidden && !$('#file-said').innerText.startsWith('Saved'));
-  out.ask = $('#file-ask').innerText; out.said = $('#file-said').innerText; if (answer === 'no') $('#file-no').click();
+  out.ask = $('#file-ask').innerText; out.said = $('#file-said').innerText; if (answer === 'no') $('#file-ask [data-no]').click();
   out.nights = JSON.parse(localStorage.getItem('nosebleeds-career') || '{}').nights; return out;
 }
-test('loading a file on the settings page', { skip, timeout: 120000 }, async t => {
+test('loading a file on the saves page', { skip, timeout: 120000 }, async t => {
   const visit = await openChrome(t), mine = played(9), theirs = file(sat(played(6), 'staff', 3));
   const [kept, broken, fresh] = await Promise.all([visit('keeping mine', mine.save(), '', loadFile, { text: theirs, answer: 'no' }), visit('a broken file', mine.save(), '', loadFile, { text: 'x' }), visit('a new phone', null, '', loadFresh, { text: theirs })]);
-  assert.ok(kept.canSave); same(unpack(kept.saved).career, mine.save()); assert.match(kept.name, /night-10\.json$/); assert.match(kept.ask, /In the file: Night 7\. The staff game/); assert.match(kept.ask, /On here now: Night 10 with/); assert.equal(kept.nights, 9);
+  assert.ok(kept.canSave); same(unpack(kept.saved).career, mine.save()); assert.match(kept.name, /night-10\.json$/); assert.match(kept.ask, /bringing in: Night 7\. The staff game/); assert.match(kept.ask, /On here now: Night 10 with/); assert.equal(kept.nights, 9);
   assert.match(broken.said, /Nothing has changed/); assert.equal(broken.nights, 9);
   assert.equal(fresh.canSave, false); assert.match(fresh.title, /Continue\s+Night 7\. The staff game, hand/);
 });
@@ -58,7 +58,7 @@ async function loadFresh({ text }) {
   const nap = ms => new Promise(ok => setTimeout(ok, ms)), until = async (what, fn) => { for (let i = 0; i < 1600; i++) { let got; try { got = fn(); } catch { /* between pages */ } if (got) return got; await nap(15); } throw new Error(`waited too long for ${what}`); };
   await until('the title', () => window.nosebleeds && document.querySelector('dialog.title[open]')); nosebleeds.room.draw = () => {};
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;inset:0;width:390px;height:844px'; f.src = location.href; document.body.append(f); const $ = s => f.contentDocument.querySelector(s);
-  await until('the inner title', () => f.contentWindow.nosebleeds && $('dialog.title[open]')); f.contentWindow.nosebleeds.room.draw = () => {}; $('dialog.title [data-settings]').click(); const canSave = !$('#file-save').disabled;
+  await until('the inner title', () => f.contentWindow.nosebleeds && $('dialog.title[open]')); f.contentWindow.nosebleeds.room.draw = () => {}; $('dialog.title [data-saves]').click(); const canSave = !$('#file-save').disabled;
   const T = f.contentWindow, t = new T.DataTransfer(); t.items.add(new T.File([text], 'career.json')); $('#file-pick').files = t.files; $('#file-pick').dispatchEvent(new T.Event('change'));
   const first = T.nosebleeds; await until('the page to open again', () => f.contentWindow.nosebleeds && f.contentWindow.nosebleeds !== first && $('dialog.title[open]')); return { canSave, title: $('dialog.title').innerText };
 }
