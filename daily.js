@@ -61,7 +61,8 @@ export class DailyNight extends Crowd {
   startHand() { this.at = 0; return super.startHand(); }
   // A move you made before the game was closed, or null if this one is new.
   get again() {
-    const m = this.moves[this.at]; if (!m) return null; const can = choices(this.g);
+    const m = this.moves[this.at]; if (!m || this.g.turn) return m || null; // only judged on your own turn: what you can do then depends on whose turn it is
+    const can = choices(this.g);
     const fine = m.type === 'raise' ? can.raise && m.to >= can.raise.min && m.to <= can.raise.max : can[m.type];
     if (!fine) this.moves.length = this.at; // the game was updated in between and this no longer fits, so it's your move again
     return fine ? m : null;
