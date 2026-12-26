@@ -421,7 +421,11 @@ function shine(seat) { if (!night.shine(seat)) return false; save(); light(); re
 const light = () => { room.light = night?.table.dark ? night.light : -1; $('table').classList.toggle('blackout', !!night?.table.dark); if (night) { goalLine(); words(); } };
 $('notes').onclick = () => openNotes(0);
 $('card').addEventListener('click', e => { if (e.target === $('card') && e.target.className === 'notes') e.target.querySelector('[data-close]').click(); }); // tap beside the notebook to shut it
-$('leave').onclick = () => { leaving = !leaving; $('leave').textContent = leaving ? 'Leaving' : 'Get up'; story(!leaving ? 'You stay.' : career.day ? 'You’ll take a break after this hand. Your seat is kept until the next table opens.' : 'You’ll cash out after this hand. Tap again to stay.'); };
+$('leave').onclick = () => {
+  leaving = !leaving; $('leave').textContent = leaving ? 'Leaving' : 'Get up'; const g = night?.g;
+  if (leaving && g?.over && (quick?.('out') || quick?.('on'))) return; // between hands there's nothing to wait for
+  (g && !g.over && g.turn === 0 ? aside : story)(!leaving ? 'You stay.' : career.day ? 'You’ll take a break after this hand. Your seat is kept until the next table opens.' : 'You’ll cash out after this hand. Tap again to stay.'); // on your turn it lies over your cards, so it doesn't stay
+};
 let knocked = 0, hurried = -999;
 $('room').addEventListener('click', e => {
   if (runout) { room.pace = 4; return wake?.(); }
