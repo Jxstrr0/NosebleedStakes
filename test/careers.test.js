@@ -17,3 +17,10 @@ test('an old tab never writes its old career over a newer one', async () => {
   assert.equal(nightsKept(), 10); assert.equal(reloads, 1); assert.equal(told, 0);
   other.store(at(11)); assert.equal(nightsKept(), 11);
 });
+
+test('looking at the waiting career leaves its night where it is', async () => {
+  const c = await tab('waiting'), w = at(9); Object.assign(w, { taught: true, bank: 20000, best: 20000 }); w.sit('nosebleeds'); w.night.startHand();
+  c.store(w); c.startHarder(c.waiting() || w, 'bus', 'cleaner', 3);
+  for (let i = 0; i < 2; i++) assert.ok(c.waiting().night, `look ${i + 1}`);
+  assert.ok(c.everything().waiting.sitting.night);
+});

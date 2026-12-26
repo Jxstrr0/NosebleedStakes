@@ -33,7 +33,7 @@ export function remember(c) {
 }
 export const unlocked = () => !!read(TOP);
 export const pins = () => read(TOP)?.pins || {};
-export const waiting = () => { const w = read(WAITING); return w?.v === 1 ? new Career(w.seed, w) : null; };
+export const waiting = () => { const w = read(WAITING); return w?.v === 1 ? new Career(w.seed, structuredClone(w)) : null; }; // a copy: opening a career takes its night out of what it was given
 
 // All of it, for a file (backup.js), and all of it back again. What you've unlocked is only ever added to. Returns false, with
 // nothing changed, if this browser won't keep it.
