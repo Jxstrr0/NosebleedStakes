@@ -1,6 +1,6 @@
 // Runs the career on screen: the lobby, the night, your taps. The rules live in rules.js, the people in
 // players.js, a night in crowd.js, the career in career.js, and the 3D table in room.js.
-import { RANKS, score, handName, choices, chance, live, toCall, bestFive } from './rules.js';
+import { RANKS, score, handName, handKind, choices, chance, live, toCall, bestFive } from './rules.js';
 import { pot, NIGHT, TABLES } from './crowd.js';
 import { Career, ROOMS, EDGES, SPARE_ACE } from './career.js';
 import { PEOPLE, leanOf } from './players.js';
@@ -15,6 +15,8 @@ import { aheadFor, aheadMove } from './ahead.js';
 import { openTitle } from './title.js';
 import { sound, play, hush } from './sound.js';
 import { prefs, GEAR } from './settings.js';
+import { dot } from './saves.js';
+import { joinSite, track } from './site/index.js';
 import { speak, storyLine, newNight, silence } from './voices.js';
 import { openShelf, shelfButton, prize } from './shelf.js';
 import { careers, store, remember, unlocked, pins, KEY } from './careers.js';
@@ -280,7 +282,7 @@ async function lightsOut() {
 
 // How it ended, and what there was to learn.
 const MANNER = { big: 'bet more than usual', small: 'bet less than usual', slow: 'took a while', quick: 'didn’t stop to think' };
-const DID = { bluff: 'was bluffing', strong: 'had it', weak: 'let it go' };
+const DID = { bluff: 'was bluffing', strong: 'had it', weak: 'let it go', medium: 'had a so-so hand' };
 async function ending() {
   const g = night.g, r = night.outcome, inIt = !g.folded[0]; skipping = false; quick = null; $('moves').innerHTML = ''; await tableClear(); await wait(400);
   if (r.shown) {
@@ -309,7 +311,8 @@ async function ending() {
   } else lines.push(won ? `Everyone lets go. <b>You win ${money(r.change)}.</b>` : `${name(first)} takes it.`);
   if (r.bluffShown > 0) { lines.push(`${cap(voice(r.bluffShown).they)} shows you: a bluff.`); says(r.bluffShown, voice(r.bluffShown).show); }
   const l = r.lessons.findLast(l => r.shown && !g.folded[l.seat]) ?? r.lessons.at(-1); // someone who showed their cards, before someone who let go
-  if (l?.type === 'raise' && (l.size || l.pace || l.seat !== r.bluffShown)) lines.push(`${name(l.seat)} ${l.size || l.pace ? `${[MANNER[l.size], MANNER[l.pace]].filter(Boolean).join(' and ')}${l.seat === r.bluffShown ? '' : ` and ${DID[l.mind]}`}` : DID[l.mind]}.`); // what the bet was. A face is never mentioned, it only goes in your notes
+  const kind = cards => handKind(score(cards)), some = l?.mind === 'bluff' && r.shown && !g.folded[l.seat] && kind([...g.cards[l.seat], ...g.board]) > kind(g.board), meant = some ? 'was betting more than that hand was worth' : DID[l?.mind]; // “bluffing” reads wrong beside a pair of kings
+  if (l?.type === 'raise' && (l.size || l.pace || l.seat !== r.bluffShown)) lines.push(`${name(l.seat)} ${l.size || l.pace ? `${[MANNER[l.size], MANNER[l.pace]].filter(Boolean).join(' and ')}${l.seat === r.bluffShown ? '' : ` and ${meant}`}` : meant}.`); // what the bet was. A face is never mentioned, it only goes in your notes
   if (r.busted.length) lines.push(`${r.busted.map(name).join(' and ')} ${r.busted.length > 1 ? 'are' : 'is'} out.`);
   if (inIt && Math.abs(r.change) >= BIG / 2) speak('dealer', winners.length > 1 ? 'Split pot.' : won ? 'Your pot.' : `${name(first)} takes it.`);
   if (r.shown) { if (first) { room.look(first, 'win'); if (inIt && Math.abs(r.change) > 24) says(first, pick(voice(first).win)); } else { const loser = live(g).find(i => i); if (loser) { room.look(loser, 'lose'); if (r.change > 24) says(loser, pick(voice(loser).lose)); } } }
@@ -507,6 +510,7 @@ const prize$ = (t, place) => dollars(career.dollars(t.prizes?.[place] ?? 0)); //
 const CAUGHT_BY = { marked: 'They saw you read the backs.', breaker: 'They saw your hand on the breaker.', twin: 'There’s only one ace of spades in a deck.' };
 async function endOfNight() {
   const where = career.room.id, top = career.final, cash = night.table.deep, bus = career.twist === 'bus' && !!night.table.hands && night.table.hands <= night.hand, out = career.finish(), up = out.won >= 0, end = cash ? climbed(career) : ENDINGS[top]; if (career.nights >= 1) career.taught = true; prefs.lesson = null; save(); remember(career); hint = '';
+  track('night_finished', { room: where, end: out.end, won: up, night: career.nights, hands: night.hand, ending: !!out.ending });
   const change = `${up ? 'up' : 'down'} ${dollars(Math.abs(out.won))}`, prizes = night.table.prizes;
   const [title, text] = { won: prizes ? ['First place', `Everyone else is out. You win ${prize$(night.table, 0)} and leave ${change}.`] : cash && top ? ['You beat Ambrose', `You leave ${change}.`] : ['You cleaned them out', `The whole table. You leave ${change}.`],
     second: ['Second place', `One more and it was yours. You take ${prize$(night.table, 1)}${out.won ? ` and leave ${change}` : ''}.`],
@@ -527,11 +531,11 @@ async function pickEdge() {
 // The daily table (daily.js). It stands in for your career while you're there, and your career is put back untouched
 // afterwards. All they share is the first night's lesson, so nobody is taught the same thing twice.
 async function sitDaily() {
-  const own = career, d = await daily.open(!career.taught); if (!d) return;
+  const own = career, d = await daily.open(!career.taught); if (!d) return; began('daily');
   career = d; d.taught = own.taught; d.told = own.told; night = d.night; dealtTonight = 0; leaving = false; said = ''; hint = ''; save();
   $('leave').textContent = 'Get up'; settled = true; room.clear(); room.up = 0; did.fill(''); backs.fill(''); room.dress({ room: d.room.id }); room.scenery(false); room.mood({}, true); room.lobby = false; room.watch(watching(d)); takeSeats(night);
   while (!night.end && !leaving) await hand();
-  const end = night.end; if (end) await lastLight(end); hint = ''; clearTable(); own.taught = d.taught; prefs.lesson = null; career = own; save(); if (end) await daily.result(d.save());
+  const end = night.end; if (end) await lastLight(end); hint = ''; clearTable(); own.taught = d.taught; prefs.lesson = null; career = own; save(); if (end) { track('daily_finished', { hands: d.night.hand, broke: end === 'broke' }); await daily.result(d.save()); }
 }
 
 // ---------- between nights ----------
@@ -583,10 +587,11 @@ async function lobby() {
 
 // ---------- the title screen ----------
 // Comes up when the game opens, and from the lobby. It ends once there's a career to play: yours, or a new one.
+let playing = false, first = false; const began = how => { if (!playing) track('game_started', { how, first }); playing = true; }; // once a visit, for the play counts (site/analytics.js)
 async function title() {
   for (;;) {
-    const choice = await openTitle(career, { dialog, dollars, daily: daily.button(), known: met.length > 0 || unlocked(), careers: unlocked() }), was = career;
-    if (choice === 'go') return; if (choice === 'daily') await sitDaily(); else { await changeCareer(); if (career !== was) return; }
+    const choice = await openTitle(career, { dialog, dollars, daily: daily.button(), known: met.length > 0 || unlocked(), careers: unlocked(), dot: dot() }), was = career;
+    if (choice === 'go') { began(career.nights ? 'continue' : 'new'); return; } if (choice === 'daily') await sitDaily(); else { await changeCareer(); if (career !== was) { began('new'); return; } }
   }
 }
 
@@ -637,10 +642,11 @@ function keepUp(gap) {
   const usual = p.gaps.sort((a, b) => a - b)[45]; p.gaps = [];
   if (p.before && usual > p.before * .85) { room.sharp = 2; p.done = true; } else if (usual > 21 && !p.before) { p.before = usual; room.sharp = 1.5; } else if (p.before) p.done = true;
 }
-load(); const side = sideTable({ room, buttons, dialog, story, wait, save, dollars, play }), daily = dailyTable({ dialog, hello, dollars }); document.querySelector('header [data-settings]').innerHTML = GEAR; requestAnimationFrame(frame);
+load(); joinSite(); first = !career.nights && !unlocked(); const side = sideTable({ room, buttons, dialog, story, wait, save, dollars, play }), daily = dailyTable({ dialog, hello, dollars }); document.querySelector('header [data-settings]').innerHTML = GEAR; requestAnimationFrame(frame);
 window.nosebleeds = { get night() { return night; }, get career() { return career; }, room, sound }; // for the tests that play in a browser
 await Promise.race([document.fonts?.load("600 40px Geist").catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]); // the cards are painted with it, but don't wait forever
 if (query.has('scenes')) for (const s of SCENES) { const c = new Career(7, null, s.as); c.nights = 9; for (const w in PEOPLE) c.tips[w] = [PEOPLE[w].tip ?? 'bluff']; await round(c, s); } // ?scenes reads through them all on a pretend career. Yours isn't touched
+track('game_ready', { load_s: Math.round(performance.now() / 100) / 10 });
 if (daily.fromLink(new URL(location))) await sitDaily(); // a friend sent you
 await title();
 for (;;) { if (career.night) await sitBack(); if (EXTRAS.on && career.offer) await pickEdge(); await side.visit(career); await round(); await lobby(); } // a side game on your way out, if there's one to play

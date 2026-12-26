@@ -124,7 +124,7 @@ export class Crowd {
   // The police come through the door between hands. A night that's already over is over.
   knock() { const r = this.raid; if (!r || this.end) return; this.heat = (this.hand >= r.siren) + (this.hand >= r.lights); this.late = this.hand - r.lights; if (this.hand >= r.door) this.end = 'raid'; } // late: hands since the lights
   cashOut() { if (!this.end && (!this.g || this.g.over)) this.end = 'left'; return this.end; }
-  note(seat, look, what) { if (!look) return; const n = this.notes[seat][look] ??= { strong: 0, bluff: 0, weak: 0 }; n[what]++; }
+  note(seat, look, what) { if (!look) return; const n = this.notes[seat][look] ??= { strong: 0, bluff: 0, weak: 0 }; n[what] = (n[what] || 0) + 1; }
 
   // What happened, and what you could honestly have learned from it.
   finish() {
