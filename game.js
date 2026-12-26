@@ -349,7 +349,7 @@ async function ending() {
     if (m === 'top') { topUp(); m = await buttons(go()); }
     if (m === 'out') leaving = true; }
   else if (skipped) { hurry = false; await Promise.race([buttons([{ text: 'Next hand', kind: 'next', value: 'on' }]), wait(r.shown ? 4000 : 1800)]); } // it went by fast, so there's time to read it
-  else await wait(l ? 2200 : 1100);
+  else { if (r.shown) hurry = false; await wait(l ? 2200 : 1100); } // hurried or not, there's time to read who won
   if (!leaving && itself()) topUp();
   for (const i of r.busted) room.leave(i); if (night.light) light();
 }
