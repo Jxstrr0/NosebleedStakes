@@ -11,8 +11,13 @@ const nextOne = () => { const t = new Date(opensAt(today() + 1)); return t.getHo
 
 export function dailyTable({ dialog, hello, dollars }) {
   let mine = null, friend = readCode(read(FRIEND)); // mine: kept here too, for a private window that can't save
-  const tryToday = () => readTry(read(TRY), today()) || (mine?.day === today() ? mine : null);
-  const save = d => { mine = d.save(); try { localStorage.setItem(TRY, JSON.stringify(mine)); } catch { /* private window */ } };
+  const stored = () => { try { return JSON.parse(read(TRY)); } catch { return null; } };
+  // `past`: the last few days' tries, so a phone whose clock ran ahead for a while doesn't hand a finished one back.
+  const tryToday = () => readTry(read(TRY), today()) || readTry(JSON.stringify(stored()?.past?.[today()] ?? null), today()) || (mine?.day === today() ? mine : null);
+  const save = d => {
+    mine = d.save(); const { past = {}, ...old } = stored() || {}; if (old.day) past[old.day] = old; delete past[mine.day];
+    if (Object.keys(past).length) mine.past = Object.fromEntries(Object.entries(past).slice(-3));
+    try { localStorage.setItem(TRY, JSON.stringify(mine)); } catch { /* private window */ } };
 
   // Came in on a link: a friend's score comes with it. Taken off the address, so a reload is only a reload.
   function fromLink(url) {
@@ -35,16 +40,17 @@ export function dailyTable({ dialog, hello, dollars }) {
     if (s) return new Daily(day, s);
     const d = new Daily(day), t = TABLES[d.table], old = friend && friend.day !== day;
     const dare = !friend ? '' : old ? '<p>Your friend’s score is from another day. This is today’s table.</p>' : `<p><b>Your friend ${friendly(friend)}.</b> These are the same cards.</p>`;
+    if (old) { friend = null; try { localStorage.removeItem(FRIEND); } catch { /* private window */ } } // said once
     const go = await dialog(`<div class="in"><h2>The daily table</h2><p class="soft">${cap(dateOf(day))}. ${t.name}: ${t.people.map(w => PEOPLE[w].name).join(', ')}.</p>${dare}<p>Everyone who plays today gets these people and these cards. You have ${HANDS} hands, ${dollars(NIGHT.stack)} of pretend money and one try. Leave with as much as you can.</p>${lesson ? '' : `<p>${t.about}</p>${t.people.map((w, i) => hello(w, `t${i}`, '')).join('')}`}<p class="soft">It’s apart from your career, so nothing you win or lose here follows you. Close the game and your seat is kept until ${nextOne()}.</p><button class="go" value="go">Deal</button><button class="plain" value="">Not now</button></div>`,
       lesson ? [] : t.people.map((w, i) => [`#t${i}`, w, '']), 'low');
-    return go && day === today() ? d : go ? open(lesson) : null; // read the card past midnight, and there's a new one
+    return go && day === today() && !tryToday() ? d : go ? open(lesson) : null; // read the card past midnight, and there's a new one. Or another tab has used the try, and that one goes on
   }
 
   // How it went, and a button to send it.
   async function result(s) {
     const { won, lost, folded } = s.tally, f = friend?.day === s.day ? friend : null, by = f && compare(s, f);
     const shut = dialog(`<div class="in"><h1>${s.night.end === 'won' ? 'You cleaned them out' : s.chips ? cap(upDown(s.chips)) : 'Broke'}</h1><p>${cap(dateOf(s.day))}. ${s.hands} hand${s.hands === 1 ? '' : 's'}: you won ${won}, lost ${lost} and let ${folded} go.</p>${f ? `<p><b>${by > 0 ? 'You beat your friend' : by < 0 ? 'Your friend beat you' : 'Dead even with your friend'}.</b> They ${friendly(f)}.</p>` : ''}
-      <button class="go" type="button" id="send">Send it to a friend</button><p class="soft" id="sent" role="status">They’ll get the same cards. It won’t say which hands you won.</p><button class="plain">Go on</button><p class="soft">The next table opens at ${nextOne()}.</p></div>`);
+      <button class="go" type="button" id="send">Send it to a friend</button><p class="soft" id="sent" role="status">They’ll get the same cards. It won’t say which hands you won.</p><button class="plain">Go on</button><p class="soft">${s.day < today() ? 'Today’s table is open now.' : `The next table opens at ${nextOne()}.`}</p></div>`);
     document.getElementById('send').onclick = () => send(s); await shut;
   }
   async function send(s) {
