@@ -79,7 +79,10 @@ export class Crowd {
 
   startHand() {
     this.hand++;
-    do this.dealer = (this.dealer + 1) % this.stacks.length; while (!this.stacks[this.dealer]);
+    // Just down to two: the deal goes to whoever had the big blind, so nobody posts it twice running. Not at the daily table, where it would change a day already being played.
+    const heir = !this.day && this.g && this.before.filter(Boolean).length > 2 && this.stacks.filter(Boolean).length === 2 && this.stacks[this.g.bigSeat] ? this.g.bigSeat : -1;
+    if (heir >= 0) this.dealer = heir;
+    else do this.dealer = (this.dealer + 1) % this.stacks.length; while (!this.stacks[this.dealer]);
     this.before = [...this.stacks]; this.story = this.people.map(() => ({})); this.seen = this.people.map(() => []); this.betOn = this.people.map(() => -1); this.faces = this.people.map(() => null); this.outcome = null; this.sleeve = null; this.looked = 0; this.backs = null; // looked: who gave you the last look. backs: what you read off the backs this hand
     this.g = deal({ stacks: this.stacks, dealer: this.dealer, deck: this.shuffle(), house: this.stakes });
     this.sync(); return this.g;
