@@ -30,7 +30,9 @@ async function background() {
   band();
 }
 // One tune at a time, with a few quiet seconds between them. Each is unpacked only when it's needed, to spare the phone's memory.
+let resting = false; // the music is turned right down, so nothing is fetched until it comes back up
 async function band() {
+  if (!volumes.music) { resting = true; return; }
   try { const s = source(await load(BAND[tune++ % BAND.length]), QUIET.band, 'music'); s.onended = band; s.start(ctx.currentTime + 3); } catch { /* no music tonight */ }
 }
 
@@ -58,7 +60,7 @@ export const sound = {
   get on() { return on; },
   set on(yes) { on = yes; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* not remembered */ } if (on && !ctx) start(); settle(); },
   get volumes() { return { ...volumes }; },
-  setVolume(kind, v) { volumes[kind] = v; if (buses[kind]) buses[kind].gain.setTargetAtTime(loud(v), ctx.currentTime, .03); try { localStorage.setItem(VOLUME, JSON.stringify(volumes)); } catch { /* not remembered */ } },
+  setVolume(kind, v) { volumes[kind] = v; if (resting && volumes.music) { resting = false; band(); } if (buses[kind]) buses[kind].gain.setTargetAtTime(loud(v), ctx.currentTime, .03); try { localStorage.setItem(VOLUME, JSON.stringify(volumes)); } catch { /* not remembered */ } },
   get state() { return { on, context: ctx?.state, loaded: Object.keys(loaded).length, started }; }, // for the tests that play in a browser
 };
 // Any tap starts it, and starts it again if the phone cut it off for a call.
