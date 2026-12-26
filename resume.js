@@ -20,7 +20,9 @@ export function packNight(c) { const { random, you, tells, notes, ...night } = c
 
 function build(c, s) {
   const { table } = s.night, each = from => table.people.map(w => from[w]);
-  const n = Object.assign(new Crowd(0, table, { tells: each(c.tells), notes: each(c.notes), you: each(c.you) }), structuredClone(s.night)); n.random = randomFrom(s.next); return n;
+  const n = Object.assign(new Crowd(0, table, { tells: each(c.tells), notes: each(c.notes), you: each(c.you) }), structuredClone(s.night)); n.random = randomFrom(s.next);
+  if (table.boss && n.end === 'won' && !n.beaten) n.end = 'left'; // saved before 0.9.1.0, when clearing the table counted even if somebody else sent the boss home
+  return n;
 }
 const chips = list => list.length === 4 && list.every(x => Number.isInteger(x) && x >= 0);
 const fine = (ok, what) => { if (!ok) throw new Error(`saved night: ${what}`); };

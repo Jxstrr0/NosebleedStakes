@@ -51,6 +51,7 @@ export const STARTERS = {
     does: 'Starts rich, with marked cards. But everyone’s on guard: faces give less away and nobody believes your bets. Caught once and you’re out of that room for six nights.',
     cash: 'Starts rich. But everyone’s on guard: faces give less away and nobody believes your bets.',
     bare: 'Starts rich, but they took the marked cards. Everyone’s on guard: faces give less away and nobody believes your bets.',
+    skint: 'Everyone’s on guard: faces give less away and nobody believes your bets.', // when a harder career takes the money
     intro: 'They took your picture down, but they all remember it. You’re back, with money.',
     broke: 'You’ve been here before.', shift: ['Sell the watch', 'You have a drawer of them. Enough to buy back in at the staff game.'],
     shelf: { name: 'The hotel safe', goes: 'It goes in the hotel safe.', empty: 'They took the last lot when they threw you out. Beat a table and start again.' },

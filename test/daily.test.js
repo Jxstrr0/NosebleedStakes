@@ -47,6 +47,17 @@ test('close the game at any moment and you’re back in the same spot, with the 
     assert.deepEqual(d.save(), whole.save());
   }
 });
+test('looking at your moves while somebody else decides forgets none of them', () => { // game.js looks on every turn (offerAhead)
+  for (const day of [1, 2, 3, 8]) {
+    const d = new Daily(day), choose = player(1);
+    while (!d.done) {
+      const before = new Daily(day, readTry(JSON.stringify(d.save()), day)), g = d.night.startHand(); while (!g.over) if (g.turn) d.night.theirs(); else d.night.yours(d.night.again || choose(d.night));
+      const moves = [...d.night.moves], n = before.night; n.moves = [...moves]; const again = n.startHand();
+      while (!again.over) { const kept = n.again; assert.deepEqual(n.moves, moves); if (again.turn) n.theirs(); else n.yours(kept || choose(n)); }
+      d.afterHand();
+    }
+  }
+});
 test('a move that no longer fits is yours to make again', () => {
   const d = new Daily(1), n = d.night; n.moves = [{ type: 'raise', to: 9999 }]; const g = n.startHand(); while (g.turn > 0) n.theirs();
   assert.ok(g.turn === 0 && choices(g)); assert.equal(n.again, null); assert.equal(n.moves.length, 0);

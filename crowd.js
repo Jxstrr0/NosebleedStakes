@@ -77,9 +77,15 @@ export class Crowd {
     const left = (this.g && !this.g.over ? this.before : this.stacks).filter((s, i) => i && s).length; return left === 1 ? prizes[1] : Math.min(mine, NIGHT.stack);
   }
 
+  // Have you beaten the table? Where there's a boss (climb.js), only sending the boss home yourself does it (Kelbo, 26 December 2026). Anywhere else, being the last one left.
+  get beaten() { const { boss } = this.table; return boss ? this.cleaned.some(i => this.people[i] === boss) : this.stacks.filter(Boolean).length === 1; }
+
   startHand() {
     this.hand++;
-    do this.dealer = (this.dealer + 1) % this.stacks.length; while (!this.stacks[this.dealer]);
+    // Just down to two: the deal goes to whoever had the big blind, so nobody posts it twice running. Not at the daily table, where it would change a day already being played.
+    const heir = !this.day && this.g && this.before.filter(Boolean).length > 2 && this.stacks.filter(Boolean).length === 2 && this.stacks[this.g.bigSeat] ? this.g.bigSeat : -1;
+    if (heir >= 0) this.dealer = heir;
+    else do this.dealer = (this.dealer + 1) % this.stacks.length; while (!this.stacks[this.dealer]);
     this.before = [...this.stacks]; this.story = this.people.map(() => ({})); this.seen = this.people.map(() => []); this.betOn = this.people.map(() => -1); this.faces = this.people.map(() => null); this.outcome = null; this.sleeve = null; this.looked = 0; this.backs = null; // looked: who gave you the last look. backs: what you read off the backs this hand
     this.g = deal({ stacks: this.stacks, dealer: this.dealer, deck: this.shuffle(), house: this.stakes });
     this.sync(); return this.g;
@@ -130,8 +136,9 @@ export class Crowd {
   finish() {
     const { g } = this, r = g.result, out = { ...r, change: g.stacks[0] - this.before[0], lessons: [], odds: null, bluffShown: -1, busted: [], angry: [], twin: false };
     // Notes on a bet you saw the truth of: that it was one, and whether its size or how long it took was unusual for them.
-    const noted = (seat, s) => { if (!s.long) this.note(seat, s.look, s.mind); if (s.type === 'raise') for (const k of ['bet', s.size, s.pace]) this.note(seat, k, s.mind); };
-    const learn = (seat, s) => { noted(seat, s); if (s.look || s.type === 'raise') out.lessons.push({ seat, look: s.look, mind: s.mind, fake: !!s.long, type: s.type, size: s.size, pace: s.pace }); };
+    // Raising first with a so-so hand is ordinary poker, so the bet is written down as that, not as a bluff. (The look still goes by what they meant.)
+    const noted = (seat, s) => { if (!s.long) this.note(seat, s.look, s.mind); if (s.type === 'raise') for (const k of ['bet', s.size, s.pace]) this.note(seat, k, betMind(s)); };
+    const learn = (seat, s) => { noted(seat, s); if (s.look || s.type === 'raise') out.lessons.push({ seat, look: s.look, mind: s.mind, street: s.street, fake: !!s.long, type: s.type, size: s.size, pace: s.pace }); };
     const lastBet = seat => this.seen[seat].findLast(s => s.type === 'raise');
     for (let i = 0; i < this.people.length; i++) {
       if (r.shown && !g.folded[i] && this.betOn[i] >= 0) { const real = chance(g.cards[i], g.board, this.random, 60) > .55; for (const m of this.about(i)) noticeCards(m, real); }
@@ -155,8 +162,9 @@ export class Crowd {
     if (this.light && !this.stacks[this.light]) { this.light = 0; this.lit = -1; this.shine(this.stacks.findIndex((s, i) => i && s)); } // they've gone home: the light finds somebody else
     this.outcome = out;
     if (this.sleeve !== null && r.shown && r.winners.includes(0)) out.twin = [...g.board, ...live(g).filter(i => i).flatMap(i => g.cards[i])].includes(this.sleeve);
-    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = this.table.prizes && this.stacks.filter(Boolean).length === 1 && !out.busted.some(i => this.before[i] > this.before[0]) ? 'second' : 'broke'; else if (this.stacks.filter(Boolean).length === 1 || this.table.boss && this.cleaned.some(i => this.people[i] === this.table.boss)) this.end = 'won'; else if (this.table.hands && this.hand >= this.table.hands) this.end = 'left';
+    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = this.table.prizes && this.stacks.filter(Boolean).length === 1 && !out.busted.some(i => this.before[i] > this.before[0]) ? 'second' : 'broke'; else if (this.beaten) this.end = 'won'; else if (this.stacks.filter(Boolean).length === 1 || this.table.hands && this.hand >= this.table.hands) this.end = 'left'; // nobody left to play, or the last bus
     this.knock();
   }
 }
+export const betMind = s => s.mind === 'bluff' && s.street === 0 ? 'medium' : s.mind;
 export { pot, live };

@@ -27,7 +27,8 @@ export const place = ([a, b]) => PLACE[a * 52 + b];
 // more    how often they keep going with it on the next card            calls  how much worse than the price they'll still pay (below zero = folds easily)
 // size    their bets after the flop, as a share of the pot               trap   how often they check a great hand
 // back    how often they raise a bet with nothing                       floats how often they call the flop with nothing, to take it later
-// only    a street they need to reach before they bet                   once   bets with nothing on the flop, never after
+// only    a street they need to reach before they bet
+// Marivic's `more: 0` means a bluff on the flop is never kept up on the turn. Once she's checked, she may try again on the river.
 export const STYLE = {
   dominic:    { plays: .40, opens: .30, again: .09, fires: .62, more: .8, calls: .03, size: .85, trap: 0, back: .10 },
   renata:     { plays: .17, opens: .13, again: .03, fires: .22, more: .12, calls: -.03, size: .6, trap: .3 },

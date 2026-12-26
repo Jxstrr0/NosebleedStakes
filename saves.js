@@ -2,6 +2,7 @@
 // It opens over anything, from any button marked data-saves. The help page is here too, from any button marked data-help.
 import { backupPart, offer, mine, pack, unpack } from './backup.js';
 import { toCode, fromCode } from './site/code.js';
+import { unsaved } from './careers.js';
 import { cloud, canGoOnline, setCloud, showCode, findCloud, carryOn, keepThis } from './site/cloud.js';
 
 // A page over whatever's up. Tap beside it, or Done, to shut it.
@@ -13,24 +14,24 @@ const when = t => new Date(t).toLocaleString('en-CA', { month: 'short', day: 'nu
 async function copyText(text, box) { try { await navigator.clipboard.writeText(text); return true; } catch { box?.select(); return !!box && document.execCommand('copy'); } }
 
 // How safe your career is, in a few words, for the settings page and the dot on the title screen. Nothing to say before there's a career.
-export const safe = () => !mine() ? null : cloud.on && cloud.last && !cloud.failed && !cloud.other ? { good: true, words: 'On this phone and in the cloud' } : { good: false, words: cloud.other ? 'Another phone has a newer copy' : 'Only on this phone' };
+export const safe = () => !mine() ? null : unsaved ? { good: false, words: 'Not being saved on this phone' } : cloud.on && cloud.last && !cloud.failed && !cloud.other && !cloud.behind ? { good: true, words: 'On this phone and in the cloud' } : { good: false, words: cloud.other ? 'Another phone has a newer copy' : 'Only on this phone' };
 
 // The dot beside Saves on the title screen. It's drawn again whenever a page shuts, because switching the cloud on changes it.
 export const dot = (s = safe()) => s ? `<i class="dot${s.good ? ' good' : ''}" role="img" aria-label="${s.words}"></i>` : '';
 document.addEventListener('sheetclosed', () => { const old = document.querySelector('.title .dot'); if (old) old.outerHTML = dot(); });
 
 export function openSaves() {
-  const d = sheet('saves', `<h2>Saves</h2><p>Your career saves itself on this phone after every move. Phones can clear that, so keep a copy somewhere else too.</p>
+  const d = sheet('saves', `<h2>Saves</h2><p>${unsaved ? '<b>This browser won’t let the game save here</b>, so your career only lasts until you close it. A private window does that. Keep a copy as a file or a code.' : 'Your career saves itself on this phone after every move. Phones can clear that, so keep a copy somewhere else too.'}</p>
     <div class="part" id="set-file"></div>
     <div class="part"><p><b>As a code</b></p><p class="soft">The same thing as text, to keep in a note or send to yourself.</p>
       <div class="two"><button type="button" class="plain" id="code-copy" ${mine() ? '' : 'disabled'}>Copy my code</button><button type="button" class="plain" id="code-use">Use a code</button></div>
       <div class="ask" id="code-in" hidden><textarea id="code-text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Backup code${canGoOnline ? ' or cloud code' : ''}"></textarea><button type="button" class="plain" id="code-find">Find my career</button></div>
       <div class="ask" id="code-ask" hidden></div><p class="soft" id="code-said" role="status" hidden></p></div>
     ${canGoOnline ? '<div class="part" id="set-cloud"></div>' : ''}`); if (!d) return;
-  const $ = id => d.querySelector(`#${id}`), say = words => { $('code-said').hidden = !words; $('code-said').textContent = words; }, box = $('code-text');
+  const $ = id => d.querySelector(`#${id}`), say = words => { $('code-said').hidden = !words; $('code-said').textContent = words; if (words) $('code-said').scrollIntoView({ block: 'nearest' }); }, box = $('code-text');
   backupPart($('set-file'));
   $('code-copy').onclick = async () => { const now = mine(); if (!now) return; const code = await toCode(pack(now)); if (await copyText(code)) return say('Copied. Paste it somewhere safe, and keep all of it.'); $('code-in').hidden = false; box.value = code; box.select(); say('Select all of it and copy it.'); };
-  $('code-use').onclick = () => { $('code-in').hidden = false; box.value = ''; box.focus(); say(canGoOnline ? 'Paste a backup code, or type a cloud code.' : 'Paste a backup code.'); };
+  $('code-use').onclick = () => { $('code-in').hidden = false; box.value = ''; box.focus(); say(canGoOnline ? 'Paste a backup code, or type a cloud code.' : 'Paste a backup code.'); $('code-in').scrollIntoView({ block: 'nearest' }); }; // clear of Done on a short phone
   $('code-find').onclick = async e => {
     e.target.disabled = true; const typed = box.value, online = canGoOnline && typed.trim() && !typed.includes(':'); // backup codes have a colon in them, and cloud codes don't
     say('Looking…'); $('code-ask').hidden = true; const found = online ? await findCloud(typed) : await fromCode(typed); e.target.disabled = false; say('');

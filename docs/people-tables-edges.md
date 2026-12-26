@@ -20,7 +20,7 @@ Six more joined on 23 December 2026 (Kelbo: "keep diversity but some chill euro 
 | **Konstantin**, the grain man | Omsk, Russia. A fortune from 1990s privatization, and he changes the subject when asked how | Calls you with nothing, then takes the pot when you check | Bet again, or check a good hand and let him |
 | **Marek**, the window maker | Nowy Sącz, Poland. Visiting his daughter at university | Bets with anything once everyone has checked | Check a good hand and wait for him |
 | **Ioana**, sold her company | Cluj, Romania. Software. Visiting her sister | Plays nearly every hand and raises first, then gives up if she misses | See the flop, then bet |
-| **Marivic**, the night nurse | Iloilo City, the Philippines. Here for ten years | One bluff on the flop, never a second | Call once. Believe the next one |
+| **Marivic**, the night nurse | Iloilo City, the Philippines. Here for ten years | Bluffs the flop and doesn't keep it up on the turn. Checked to, she may try again on the river | Call the flop. Believe a bet on the turn, but not always one on the river after she's checked |
 | **Harpreet**, the bridge engineer | Ludhiana, India. Came to study and stayed | The better his hand, the bigger his bet | Call the small ones |
 | **Elaine**, the math teacher | Cree, from Prince Albert | Calls small bets, folds to big ones, whoever makes them | Bet small with a good hand, big with nothing |
 
@@ -76,8 +76,8 @@ you're in the hand. You're told how before the first card. What you do in the op
 | Odette | Bets small, with a hand or without |
 | Mr. Penny | Plays it straight: bets are real, checks are not |
 | Lorne | Doesn't wait for the last card |
-| Tanner | Raises nearly every bet, and bigger |
-| Konstantin | Calls almost anything, then bets bigger |
+| Tanner | Raises you far more often once it's down to the two of you, and his own bets are bigger |
+| Konstantin | Heads up, calls almost anything. Check after that and he may bet big |
 | Marek | Doesn't wait for everyone to check |
 | Ioana | Keeps betting after the flop |
 | Marivic | Bets again on the next card |

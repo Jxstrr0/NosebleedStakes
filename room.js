@@ -138,7 +138,8 @@ export function openRoom(canvas) {
   }
   const order = (g, n) => { g.front.renderOrder = g.rear.renderOrder = n; };
   const tint = (g, k) => { g.front.material.color.setScalar(k); };
-  function drop(g) { scene.remove(g); pack.delete(g); g.front.material.dispose(); g.rear.material.dispose(); moves = moves.filter(v => v.m !== g); }
+  let spare = []; // the last card dropped keeps its paper until the next one, or the card shader is thrown out and built again every hand
+  function drop(g) { scene.remove(g); pack.delete(g); spare.forEach(m => m.dispose()); spare = [g.front.material, g.rear.material]; moves = moves.filter(v => v.m !== g); }
   let hands = [[], [], [], []], board = [], low = false; // low: your cards have slid up to the board
   function clear() { [...hands.flat(), ...board].forEach(drop); hands = [[], [], [], []]; board = []; low = false; tricks.fresh(); }
   // Dealt low and flat, spinning as they slide. Yours stop face down, a corner comes up, and then you turn them over.
@@ -155,7 +156,7 @@ export function openRoom(canvas) {
     if (leave && seats.includes(0)) tricks.wait(); return n * .07 + .5;
   }
   function peek(seats) { // everyone else looks at theirs, all the same way: it says nothing about the cards. They go back to their own place, even if a slow phone was still dealing them
-    seats.filter(i => i).forEach((i, n) => { const wait = n * .09; gesture(i, 'peek', wait); hands[i].forEach((g, k) => { const [x, z, turn] = SEATS[i].cards[k], at = [x, .012 + k * .006, z]; move(g, { bend: [-.3, 0] }, .2, wait + .14, 0, () => move(g, { p: at, r: [DOWN, 0, turn] }, .2, .34)); }); });
+    seats.filter(i => i && !hands[i][0]?.thrown).forEach((i, n) => { const wait = n * .09; gesture(i, 'peek', wait); hands[i].forEach((g, k) => { const [x, z, turn] = SEATS[i].cards[k], at = [x, .012 + k * .006, z]; move(g, { bend: [-.3, 0] }, .2, wait + .14, 0, () => move(g, { p: at, r: [DOWN, 0, turn] }, .2, .34)); }); });
   }
   // Turns over whatever isn't up yet. `slow` is for an all-in: it lands face down, waits, and comes over a corner at a time.
   function showBoard(cards, slow) {

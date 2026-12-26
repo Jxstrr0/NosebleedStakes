@@ -57,3 +57,14 @@ test('saves, help and settings open from the title screen, and a code brings a c
   assert.match(out.help, /How it works/); assert.equal(out.safe, 'Only on this phone'); assert.match(out.about, new RegExp(`Version ${VERSION}`)); assert.doesNotMatch(out.about, /Play counts/); assert.equal(out.cloud, false); // both of those are for the live address
   assert.match(out.ask, /bringing in: Night 12 with/);
 });
+// A short phone, as a frame inside the page. How much of the words about a bad code can be seen?
+async function badCode() {
+  const nap = ms => new Promise(ok => setTimeout(ok, ms)), until = async (what, fn) => { for (let i = 0; i < 1600; i++) { let got; try { got = fn(); } catch { /* not there yet */ } if (got) return got; await nap(15); } throw new Error(`waited too long for ${what}`); };
+  await until('the title', () => window.nosebleeds && document.querySelector('dialog.title[open]')); nosebleeds.room.draw = () => {};
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;inset:0;border:0;width:360px;height:640px'; f.src = location.href; document.querySelector('dialog.title').append(f); const $ = s => f.contentDocument.querySelector(s);
+  await until('the inner title', () => f.contentWindow.nosebleeds && $('dialog.title[open]')); f.contentWindow.nosebleeds.room.draw = () => {}; $('dialog.title [data-saves]').click(); $('#code-use').click(); $('#code-text').value = 'NBS1:zzz.0000000'; $('#code-find').click();
+  await until('an answer', () => /Part of that code/.test($('#code-said').textContent)); await nap(100); const said = $('#code-said').getBoundingClientRect(), done = $('#saves [data-done]').getBoundingClientRect(); return { top: said.top, bottom: said.bottom, done: done.top };
+}
+test('what’s wrong with a code can be read above Done on a short phone', { skip, timeout: 120000 }, async t => {
+  const visit = await openChrome(t), out = await visit('a bad code', played(), '', badCode); assert.ok(out.top >= 0 && out.bottom <= out.done, JSON.stringify(out));
+});

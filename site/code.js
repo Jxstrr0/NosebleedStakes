@@ -37,12 +37,16 @@ async function unsqueeze(bytes) {
   }
 }
 
+const checked = body => `${body}.${checkLetters(body)}`;
+// The same, not squeezed, ready at once: for a copy sent as the page is closing.
+export const plainCode = text => checked(`${START}p${toLetters(new TextEncoder().encode(text))}`);
+
 // A career file's text as a code.
 export async function toCode(text) {
   const bytes = new TextEncoder().encode(text); let body;
   try { body = `${START}z${toLetters(new Uint8Array(await new Response(through(bytes, new CompressionStream('deflate-raw'))).arrayBuffer()))}`; }
   catch { body = `${START}p${toLetters(bytes)}`; } // an old browser that can't squeeze
-  return `${body}.${checkLetters(body)}`;
+  return checked(body);
 }
 
 // Reads a pasted code. Returns { text }, the file as it was, or { problem }, in words for the player.
