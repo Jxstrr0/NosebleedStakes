@@ -50,7 +50,7 @@ export function sideTable({ room, buttons, dialog, story, wait, save, dollars, p
       return late;
     }
     const say = c => { const { total, soft } = count(c); return soft && total < 21 ? `${total - 10} or ${total}` : `${total}`; };
-    const totals = () => h.hands.forEach((x, i) => sum(i + 1, h.hands.length > 1 ? (i ? .6 : -.6) : 0, h.hands.length > 1 ? NEAR - .68 : NEAR + .61, count(x.cards).total > 21 ? `${say(x.cards)}, over` : say(x.cards), !h.over && h.turn === i && h.hands.length > 1 ? 'on' : ''));
+    const totals = () => h.hands.forEach((x, i) => sum(i + 1, h.hands.length > 1 ? (i ? 1 : -1) : 0, h.hands.length > 1 ? NEAR - .6 : NEAR + .61, count(x.cards).total > 21 ? `${say(x.cards)}, over` : say(x.cards), !h.over && h.turn === i && h.hands.length > 1 ? 'on' : ''));
     const late = show(), dx = k => (k - .5) * .5; dealer[0] = room.lay(h.dealer[0], dx(0), FAR, SIZE.far, 0, late); dealer[1] = room.lay(null, dx(1), FAR, SIZE.far, 1, late + .16);
     await wait((late + .5) * 1000); totals(); sum(0, 0, FAR + .52, say(h.dealer.slice(0, 1)));
     while (!h.over) {
