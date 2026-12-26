@@ -577,7 +577,7 @@ async function sitDaily() {
 
 // ---------- between nights ----------
 const STANDING = { clean: 'The dealers nod when you walk in.', crooked: 'The dealers stop talking when you walk in.', between: '' };
-const SHUT = { closed: r => !EXTRAS.on ? `Opens at ${dollars(r.opens)}. ${dollars(r.opens - career.bank + Math.max(0, career.luck))} to go` : career.bank >= r.opens ? `Opens at ${dollars(r.opens)} from poker. Counting only that, you’re at ${dollars(career.bank - career.luck)}` : `Opens when you’ve had ${dollars(r.opens)}`, banned: r => `Not welcome for ${career.banned[r.id] - career.nights} more night${career.banned[r.id] - career.nights === 1 ? '' : 's'}`, short: r => `You need ${dollars(r.buyIn)} to sit` };
+const SHUT = { closed: r => career.bank >= r.opens ? `Opens at ${dollars(r.opens)} from poker. Counting only that, you’re at ${dollars(career.bank - career.luck)}` : !EXTRAS.on ? `Opens at ${dollars(r.opens)}. ${dollars(r.opens - career.bank + Math.max(0, career.luck))} to go` : `Opens when you’ve had ${dollars(r.opens)}`, banned: r => `Not welcome for ${career.banned[r.id] - career.nights} more night${career.banned[r.id] - career.nights === 1 ? '' : 's'}`, short: r => `You need ${dollars(r.buyIn)} to sit` };
 // How many of a room's people you've sent home.
 const beaten = r => { const all = r.people || FINALS.clean.people, n = all.filter(w => career.beat.includes(w)).length; return n === all.length ? 'Everyone here beaten' : `${n} of ${all.length} beaten`; };
 // Who's sitting in a room tonight, and whether it's a special night.
