@@ -43,6 +43,26 @@ test('beating Ambrose is the ending, told with your own climb', () => {
   assert.ok(out.ending); assert.ok(c.beat.includes('ambrose')); const words = JSON.stringify(ending(c)); assert.match(words, /4 nights/); assert.match(words, /2 people beaten/); assert.match(words, /Broke 2 times/); assert.doesNotMatch(words, /undefined|NaN/);
   const more = again(c); more.sit('nosebleeds'); playOut(more.night); more.finish(); // and you can keep playing
 });
+// Ambrose is sent home first, by you or by somebody else, and then you send the other two home with one all in.
+function lastTwo(c, mine) {
+  c.sit('nosebleeds'); const n = c.night, boss = n.people.indexOf('ambrose'), others = [1, 2, 3].filter(i => i !== boss); if (mine) n.cleaned.push(boss); n.stacks[boss] = 0; n.stacks[0] = 500; for (const i of others) n.stacks[i] = 1;
+  for (let h = 0; !n.end; h++) { assert.ok(h < 400); const g = n.startHand(); while (!g.over) g.turn ? n.theirs() : n.yours({ type: choices(g).check ? 'check' : 'call' }); if (!n.stacks[0]) n.stacks[0] = 500; }
+  return n;
+}
+test('clearing the top table without sending Ambrose home yourself is an ordinary good night', () => {
+  for (const twist of ['', 'empty', 'grudges', 'masks', 'bus']) {
+    const c = Object.assign(new Career(5, null, 'cleaner', twist), { taught: true, nights: 3, bank: 9000, best: 9000 }), n = lastTwo(c, false);
+    assert.equal(n.end, 'left', twist); assert.deepEqual(n.stacks.slice(1), [0, 0, 0]); const chips = n.stacks[0], out = c.finish();
+    assert.equal(out.ending, ''); assert.deepEqual(c.endings, []); assert.equal(c.owed, ''); assert.ok(!out.first); assert.ok(!c.beaten.includes('clean')); assert.ok(!c.beat.includes('ambrose')); assert.equal(c.bank, 4000 + chips * 25);
+    c.bank = 9000; c.sit('nosebleeds'); assert.ok(c.night.people.includes('ambrose'));
+  }
+  const c = ready(), n = lastTwo(c, true); assert.equal(n.end, 'won'); assert.ok(c.finish().ending); // you did it, so it's the ending
+  const b = ready(); b.sit('staff'); b.night.stacks = [600, 0, 0, 0]; assert.ok(b.night.beaten); // no boss downstairs: being the last one left is still beating the table
+});
+test('a night the old version saved as won, with Ambrose sent home by somebody else, comes back as an ordinary one', () => {
+  const c = ready(), n = lastTwo(c, false); n.end = 'won'; const now = again(c); assert.ok(now.night); assert.equal(now.night.end, 'left'); assert.equal(now.finish().ending, '');
+  const d = ready(); lastTwo(d, true); assert.ok(again(d).finish().ending);
+});
 test('a career from before the climb keeps its money, its rooms and everyone it had beaten', () => {
   const c = old(() => ready({ beaten: ['prairie', 'late'], bank: 1234, best: 2100 })), s = JSON.parse(JSON.stringify(c.save())); delete s.beat;
   const now = new Career(0, s); assert.equal(now.bank, 1234); assert.equal(now.shut(room('limit')), 'short'); assert.deepEqual([...now.beat].sort(), ['prairie', 'late'].map(t => ownerOf(TABLES[t])).sort());

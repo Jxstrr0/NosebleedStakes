@@ -66,3 +66,11 @@ test('close the game at any moment of a night and you get your seat back', { ski
   } }));
   assert.deepEqual([...hit].sort(), [...new Set([...MOMENTS, 'lobby'])].sort());
 });
+
+test('at the top with everyone gone, and it wasn’t you who sent Ambrose home: an ordinary good night, on screen too', { skip, timeout: 120000 }, async t => {
+  EXTRAS.on = false; const visit = await openChrome(t), c = new Career(5); Object.assign(c, { taught: true, nights: 2, bank: 20000, best: 20000, told: ['up', 'lift'] }); c.sit('nosebleeds'); const n = c.night, boss = n.people.indexOf('ambrose');
+  n.stacks = n.stacks.map((s, i) => i === boss ? 0 : i ? 1 : 500); for (let h = 0; !n.end; h++) { assert.ok(h < 400); n.startHand(); while (!n.g.over) n.g.turn ? n.theirs() : n.yours({ type: choices(n.g).check ? 'check' : 'call' }); }
+  n.end = 'won'; // what the old version saved
+  const now = await visit('the top, cleared', c.save(), '?speed=.02', playUntil, ['leave', 'nosebleeds', KEY]), words = now.seen.join(' / ');
+  assert.equal(now.at, 'lobby'); assert.match(words, /Nobody left to play\s+Somebody else sent Ambrose home tonight, so he’ll be back\. You leave (up|down) \$[\d,]+\./); assert.doesNotMatch(words, /You beat Ambrose|your place now|undefined|NaN/); assert.deepEqual(now.save.endings, []); assert.equal(now.save.owed, '');
+});

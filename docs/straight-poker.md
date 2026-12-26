@@ -15,6 +15,7 @@ who you've beaten are the story. This is how the live game plays now, and it com
 
 - People go home once they're down to a quarter of what they brought. If you won that pot, you've beaten them, and they're on your list for good.
 - Beat the person whose table it is and you've beaten the table. Ambrose gets up after losing a third, and beating him is the ending.
+  Only if you send him home yourself: if somebody else does and you clear the rest, it's an ordinary good night and he's there next time (Kelbo, 26 December 2026).
 - Off, not deleted: scenes, goals, edges and cheating, reputation, bans, special nights. `?extras` brings them back with the old betting.
 - Still on: rivalries, the regulars remembering you, side games, the daily table, harder careers, all four starting characters.
 - The dealer starts out knowing how everyone bluffs, and the legend starts with money, instead of cheating. Empty pockets starts you with $200.
@@ -63,7 +64,8 @@ Playing well gains the most from it, so it doesn't make waiting a better plan.
 - `nolimit.js` is how the people think with deep stacks. They use their position, narrow down what the others could have from their bets,
   weigh the price, and want better cards as more chips go in. Bet every hand and they stop believing you.
 - They still get `viewFor()` and nothing else. A test swaps everyone else's cards and checks the decision doesn't change.
-- Who they are carries over (`STYLE`): Dot calls, Dominic bluffs, Renata waits, Lorne only bets the river, Marivic fires once.
+- Who they are carries over (`STYLE`): Dot calls, Dominic bluffs, Renata waits, Lorne only bets the river, Marivic bluffs the flop, doesn't keep it up on the turn, and may
+  try again on the river if you check.
 
 ## Does playing well pay?
 

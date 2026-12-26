@@ -77,6 +77,9 @@ export class Crowd {
     const left = (this.g && !this.g.over ? this.before : this.stacks).filter((s, i) => i && s).length; return left === 1 ? prizes[1] : Math.min(mine, NIGHT.stack);
   }
 
+  // Have you beaten the table? Where there's a boss (climb.js), only sending the boss home yourself does it (Kelbo, 26 December 2026). Anywhere else, being the last one left.
+  get beaten() { const { boss } = this.table; return boss ? this.cleaned.some(i => this.people[i] === boss) : this.stacks.filter(Boolean).length === 1; }
+
   startHand() {
     this.hand++;
     // Just down to two: the deal goes to whoever had the big blind, so nobody posts it twice running. Not at the daily table, where it would change a day already being played.
@@ -159,7 +162,7 @@ export class Crowd {
     if (this.light && !this.stacks[this.light]) { this.light = 0; this.lit = -1; this.shine(this.stacks.findIndex((s, i) => i && s)); } // they've gone home: the light finds somebody else
     this.outcome = out;
     if (this.sleeve !== null && r.shown && r.winners.includes(0)) out.twin = [...g.board, ...live(g).filter(i => i).flatMap(i => g.cards[i])].includes(this.sleeve);
-    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = this.table.prizes && this.stacks.filter(Boolean).length === 1 && !out.busted.some(i => this.before[i] > this.before[0]) ? 'second' : 'broke'; else if (this.stacks.filter(Boolean).length === 1 || this.table.boss && this.cleaned.some(i => this.people[i] === this.table.boss)) this.end = 'won'; else if (this.table.hands && this.hand >= this.table.hands) this.end = 'left';
+    if (out.twin) this.end = 'caught'; else if (!this.stacks[0]) this.end = this.table.prizes && this.stacks.filter(Boolean).length === 1 && !out.busted.some(i => this.before[i] > this.before[0]) ? 'second' : 'broke'; else if (this.beaten) this.end = 'won'; else if (this.stacks.filter(Boolean).length === 1 || this.table.hands && this.hand >= this.table.hands) this.end = 'left'; // nobody left to play, or the last bus
     this.knock();
   }
 }
