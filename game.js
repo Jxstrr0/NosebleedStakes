@@ -1,7 +1,7 @@
 // Runs the career on screen: the lobby, the night, your taps. The rules live in rules.js, the people in
 // players.js, a night in crowd.js, the career in career.js, and the 3D table in room.js.
 import { RANKS, score, handName, handKind, choices, chance, live, toCall, bestFive } from './rules.js';
-import { pot, NIGHT, TABLES } from './crowd.js';
+import { pot, NIGHT, TABLES, betMind } from './crowd.js';
 import { Career, ROOMS, EDGES, SPARE_ACE } from './career.js';
 import { PEOPLE, leanOf } from './players.js';
 import { STARTERS } from './starters.js';
@@ -320,7 +320,7 @@ async function ending() {
   } else lines.push(won ? `Everyone lets go. <b>You win ${money(r.change)}.</b>` : `${name(first)} takes it.`);
   if (r.bluffShown > 0) { lines.push(`${cap(voice(r.bluffShown).they)} shows you: a bluff.`); says(r.bluffShown, voice(r.bluffShown).show); }
   const l = r.lessons.findLast(l => r.shown && !g.folded[l.seat]) ?? r.lessons.at(-1); // someone who showed their cards, before someone who let go
-  const kind = cards => handKind(score(cards)), some = l?.mind === 'bluff' && r.shown && !g.folded[l.seat] && kind([...g.cards[l.seat], ...g.board]) > kind(g.board), meant = some ? 'was betting more than that hand was worth' : DID[l?.mind]; // “bluffing” reads wrong beside a pair of kings
+  const kind = cards => handKind(score(cards)), some = l?.mind === 'bluff' && r.shown && !g.folded[l.seat] && kind([...g.cards[l.seat], ...g.board]) > kind(g.board), meant = some ? 'was betting more than that hand was worth' : l && DID[betMind(l)]; // “bluffing” reads wrong beside a pair of kings
   if (l?.type === 'raise' && (l.size || l.pace || l.seat !== r.bluffShown)) lines.push(`${name(l.seat)} ${l.size || l.pace ? `${[MANNER[l.size], MANNER[l.pace]].filter(Boolean).join(' and ')}${l.seat === r.bluffShown ? '' : ` and ${meant}`}` : meant}.`); // what the bet was. A face is never mentioned, it only goes in your notes
   if (r.busted.length) lines.push(`${r.busted.map(name).join(' and ')} ${r.busted.length > 1 ? 'are' : 'is'} out.`);
   if (inIt && Math.abs(r.change) >= BIG / 2) speak('dealer', shared ? 'Split pot.' : won && (!sides || !main) ? 'Your pot.' : `${name(first)} takes it.`);

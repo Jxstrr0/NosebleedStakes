@@ -130,8 +130,9 @@ export class Crowd {
   finish() {
     const { g } = this, r = g.result, out = { ...r, change: g.stacks[0] - this.before[0], lessons: [], odds: null, bluffShown: -1, busted: [], angry: [], twin: false };
     // Notes on a bet you saw the truth of: that it was one, and whether its size or how long it took was unusual for them.
-    const noted = (seat, s) => { if (!s.long) this.note(seat, s.look, s.mind); if (s.type === 'raise') for (const k of ['bet', s.size, s.pace]) this.note(seat, k, s.mind); };
-    const learn = (seat, s) => { noted(seat, s); if (s.look || s.type === 'raise') out.lessons.push({ seat, look: s.look, mind: s.mind, fake: !!s.long, type: s.type, size: s.size, pace: s.pace }); };
+    // Raising first with a so-so hand is ordinary poker, so the bet is written down as that, not as a bluff. (The look still goes by what they meant.)
+    const noted = (seat, s) => { if (!s.long) this.note(seat, s.look, s.mind); if (s.type === 'raise') for (const k of ['bet', s.size, s.pace]) this.note(seat, k, betMind(s)); };
+    const learn = (seat, s) => { noted(seat, s); if (s.look || s.type === 'raise') out.lessons.push({ seat, look: s.look, mind: s.mind, street: s.street, fake: !!s.long, type: s.type, size: s.size, pace: s.pace }); };
     const lastBet = seat => this.seen[seat].findLast(s => s.type === 'raise');
     for (let i = 0; i < this.people.length; i++) {
       if (r.shown && !g.folded[i] && this.betOn[i] >= 0) { const real = chance(g.cards[i], g.board, this.random, 60) > .55; for (const m of this.about(i)) noticeCards(m, real); }
@@ -159,4 +160,5 @@ export class Crowd {
     this.knock();
   }
 }
+export const betMind = s => s.mind === 'bluff' && s.street === 0 ? 'medium' : s.mind;
 export { pot, live };
