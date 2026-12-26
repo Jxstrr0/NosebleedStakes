@@ -23,9 +23,17 @@ async function press(steps) {
   return { seen, nights: nosebleeds.career.nights, bank: nosebleeds.career.bank, saved: localStorage.getItem('nosebleeds-career') };
 }
 
+// Runs inside the page. Shuts the title screen the way a phone's Back does the second time, without asking the page first.
+async function shut() {
+  const card = document.querySelector('#card'), nap = ms => new Promise(ok => setTimeout(ok, ms));
+  for (let i = 0; i < 1200 && !(window.nosebleeds && card.open); i++) await nap(25); nosebleeds.room.draw = () => {}; card.close(); await nap(200);
+  return { open: card.open, buttons: card.querySelectorAll('button').length };
+}
+
 test('the title screen leads everywhere and loses nothing', { skip, timeout: 120000 }, async t => {
   const visit = await openChrome(t), c = played();
   await Promise.all([
+    visit('shut behind our back', c.save(), '', shut).then(({ open, buttons }) => { assert.ok(open); assert.ok(buttons > 2); }),
     visit('a new player', null, '', press, ['New career']).then(({ seen }) => { assert.match(seen[0], /^title: /); assert.doesNotMatch(seen[0], /Continue/); assert.match(seen[1], /^lobby: .*Sit down with/); }),
     visit('a returning player', c.save(), '', press, ['The daily table', 'Not now', 'New career', 'Keep playing this one', 'New career', 'The night cleaner', 'Keep it', 'Continue', 'Title screen', 'Continue']).then(({ seen, nights, bank, saved }) => {
       for (const i of [0, 2, 4, 7, 9]) assert.match(seen[i], /^title: .*Continue Night 7 with \$2,340/); for (const i of [8, 10]) assert.match(seen[i], /^lobby: /);

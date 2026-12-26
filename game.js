@@ -109,15 +109,20 @@ function buttons(list, kind = '') {
     for (const b of list) { const el = document.createElement('button'); el.type = 'button'; el.className = b.kind || ''; el.disabled = !!b.off; el.innerHTML = b.text + (b.small ? `<small>${b.small}</small>` : ''); el.onclick = () => { quick = null; box.innerHTML = ''; ok(b.value); }; box.append(el); } });
 }
 
+// A button whose words have just changed under your thumb (Check became Call) doesn't answer for a moment.
+const holdIfNew = (el, was) => { if (!el || !was || el.textContent === was) return; const since = performance.now(), go = el.onclick; el.onclick = e => { if (performance.now() - since > 400) go(e); }; };
+const middle = () => offered ? $('moves').querySelector('.check, .call')?.textContent : ''; // what the middle button says while picking ahead
+
 // While somebody else decides, you can pick your move ahead (ahead.js). Tap it again to change your mind. The two sit where
 // Fold and Check or Call will be, so a tap that comes a moment late still means the same thing. The row goes the moment the price
 // changes and comes back with the new one, so the words never change under your thumb.
 let plan = null, offered = ''; // what you've picked, and what's on the buttons
 const AHEAD = { pass: p => p.price ? 'Fold' : 'Check or fold', check: () => 'Check', call: p => `Call<small>${money(p.price)}</small>` };
 function offerAhead() {
-  const list = learning() || night.again || skipping ? [] : aheadFor(night.g), now = JSON.stringify(list); if (now === offered) return; const keep = plan?.kind === 'pass' && list.find(p => p.kind === 'pass'); noAhead(); if (!list.length) return; plan = keep || null; // “check or fold” still means what it said
+  const list = learning() || night.again || skipping ? [] : aheadFor(night.g), now = JSON.stringify(list); if (now === offered) return; const keep = plan?.kind === 'pass' && list.find(p => p.kind === 'pass'), was = middle(); noAhead(); if (!list.length) return; plan = keep || null; // “check or fold” still means what it said
   offered = now; const box = $('moves'); box.className = 'ahead'; box.innerHTML = list.map(p => `<button type="button" class="${p.kind}" aria-pressed="${p === keep}">${AHEAD[p.kind](p)}</button>`).join('');
   const all = [...box.children]; all.forEach((b, i) => { b.onclick = () => { running(); plan = plan === list[i] ? null : list[i]; all.forEach((b, k) => b.setAttribute('aria-pressed', plan === list[k])); }; });
+  holdIfNew(all[1], was);
 }
 function noAhead() { plan = null; if (offered) { offered = ''; $('moves').innerHTML = ''; } }
 
@@ -146,7 +151,7 @@ function rate() { // honest odds against everyone still in, the same sum the oth
 const showBacks = r => r.forEach((h, i) => { if (h) backs[i] = `<small class="backs">${h.map(r => RANKS[r].replace('T', '10')).join(' ')}</small>`; });
 async function yourMove() {
   if (night.again) { hurry = true; return night.again; } hurry = false; // the daily table, opened again: the moves you'd made this hand play themselves
-  const g = night.g, picked = plan, m = aheadMove(plan, g); noAhead(); if (m) return m; if (picked) aside(picked.kind === 'call' ? 'The price went up, so it’s your choice again.' : 'Somebody bet, so it’s your choice again.');
+  const g = night.g, picked = plan, m = aheadMove(plan, g); let was = middle(); noAhead(); if (m) return m; if (picked) aside(picked.kind === 'call' ? 'The price went up, so it’s your choice again.' : 'Somebody bet, so it’s your choice again.');
   if (learning() && !seen().includes('lift')) await Promise.race([new Promise(ok => { lifted = ok; }), wait(9000).then(() => { if (night?.g === g) lift(); })]); // the first time, everything waits until you've looked
   const can = choices(g), bet = g.lastBettor < 0 && g.street > 0 ? 'Bet' : 'Raise'; rate(); words();
   if (!g.street) await teach('cards', 'Your two cards', `${g.house.ante ? 'Everyone puts a little in' : 'Two people put in the blinds'} before the cards come${g.house.ante ? '' : ', and it moves around the table'}. Only you can see your two. Five more get turned up in the middle for everyone, and the best five cards win. ${can.call ? `It costs ${money(can.call)} to stay in. <b>Folding most weak hands is good poker,</b> and you can just flick the cards away.` : ''} The words beside your cards say how good they are, just for tonight.`);
@@ -164,7 +169,7 @@ async function yourMove() {
     const row = extra.length > 1 ? [{ text: 'Your edges', kind: 'edge', value: 'edges' }] : extra;
     const asked = buttons([...row,
       { text: 'Fold', kind: 'fold', value: 'fold', off: !can.fold }, can.check ? { text: 'Check', kind: 'call', value: 'check' } : { text: 'Call', small: money(can.call), kind: 'call', value: 'call' },
-      { text: bet, kind: 'bet', value: 'raise', off: !can.raise }]), amount = can.raise && betBar($('moves'), betSizes(g, can, bet)); let m = await asked;
+      { text: bet, kind: 'bet', value: 'raise', off: !can.raise }]), amount = can.raise && betBar($('moves'), betSizes(g, can, bet)); holdIfNew($('moves').querySelector('button.call'), was); was = ''; let m = await asked;
     if (m === 'edges') m = await buttons([...extra, { text: 'Back', kind: 'edge', value: '' }], 'list');
     if (!m) continue;
     if (m === 'watch') { const f = career.watchAgain(lastLook); save(); room.sign(lastLook, f.look, f.long, 1.7); aside(`${name(lastLook)}, once more.${f.type === 'raise' ? ` ${[MANNER[f.size], MANNER[f.pace]].filter(Boolean).join(' and ').replace(/^./, x => x.toUpperCase()) || 'A normal bet for them'}.` : ''}`); continue; }
@@ -388,8 +393,10 @@ async function scene(beats) {
 function dialog(html, portraits = [], kind = '') {
   const d = $('card'); d.innerHTML = html; d.className = kind; d.tabIndex = -1; if (!d.open) d.showModal(); d.focus(); d.scrollTop = 0; for (const [sel, who, look] of portraits) portrait(d.querySelector(sel), who, look);
   return new Promise(ok => {
+    let answered = false;
     d.oncancel = e => { if (d.querySelector('[data-close]')) ok(null); else e.preventDefault(); }; // Escape only shuts the ones you can leave
-    d.querySelectorAll('button:not([type=button])').forEach(b => { b.onclick = () => { d.close(); ok(b.value); }; });
+    d.onclose = () => { if (!answered && !d.open && !d.querySelector('[data-close]')) { d.showModal(); d.focus(); } }; // a phone's Back pressed twice shuts it anyway, so it comes straight back
+    d.querySelectorAll('button:not([type=button])').forEach(b => { b.onclick = () => { answered = true; d.close(); ok(b.value); }; });
   });
 }
 const RANKING = [['Straight flush', 'five in a row, one suit', '5 6 7 8 9♠'], ['Four of a kind', '', '9 9 9 9'], ['Full house', 'three and a pair', 'Q Q Q 4 4'], ['Flush', 'five of one suit', '2 5 8 J K♥'], ['Straight', 'five in a row', '5 6 7 8 9'], ['Three of a kind', '', '7 7 7'], ['Two pair', '', 'K K 3 3'], ['A pair', '', '10 10'], ['High card', 'nothing else', 'A']];
