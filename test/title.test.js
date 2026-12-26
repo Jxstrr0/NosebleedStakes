@@ -46,6 +46,19 @@ test('close the game during the last scene and it’s played again', { skip, tim
   assert.match(out.seen.at(-1), /Keep playing Start a harder career/); assert.equal(out.owed, '');
 });
 
+// Runs inside the page: a save the game can't open.
+async function unread() {
+  const card = document.querySelector('#card'), nap = ms => new Promise(ok => setTimeout(ok, ms));
+  for (let i = 0; i < 1200 && !(window.nosebleeds && card.open); i++) await nap(25); nosebleeds.room.draw = () => {};
+  return { title: card.innerText, aside: localStorage.getItem('nosebleeds-career-unread') };
+}
+test('a save the game can’t open is put aside, not a dead page', { skip, timeout: 120000 }, async t => {
+  const visit = await openChrome(t);
+  for (const bad of [{ ...played().save(), who: 'nobody' }, { ...played().save(), endings: null }]) {
+    const out = await visit('unreadable', bad, '', unread); assert.match(out.title, /New career/); assert.deepEqual(JSON.parse(out.aside), bad);
+  }
+});
+
 test('the title screen leads everywhere and loses nothing', { skip, timeout: 120000 }, async t => {
   const visit = await openChrome(t), c = played();
   await Promise.all([

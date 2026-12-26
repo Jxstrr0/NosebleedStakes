@@ -38,9 +38,22 @@ const inHand = () => dollars(career.dollars(night.worth)); // what you'd take ho
 // ---------- saving: this phone only ----------
 const save = () => career.day ? daily.save(career) : store(career);
 let walked = ''; // a night that couldn't be picked up again: said once in the lobby, so a missing table isn't a mystery
+// A kept career, or null if this version of the game can't open it. It's tried out on a copy first.
+function opens(text) {
+  try {
+    const old = JSON.parse(text); if (old?.v !== 1) return null;
+    const c = new Career(old.seed, structuredClone(old)); c.self.name; c.save(); c.walkedOut(c.endings.at(-1)); for (const r of ROOMS) { c.shut(r); c.peopleFor(r); }
+    return old;
+  } catch (e) { console.warn(e); return null; }
+}
 function load() {
-  let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable: start over */ }
-  if (old?.v !== 1 || query.has('seed')) old = null;
+  let text = null; try { text = localStorage.getItem(KEY); } catch { /* private window */ }
+  let old = text && opens(text);
+  if (text && !old) { // put aside, never written over, and said so
+    try { localStorage.setItem(`${KEY}-unread`, text); } catch { /* no room */ }
+    walked = 'Your saved career couldn’t be opened, so it’s been put aside on this phone and this is a new one.';
+  }
+  if (query.has('seed')) old = null;
   career = new Career(old?.seed ?? (+query.get('seed') || Math.floor(Math.random() * 2 ** 31)), old);
   if (old?.sitting && !career.night) { const r = ROOMS.find(r => r.id === old.sitting.room); walked = `Your last night couldn’t be picked up again, so you took the ${dollars(old.sitting.chips * r.buyIn / NIGHT.stack)} in front of you and went home.`; save(); }
   try { if (sessionStorage.getItem(CAUGHT_UP)) { sessionStorage.removeItem(CAUGHT_UP); walked ||= 'Your career had moved on in another tab, so this one has caught up with it.'; } } catch { /* nothing to say */ }
