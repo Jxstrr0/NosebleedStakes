@@ -309,10 +309,13 @@ async function ending() {
   else if (big) { $('table').classList.add('gold'); room.lamp = 1.25; countUp(r.change); await moment(Math.max(2.2, room.tricks.big(worth(0)))); setTimeout(() => shout(''), 700); $('table').classList.remove('gold'); room.lamp = 1; }
   else await moment(room.tricks.small(worth(0)));
   settled = true; hint = ''; for (let i = 0; i < 4; i++) if (!winners.includes(i)) room.setPile(i, night.stacks[i]);
-  const lines = [], won = winners.includes(0), first = winners.find(w => w) ?? 0;
+  // Two people can each win a pot without splitting one: a short stack takes the main pot, and someone else the side pot.
+  const shared = r.pots.find(p => p.take.length > 1), sides = !shared && winners.length > 1, main = r.pots[0]?.take[0];
+  const lines = [], won = winners.includes(0), first = main || (winners.find(w => w) ?? 0); // the main pot's winner, if that isn't you
   if (r.shown) {
-    const what = handName(r.scores[winners[0]]);
-    lines.push(winners.length > 1 ? `Split pot, ${what}.` : won ? `<b>You win ${money(r.change)}</b> with ${what}.` : `<b>${name(first)} wins</b> with ${what}.${inIt ? ` You had ${handName(r.scores[0])}.` : ''}`);
+    const what = handName(r.scores[shared ? shared.take[0] : winners[0]]), took = w => `${w ? `<b>${name(w)} wins</b>` : '<b>You win</b>'} ${w === main ? money(r.won[w]) : `the ${money(r.won[w])} side pot`} with ${handName(r.scores[w])}.`;
+    if (sides) lines.push(...[main, ...winners.filter(w => w !== main)].map(took), ...inIt && !won ? [`You had ${handName(r.scores[0])}.`] : []);
+    else lines.push(shared ? `Split pot, ${what}.` : won ? `<b>You win ${money(r.change)}</b> with ${what}.` : `<b>${name(first)} wins</b> with ${what}.${inIt ? ` You had ${handName(r.scores[0])}.` : ''}`);
     if (r.odds !== null) lines.push(`You were ${Math.round(r.odds * 100)}% to win when it went in.`);
   } else lines.push(won ? `Everyone lets go. <b>You win ${money(r.change)}.</b>` : `${name(first)} takes it.`);
   if (r.bluffShown > 0) { lines.push(`${cap(voice(r.bluffShown).they)} shows you: a bluff.`); says(r.bluffShown, voice(r.bluffShown).show); }
@@ -320,7 +323,7 @@ async function ending() {
   const kind = cards => handKind(score(cards)), some = l?.mind === 'bluff' && r.shown && !g.folded[l.seat] && kind([...g.cards[l.seat], ...g.board]) > kind(g.board), meant = some ? 'was betting more than that hand was worth' : DID[l?.mind]; // “bluffing” reads wrong beside a pair of kings
   if (l?.type === 'raise' && (l.size || l.pace || l.seat !== r.bluffShown)) lines.push(`${name(l.seat)} ${l.size || l.pace ? `${[MANNER[l.size], MANNER[l.pace]].filter(Boolean).join(' and ')}${l.seat === r.bluffShown ? '' : ` and ${meant}`}` : meant}.`); // what the bet was. A face is never mentioned, it only goes in your notes
   if (r.busted.length) lines.push(`${r.busted.map(name).join(' and ')} ${r.busted.length > 1 ? 'are' : 'is'} out.`);
-  if (inIt && Math.abs(r.change) >= BIG / 2) speak('dealer', winners.length > 1 ? 'Split pot.' : won ? 'Your pot.' : `${name(first)} takes it.`);
+  if (inIt && Math.abs(r.change) >= BIG / 2) speak('dealer', shared ? 'Split pot.' : won && (!sides || !main) ? 'Your pot.' : `${name(first)} takes it.`);
   if (r.shown) { if (first) { room.look(first, 'win'); if (inIt && Math.abs(r.change) > 24) says(first, pick(voice(first).win)); } else { const loser = live(g).find(i => i); if (loser) { room.look(loser, 'lose'); if (r.change > 24) says(loser, pick(voice(loser).lose)); } } }
   const foe = night.people.indexOf(night.table.rival); if (foe > 0) { if (r.busted.includes(foe) && night.cleaned.includes(foe)) says(foe, GRUDGES[night.table.rival].settled); else if (!night.stacks[0] && winners.includes(foe)) says(foe, GRUDGES[night.table.rival].even); }
   if (r.twin) lines.push('<b>Two aces of spades.</b> Everybody can count.');
