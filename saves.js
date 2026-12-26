@@ -31,7 +31,7 @@ export function openSaves() {
   const $ = id => d.querySelector(`#${id}`), say = words => { $('code-said').hidden = !words; $('code-said').textContent = words; }, box = $('code-text');
   backupPart($('set-file'));
   $('code-copy').onclick = async () => { const now = mine(); if (!now) return; const code = await toCode(pack(now)); if (await copyText(code)) return say('Copied. Paste it somewhere safe, and keep all of it.'); $('code-in').hidden = false; box.value = code; box.select(); say('Select all of it and copy it.'); };
-  $('code-use').onclick = () => { $('code-in').hidden = false; box.value = ''; box.focus(); say(canGoOnline ? 'Paste a backup code, or type a cloud code.' : 'Paste a backup code.'); };
+  $('code-use').onclick = () => { $('code-in').hidden = false; box.value = ''; box.focus(); say(canGoOnline ? 'Paste a backup code, or type a cloud code.' : 'Paste a backup code.'); $('code-in').scrollIntoView({ block: 'nearest' }); }; // clear of Done on a short phone
   $('code-find').onclick = async e => {
     e.target.disabled = true; const typed = box.value, online = canGoOnline && typed.trim() && !typed.includes(':'); // backup codes have a colon in them, and cloud codes don't
     say('Looking…'); $('code-ask').hidden = true; const found = online ? await findCloud(typed) : await fromCode(typed); e.target.disabled = false; say('');
