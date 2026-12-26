@@ -15,7 +15,7 @@ const dollars = n => '$' + Math.round(n).toLocaleString('en-CA');
 const kindOf = x => x === null ? 'null' : Array.isArray(x) ? 'list' : typeof x;
 const fine = (ok, what) => { if (!ok) throw new Error(what); };
 
-export const pack = ({ career, waiting, top }, now = new Date()) => JSON.stringify({ game: GAME, v: V, saved: now.toISOString(), career, waiting, top });
+export const pack = ({ career, waiting, top, met }, now = new Date()) => JSON.stringify({ game: GAME, v: V, saved: now.toISOString(), career, waiting, top, met });
 
 // Some of what's saved ends up written on a page, so nothing in it may look like part of one. (A special night's own words have <b> in them.)
 function plain(x, deep = 0) {
@@ -32,14 +32,15 @@ function checked(save) {
   const c = new Career(save.seed, structuredClone(save)); c.save(); fine(Number.isFinite(c.bank), 'the bank'); whichCareer(c, dollars); for (const r of ROOMS) { c.shut(r); c.peopleFor(r); }
   return save;
 }
-// Returns { career, waiting, top }, or { problem } with something to tell you.
+// Returns { career, waiting, top, met }, or { problem } with something to tell you.
 export function unpack(text) {
   const no = 'That isn’t a career from Nosebleed Stakes, or part of it is missing. Nothing has changed.';
   try {
     fine(text.length < MOST, 'too big'); const f = JSON.parse(text); fine(f?.game === GAME, 'another file');
     if (f.v > V) return { problem: 'That file is from a newer version of the game. Close the game, open it again and try once more.' };
     plain(f); const { pins = {} } = f.top || {}; fine(kindOf(pins) === 'object' && Object.values(pins).every(Array.isArray), 'pins');
-    return { career: checked(f.career), waiting: f.waiting ? checked(f.waiting) : null, top: f.top ? { pins } : null };
+    const met = Array.isArray(f.met) ? f.met.filter(k => Object.hasOwn(STARTERS, k)) : []; // files from before don't have it
+    return { career: checked(f.career), waiting: f.waiting ? checked(f.waiting) : null, top: f.top ? { pins } : null, met };
   } catch (e) { console.warn(`career file: ${e.message}`); return { problem: no }; }
 }
 

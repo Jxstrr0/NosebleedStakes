@@ -29,3 +29,10 @@ test('when the phone won’t save, the game knows', async () => {
   const c = await tab('full'); c.store(at(1)); assert.equal(c.unsaved, false); full = true; c.store(at(2)); assert.equal(c.unsaved, true);
   full = false; c.store(at(3)); assert.equal(c.unsaved, false); full = true; assert.equal((await tab('blocked')).unsaved, true); full = false;
 });
+
+test('the people you’ve met come along in a file', async () => {
+  const c = await tab('met'), { pack, unpack } = await import('../backup.js'); c.store(at(4)); kept['nosebleeds-career-met'] = JSON.stringify(['dealer', 'priest']);
+  const got = unpack(pack(c.everything())); assert.deepEqual(got.met, ['dealer', 'priest']);
+  kept['nosebleeds-career-met'] = JSON.stringify(['legend']); assert.ok(c.replaceEverything(got)); assert.deepEqual(JSON.parse(kept['nosebleeds-career-met']), ['legend', 'dealer', 'priest']);
+  const old = JSON.parse(pack(c.everything())); delete old.met; assert.deepEqual(unpack(JSON.stringify(old)).met, []);
+});

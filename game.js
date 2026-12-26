@@ -19,7 +19,7 @@ import { dot } from './saves.js';
 import { joinSite, track } from './site/index.js';
 import { speak, storyLine, newNight, silence } from './voices.js';
 import { openShelf, shelfButton, prize } from './shelf.js';
-import { careers, store, remember, unlocked, pins, KEY, CAUGHT_UP, unsaved } from './careers.js';
+import { careers, store, remember, unlocked, pins, KEY, MET, CAUGHT_UP, unsaved } from './careers.js';
 import { FINALS, habit, watching } from './finals.js';
 import { GRUDGES, REVENGE, rivalNews } from './rivals.js';
 import { GOALS, goalText } from './goals.js';
@@ -549,10 +549,10 @@ function tonight(r) { const id = career.tableFor(r), t = career.seated(r); retur
 // The small goal waiting there. A chip is worth more in a bigger room, so the sums are done for this one.
 function goalFor(r) { const goal = career.goalFor(r); return goal ? `<em class="goal">Goal: ${goalText(goal, chips => dollars(chips * r.buyIn / NIGHT.stack)).replace(/^./, c => c.toLowerCase())} <b>+${dollars(r.tip)}</b></em>` : ''; }
 // People who could sit in your chair next time. Meet them once and they're yours to play, on this phone.
-const met = (() => { try { return JSON.parse(localStorage.getItem(`${KEY}-met`)) || []; } catch { return []; } })();
+const met = (() => { try { return JSON.parse(localStorage.getItem(MET)) || []; } catch { return []; } })();
 async function meetSomeone() {
   const id = Object.keys(STARTERS).find(k => STARTERS[k].meet && k !== career.who && !met.includes(k) && STARTERS[k].meet(career)); if (!id) return;
-  const s = STARTERS[id]; met.push(id); try { localStorage.setItem(`${KEY}-met`, JSON.stringify(met)); } catch { /* private window */ }
+  const s = STARTERS[id]; met.push(id); try { localStorage.setItem(MET, JSON.stringify(met)); } catch { /* private window */ }
   await dialog(`<div class="in"><h2>${s.name}</h2><div class="note"><canvas id="them"></canvas><p>“${s.hello}”</p></div><p class="soft">You can start a career as ${s.name.replace('The', 'the')} now. This one carries on.</p><button class="go">Go on</button></div>`, [['#them', s.drawn, '']], 'low');
 }
 // Another career, or back to the one that's waiting (careers.js).

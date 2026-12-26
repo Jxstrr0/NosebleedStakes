@@ -7,7 +7,7 @@ import { EXTRAS } from './climb.js';
 import { STARTERS } from './starters.js';
 import { TWISTS } from './twists.js';
 
-export const KEY = 'nosebleeds-career', WAITING = `${KEY}-waiting`, TOP = `${KEY}-top`; // TOP: { pins: { bus: ['clean'] } }, there once you've reached any ending
+export const KEY = 'nosebleeds-career', WAITING = `${KEY}-waiting`, TOP = `${KEY}-top`, MET = `${KEY}-met`; // MET: who you've met and can play as (game.js). TOP: { pins: { bus: ['clean'] } }, there once you've reached any ending
 const here = {}; // a private window may not let us save, so keep a copy for as long as the page is open
 export let unsaved = false; // true once this browser has refused to keep your career
 try { localStorage.setItem(`${KEY}-probe`, '1'); localStorage.removeItem(`${KEY}-probe`); } catch { unsaved = true; }
@@ -39,12 +39,12 @@ export const waiting = () => { const w = read(WAITING); return w?.v === 1 ? new 
 
 // All of it, for a file (backup.js), and all of it back again. What you've unlocked is only ever added to. Returns false, with
 // nothing changed, if this browser won't keep it.
-export const everything = () => ({ career: read(KEY), waiting: read(WAITING), top: read(TOP) });
-export function replaceEverything({ career, waiting, top }) {
-  const old = [KEY, WAITING, TOP].map(k => { try { return localStorage.getItem(k); } catch { return null; } }), pins = { ...read(TOP)?.pins }; for (const [k, v] of Object.entries(top?.pins || {})) pins[k] = [...new Set([...pins[k] || [], ...v])];
+export const everything = () => ({ career: read(KEY), waiting: read(WAITING), top: read(TOP), met: read(MET) || [] });
+export function replaceEverything({ career, waiting, top, met = [] }) {
+  const all = [...new Set([...read(MET) || [], ...met])], old = [KEY, WAITING, TOP, MET].map(k => { try { return localStorage.getItem(k); } catch { return null; } }), pins = { ...read(TOP)?.pins }; for (const [k, v] of Object.entries(top?.pins || {})) pins[k] = [...new Set([...pins[k] || [], ...v])];
   const put = (k, text) => text === null ? localStorage.removeItem(k) : localStorage.setItem(k, text);
-  try { put(KEY, JSON.stringify(career)); put(WAITING, waiting && JSON.stringify(waiting)); put(TOP, top || read(TOP) ? JSON.stringify({ pins }) : null); return moved = true; }
-  catch { try { [KEY, WAITING, TOP].forEach((k, i) => put(k, old[i])); } catch { /* it couldn't be written to in the first place */ } return false; }
+  try { put(KEY, JSON.stringify(career)); put(WAITING, waiting && JSON.stringify(waiting)); put(TOP, top || read(TOP) ? JSON.stringify({ pins }) : null); put(MET, all.length ? JSON.stringify(all) : null); return moved = true; }
+  catch { try { [KEY, WAITING, TOP, MET].forEach((k, i) => put(k, old[i])); } catch { /* it couldn't be written to in the first place */ } return false; }
 }
 
 // Puts everything on one career's shelf onto another's.
