@@ -9,6 +9,8 @@ import { TWISTS } from './twists.js';
 
 export const KEY = 'nosebleeds-career', WAITING = `${KEY}-waiting`, TOP = `${KEY}-top`; // TOP: { pins: { bus: ['clean'] } }, there once you've reached any ending
 const here = {}; // a private window may not let us save, so keep a copy for as long as the page is open
+export let unsaved = false; // true once this browser has refused to keep your career
+try { localStorage.setItem(`${KEY}-probe`, '1'); localStorage.removeItem(`${KEY}-probe`); } catch { unsaved = true; }
 const read = k => { if (k in here) return here[k]; try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 let moved = false; // a file has just been loaded, and the page is about to open again: nothing may write the old career back over it
 const onPhone = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -19,7 +21,7 @@ export const CAUGHT_UP = `${KEY}-caught-up`; // in sessionStorage: the page open
 const write = (k, v) => {
   if (moved) return false;
   if (outOfDate()) { moved = true; try { sessionStorage.setItem(CAUGHT_UP, '1'); } catch { /* it just won't say why */ } globalThis.location?.reload(); return false; } // never over something newer: open again with that one
-  here[k] = v; try { const text = JSON.stringify(v); localStorage.setItem(k, text); if (k === KEY) seen = text; } catch { /* only until the page closes */ }
+  here[k] = v; try { const text = JSON.stringify(v); localStorage.setItem(k, text); if (k === KEY) { seen = text; unsaved = false; } } catch { unsaved = true; /* only until the page closes */ }
   return true;
 };
 const hears = []; export const onStore = fn => { hears.push(fn); }; // told every time your career is saved (site/index.js)

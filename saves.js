@@ -2,6 +2,7 @@
 // It opens over anything, from any button marked data-saves. The help page is here too, from any button marked data-help.
 import { backupPart, offer, mine, pack, unpack } from './backup.js';
 import { toCode, fromCode } from './site/code.js';
+import { unsaved } from './careers.js';
 import { cloud, canGoOnline, setCloud, showCode, findCloud, carryOn, keepThis } from './site/cloud.js';
 
 // A page over whatever's up. Tap beside it, or Done, to shut it.
@@ -13,14 +14,14 @@ const when = t => new Date(t).toLocaleString('en-CA', { month: 'short', day: 'nu
 async function copyText(text, box) { try { await navigator.clipboard.writeText(text); return true; } catch { box?.select(); return !!box && document.execCommand('copy'); } }
 
 // How safe your career is, in a few words, for the settings page and the dot on the title screen. Nothing to say before there's a career.
-export const safe = () => !mine() ? null : cloud.on && cloud.last && !cloud.failed && !cloud.other ? { good: true, words: 'On this phone and in the cloud' } : { good: false, words: cloud.other ? 'Another phone has a newer copy' : 'Only on this phone' };
+export const safe = () => !mine() ? null : unsaved ? { good: false, words: 'Not being saved on this phone' } : cloud.on && cloud.last && !cloud.failed && !cloud.other ? { good: true, words: 'On this phone and in the cloud' } : { good: false, words: cloud.other ? 'Another phone has a newer copy' : 'Only on this phone' };
 
 // The dot beside Saves on the title screen. It's drawn again whenever a page shuts, because switching the cloud on changes it.
 export const dot = (s = safe()) => s ? `<i class="dot${s.good ? ' good' : ''}" role="img" aria-label="${s.words}"></i>` : '';
 document.addEventListener('sheetclosed', () => { const old = document.querySelector('.title .dot'); if (old) old.outerHTML = dot(); });
 
 export function openSaves() {
-  const d = sheet('saves', `<h2>Saves</h2><p>Your career saves itself on this phone after every move. Phones can clear that, so keep a copy somewhere else too.</p>
+  const d = sheet('saves', `<h2>Saves</h2><p>${unsaved ? '<b>This browser won’t let the game save here</b>, so your career only lasts until you close it. A private window does that. Keep a copy as a file or a code.' : 'Your career saves itself on this phone after every move. Phones can clear that, so keep a copy somewhere else too.'}</p>
     <div class="part" id="set-file"></div>
     <div class="part"><p><b>As a code</b></p><p class="soft">The same thing as text, to keep in a note or send to yourself.</p>
       <div class="two"><button type="button" class="plain" id="code-copy" ${mine() ? '' : 'disabled'}>Copy my code</button><button type="button" class="plain" id="code-use">Use a code</button></div>

@@ -24,3 +24,8 @@ test('looking at the waiting career leaves its night where it is', async () => {
   for (let i = 0; i < 2; i++) assert.ok(c.waiting().night, `look ${i + 1}`);
   assert.ok(c.everything().waiting.sitting.night);
 });
+
+test('when the phone won’t save, the game knows', async () => {
+  const c = await tab('full'); c.store(at(1)); assert.equal(c.unsaved, false); full = true; c.store(at(2)); assert.equal(c.unsaved, true);
+  full = false; c.store(at(3)); assert.equal(c.unsaved, false); full = true; assert.equal((await tab('blocked')).unsaved, true); full = false;
+});

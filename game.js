@@ -19,7 +19,7 @@ import { dot } from './saves.js';
 import { joinSite, track } from './site/index.js';
 import { speak, storyLine, newNight, silence } from './voices.js';
 import { openShelf, shelfButton, prize } from './shelf.js';
-import { careers, store, remember, unlocked, pins, KEY, CAUGHT_UP } from './careers.js';
+import { careers, store, remember, unlocked, pins, KEY, CAUGHT_UP, unsaved } from './careers.js';
 import { FINALS, habit, watching } from './finals.js';
 import { GRUDGES, REVENGE, rivalNews } from './rivals.js';
 import { GOALS, goalText } from './goals.js';
@@ -567,6 +567,7 @@ async function round(c = career, scene = c.scene) {
   silence();
 }
 let chosen = ''; // the room marked on the clipboard
+let warned = false; // said once a visit that nothing is being saved
 async function lobby() {
   await meetSomeone();
   const c = career, me = c.self, fresh = !c.nights, simple = fresh && c.who === 'cleaner' && !c.twist, stuck = c.stuck;
@@ -574,6 +575,7 @@ async function lobby() {
   // The room you sat in last is marked. If it's shut, the best one you can afford twice over, so one bad night isn't the end of you.
   const open = ROOMS.filter(r => !c.shut(r)), at = open.find(r => r.id === chosen) || open.findLast(r => c.bank >= r.buyIn * 2) || open[0]; chosen = at?.id;
   const list = ROOMS.map(r => { const why = c.shut(r); return `<button class="slab" type="button" data-room="${r.id}" ${why ? 'disabled' : ''}>${r.name}<small>${why ? SHUT[why](r) : EXTRAS.on ? dollars(r.buyIn) : `${stakes(r)} blinds`}</small></button>`; }).reverse().join(''); // the top room at the top
+  if (unsaved && !warned) { warned = true; walked ||= 'This browser won’t let the game save, so your career only lasts until you close it. Saves can keep a copy as a file or a code.'; }
   const answer = dialog(`<div class="desk"><h1>Nosebleed Stakes</h1>${simple ? '' : `<p class="bank">Night ${c.nights + 1}<strong>${dollars(c.bank)}</strong></p>`}<div class="${simple ? 'in' : 'climb'}">${fresh ? `<p>${me.intro}</p>` : ''}
     ${walked ? `<p>${walked}</p>` : ''}${c.twist ? `<p><b>${c.hard.name}.</b>${fresh ? ` ${c.hard.does}` : ''}</p>` : ''}${c.endings.length ? `<p>${(EXTRAS.on ? ENDINGS[c.endings.at(-1)] : climbed(c)).after}</p>` : ''}${STANDING[c.standing] ? `<p class="soft">${STANDING[c.standing]}</p>` : ''}${c.who === 'cleaner' ? '' : `<p class="soft">${me.name}.${fresh ? ` ${!EXTRAS.on && me.cash || c.hard.bare && me.bare || me.does}` : ''}</p>`}${edges ? `<p class="soft">You have: ${edges}.</p>` : ''}
     ${simple ? `<p class="soft">You have ${dollars(c.bank)} saved up. It’s all pretend money.</p><button class="go" value="staff">Sit down with ${dollars(ROOMS[0].buyIn)}</button>` : `<div class="rooms">${list}</div>${at ? '<div id="who"></div><button class="go" id="sit"></button>' : ''}`}
