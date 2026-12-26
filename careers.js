@@ -68,7 +68,7 @@ const the = s => s.replace(/^The/, 'the'), seed = () => Math.floor(Math.random()
 async function whoSits(intro, { dialog, dollars, met }, bare, bank) {
   const ids = Object.keys(STARTERS), open = ids.filter(k => !STARTERS[k].meet || met.includes(k)), hidden = ids.length - open.length;
   return dialog(`<div class="in"><h2>Who sits down?</h2><p>${intro}</p>
-    ${open.map(k => `<button class="who" value="${k}"><canvas id="w-${k}"></canvas><span>${STARTERS[k].name}<small>${!EXTRAS.on && STARTERS[k].cash || bare && STARTERS[k].bare || STARTERS[k].does} ${dollars(bank ?? STARTERS[k].bank)} to start.</small></span></button>`).join('')}
+    ${open.map(k => `<button class="who" value="${k}"><canvas id="w-${k}"></canvas><span>${STARTERS[k].name}<small>${bank && STARTERS[k].skint || !EXTRAS.on && STARTERS[k].cash || bare && STARTERS[k].bare || STARTERS[k].does} ${dollars(bank ?? STARTERS[k].bank)} to start.</small></span></button>`).join('')}
     ${hidden ? `<button class="who" disabled>${hidden > 1 ? `${hidden} people` : 'Someone'} you haven’t met<small>You’ll run into them during a career.</small></button>` : ''}
     <button class="plain" value="">Keep playing this one</button></div>`, open.map(k => [`#w-${k}`, STARTERS[k].drawn, '']));
 }
