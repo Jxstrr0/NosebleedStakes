@@ -14,7 +14,7 @@ const when = t => new Date(t).toLocaleString('en-CA', { month: 'short', day: 'nu
 async function copyText(text, box) { try { await navigator.clipboard.writeText(text); return true; } catch { box?.select(); return !!box && document.execCommand('copy'); } }
 
 // How safe your career is, in a few words, for the settings page and the dot on the title screen. Nothing to say before there's a career.
-export const safe = () => !mine() ? null : unsaved ? { good: false, words: 'Not being saved on this phone' } : cloud.on && cloud.last && !cloud.failed && !cloud.other ? { good: true, words: 'On this phone and in the cloud' } : { good: false, words: cloud.other ? 'Another phone has a newer copy' : 'Only on this phone' };
+export const safe = () => !mine() ? null : unsaved ? { good: false, words: 'Not being saved on this phone' } : cloud.on && cloud.last && !cloud.failed && !cloud.other && !cloud.behind ? { good: true, words: 'On this phone and in the cloud' } : { good: false, words: cloud.other ? 'Another phone has a newer copy' : 'Only on this phone' };
 
 // The dot beside Saves on the title screen. It's drawn again whenever a page shuts, because switching the cloud on changes it.
 export const dot = (s = safe()) => s ? `<i class="dot${s.good ? ' good' : ''}" role="img" aria-label="${s.words}"></i>` : '';
