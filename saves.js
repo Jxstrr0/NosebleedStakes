@@ -28,7 +28,7 @@ export function openSaves() {
       <div class="ask" id="code-in" hidden><textarea id="code-text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Backup code${canGoOnline ? ' or cloud code' : ''}"></textarea><button type="button" class="plain" id="code-find">Find my career</button></div>
       <div class="ask" id="code-ask" hidden></div><p class="soft" id="code-said" role="status" hidden></p></div>
     ${canGoOnline ? '<div class="part" id="set-cloud"></div>' : ''}`); if (!d) return;
-  const $ = id => d.querySelector(`#${id}`), say = words => { $('code-said').hidden = !words; $('code-said').textContent = words; }, box = $('code-text');
+  const $ = id => d.querySelector(`#${id}`), say = words => { $('code-said').hidden = !words; $('code-said').textContent = words; if (words) $('code-said').scrollIntoView({ block: 'nearest' }); }, box = $('code-text');
   backupPart($('set-file'));
   $('code-copy').onclick = async () => { const now = mine(); if (!now) return; const code = await toCode(pack(now)); if (await copyText(code)) return say('Copied. Paste it somewhere safe, and keep all of it.'); $('code-in').hidden = false; box.value = code; box.select(); say('Select all of it and copy it.'); };
   $('code-use').onclick = () => { $('code-in').hidden = false; box.value = ''; box.focus(); say(canGoOnline ? 'Paste a backup code, or type a cloud code.' : 'Paste a backup code.'); $('code-in').scrollIntoView({ block: 'nearest' }); }; // clear of Done on a short phone
