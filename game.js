@@ -19,7 +19,7 @@ import { dot } from './saves.js';
 import { joinSite, track } from './site/index.js';
 import { speak, storyLine, newNight, silence } from './voices.js';
 import { openShelf, shelfButton, prize } from './shelf.js';
-import { careers, store, remember, unlocked, pins, KEY } from './careers.js';
+import { careers, store, remember, unlocked, pins, KEY, CAUGHT_UP } from './careers.js';
 import { FINALS, habit, watching } from './finals.js';
 import { GRUDGES, REVENGE, rivalNews } from './rivals.js';
 import { GOALS, goalText } from './goals.js';
@@ -43,6 +43,7 @@ function load() {
   if (old?.v !== 1 || query.has('seed')) old = null;
   career = new Career(old?.seed ?? (+query.get('seed') || Math.floor(Math.random() * 2 ** 31)), old);
   if (old?.sitting && !career.night) { const r = ROOMS.find(r => r.id === old.sitting.room); walked = `Your last night couldn’t be picked up again, so you took the ${dollars(old.sitting.chips * r.buyIn / NIGHT.stack)} in front of you and went home.`; save(); }
+  try { if (sessionStorage.getItem(CAUGHT_UP)) { sessionStorage.removeItem(CAUGHT_UP); walked ||= 'Your career had moved on in another tab, so this one has caught up with it.'; } } catch { /* nothing to say */ }
   remember(career);
 }
 

@@ -11,9 +11,19 @@ export const KEY = 'nosebleeds-career', WAITING = `${KEY}-waiting`, TOP = `${KEY
 const here = {}; // a private window may not let us save, so keep a copy for as long as the page is open
 const read = k => { if (k in here) return here[k]; try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 let moved = false; // a file has just been loaded, and the page is about to open again: nothing may write the old career back over it
-const write = (k, v) => { if (moved) return; here[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* only until the page closes */ } };
+const onPhone = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+let seen = onPhone(); // your career as this tab last read or wrote it
+export const outOfDate = () => { const now = onPhone(); return now !== null && now !== seen; }; // another tab has written since, so this one holds an old career
+export const CAUGHT_UP = `${KEY}-caught-up`; // in sessionStorage: the page opened again because it was out of date
+// Returns false if nothing was written.
+const write = (k, v) => {
+  if (moved) return false;
+  if (outOfDate()) { moved = true; try { sessionStorage.setItem(CAUGHT_UP, '1'); } catch { /* it just won't say why */ } globalThis.location?.reload(); return false; } // never over something newer: open again with that one
+  here[k] = v; try { const text = JSON.stringify(v); localStorage.setItem(k, text); if (k === KEY) seen = text; } catch { /* only until the page closes */ }
+  return true;
+};
 const hears = []; export const onStore = fn => { hears.push(fn); }; // told every time your career is saved (site/index.js)
-export const store = career => { const save = career.save(); write(KEY, save); for (const fn of hears) fn(save); };
+export const store = career => { const save = career.save(); if (write(KEY, save)) for (const fn of hears) fn(save); };
 
 // Call when a career loads and when it reaches an ending. It counts endings from before there were harder careers.
 export function remember(c) {
