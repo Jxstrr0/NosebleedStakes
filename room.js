@@ -138,7 +138,8 @@ export function openRoom(canvas) {
   }
   const order = (g, n) => { g.front.renderOrder = g.rear.renderOrder = n; };
   const tint = (g, k) => { g.front.material.color.setScalar(k); };
-  function drop(g) { scene.remove(g); pack.delete(g); g.front.material.dispose(); g.rear.material.dispose(); moves = moves.filter(v => v.m !== g); }
+  let spare = []; // the last card dropped keeps its paper until the next one, or the card shader is thrown out and built again every hand
+  function drop(g) { scene.remove(g); pack.delete(g); spare.forEach(m => m.dispose()); spare = [g.front.material, g.rear.material]; moves = moves.filter(v => v.m !== g); }
   let hands = [[], [], [], []], board = [], low = false; // low: your cards have slid up to the board
   function clear() { [...hands.flat(), ...board].forEach(drop); hands = [[], [], [], []]; board = []; low = false; tricks.fresh(); }
   // Dealt low and flat, spinning as they slide. Yours stop face down, a corner comes up, and then you turn them over.
