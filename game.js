@@ -300,7 +300,7 @@ async function ending() {
     if (!early) { show(); await wait(700); }
     if (r.winner >= 0) { clearFelt(); // the winning five come up together. A rare hand of yours gets its own entrance
       const mine = r.winner === 0, what = handName(r.scores[r.winner]), how = mine && ENTRANCE[what], five = inOrder(bestFive([...g.cards[r.winner], ...g.board])); if (how) { burst(room.place(0, .3, .62)); room.push = .5; room.lamp = 1.2; }
-      const s = room.tricks.crown(five, how || 'plain'); if (how) { setTimeout(() => { if (night?.g === g) shout(how === 'royal' && five[0] >> 2 === 8 ? 'Royal flush' : cap(what.replace(/^a /, ''))); }, 750); await moment(s + .7); shout(''); room.lamp = 1; } else await moment(hurry ? .4 : 1.1);
+      const s = room.tricks.crown(five, how || 'plain'); if (how) { const word = setTimeout(() => { if (night?.g === g) shout(how === 'royal' && five[0] >> 2 === 8 ? 'Royal flush' : cap(what.replace(/^a /, ''))); }, 750); await moment(s + .7); clearTimeout(word); shout(''); room.lamp = 1; } else await moment(hurry ? .4 : 1.1);
     }
   } else if (r.bluffShown > 0) room.turnUp(r.bluffShown, g.cards[r.bluffShown]);
   if (!hurry) await still(); breathe(); const winners = r.winners, n = night, alone = winners.length === 1 && !winners[0], big = alone && r.change >= BIG; play('rake', 0, alone ? .4 : .6);
