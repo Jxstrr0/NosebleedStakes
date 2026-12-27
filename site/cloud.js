@@ -4,7 +4,8 @@
 //
 // A career is saved after every move, so copies go at most once a minute, and when the game is put away. It looks at
 // what's there before every copy: if another phone has sent something since, nothing is sent until you say which one to keep.
-// (On the way out there's no time to look, so a recent look has to do.)
+// (On the way out there's no time to look, so a recent look has to do.) Each copy also says which one it means to replace, so
+// if another phone's lands in between, the service turns ours away (409) and we look again. Never send without that to get through.
 import { LIVE_HOST } from '../version.js';
 import { everything, outOfDate } from '../careers.js';
 import { pack } from '../backup.js';
@@ -33,7 +34,7 @@ function newCode() {
 export const showCode = code => code.replace(/(.{4})(?=.)/g, '$1-');
 export function cleanCode(typed) { const code = String(typed).toUpperCase().replace(/[^0-9A-Z]/g, ''); return code.length === 16 && [...code].every(c => LETTERS.includes(c)) ? code : null; }
 
-let dirty = cloud.on && cloud.unsent, seen = 0, timer = 0, busy = false, over = false; // seen: when we last looked at what's up there. over: you said to keep this phone's
+let dirty = cloud.on && cloud.unsent, seen = 0, timer = 0, busy = false, there, instead = 0; // seen: when we last looked at what's up there. there: its receivedAt, the service's own clock (0: nothing there, undefined: it didn't say). instead: the other phone's copy you said to replace, as in cloud.other
 const looked = () => Date.now() - seen < LOOK;
 const later = ms => { clearTimeout(timer); timer = setTimeout(send, ms); };
 
@@ -41,24 +42,27 @@ export function setCloud(on) { cloud.on = on; cloud.other = 0; cloud.code ||= ne
 // Your career was just saved. A copy goes within the minute.
 export function touch() { if (!cloud.on) return; if (!cloud.unsent) { cloud.unsent = true; keep(); } if (cloud.other) return; if (!dirty && !busy) later(PAUSE); dirty = true; }
 
+const clock = at => Number.isSafeInteger(at) && at > 0 ? at : undefined;
 const ask = (code, more) => fetch(SERVICE + code, { cache: 'no-store', ...more });
-// Is what's up there ours? Anything we didn't send came from another phone.
+// May ours replace what's up there? Anything we didn't send came from another phone, so only if you've said so about that very copy.
 async function look() {
-  const answer = await ask(cloud.code); if (answer.status === 404) return true; if (!answer.ok) throw new Error(answer.status);
-  const at = +(await answer.json()).savedAt || 0, old = kept(); if (at === cloud.last || cloud.tried.includes(at) || old?.code === cloud.code && (at === +old.last || tries(old).includes(at))) return true;
-  cloud.other = at || 1; keep(); return false;
+  const answer = await ask(cloud.code); if (answer.status === 404) { there = 0; return true; } if (!answer.ok) throw new Error(answer.status);
+  const found = await answer.json(), at = +found.savedAt || 0, old = kept(); there = clock(found.receivedAt); if (!cloud.on) return false; // switched off while we looked
+  if ((at || 1) === instead || at === cloud.last || cloud.tried.includes(at) || old?.code === cloud.code && (at === +old.last || tries(old).includes(at))) return true;
+  instead = 0; cloud.other = at || 1; keep(); return false;
 }
 async function send(leaving = false) {
   if (!dirty || !cloud.on || cloud.other || busy || outOfDate()) return; if (leaving && !looked()) return; // no time to look on the way out
   clearTimeout(timer); busy = true; const { code } = cloud;
   try {
-    if (!leaving) { if (!over && !await look()) return; seen = Date.now(); } // every time: another phone may have sent something a minute ago
+    if (!leaving) { if (!await look()) return; seen = Date.now(); } // every time: another phone may have sent something a minute ago
     dirty = false; const { career, ...rest } = everything(); if (!career) return;
     const text = pack({ career, ...rest }), packed = leaving ? plainCode(text) : await toCode(text); // a closing page doesn't wait for squeezing
-    const savedAt = Date.now(), body = JSON.stringify({ savedAt, code: packed }); cloud.tried = [savedAt, ...cloud.tried].slice(0, TRIES); keep();
+    const savedAt = Date.now(), body = JSON.stringify({ savedAt, code: packed, over: there }); cloud.tried = [savedAt, ...cloud.tried].slice(0, TRIES); keep();
     const answer = await ask(code, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: leaving && body.length < 60000 }); // keepalive finishes after the page has gone, but only takes 64 KB
+    if (answer.status === 409) { dirty = true; instead = 0; if (cloud.on) await look(); return; } // another copy got there first. If it was ours (a lost answer, another tab), the next one goes in a minute
     if (!answer.ok) throw new Error(answer.status);
-    over = false; if (code === cloud.code) Object.assign(cloud, { last: savedAt, failed: false, unsent: dirty, behind: false }); keep();
+    instead = 0; there = clock((await answer.json().catch(() => { seen = 0; }))?.receivedAt); if (code === cloud.code) Object.assign(cloud, { last: savedAt, failed: false, unsent: dirty, behind: false }); keep();
   } catch { dirty = true; cloud.failed = true; keep(); }
   finally { busy = false; if (dirty && cloud.on && !cloud.other) later(cloud.failed ? AGAIN : PAUSE); }
 }
@@ -73,8 +77,8 @@ export async function findCloud(typed) {
 }
 // This phone carries on under the code it just brought a career back from.
 export function carryOn(code, savedAt) { dirty = false; Object.assign(cloud, { code, on: true, last: savedAt, tried: [], failed: false, other: 0, unsent: false, behind: false }); keep(); }
-// Two phones: this one's career is the one to keep, so it goes over the other.
-export function keepThis() { cloud.other = 0; over = true; dirty = true; return send(); }
+// Two phones: this one's career is the one to keep, so it goes over the one you were told about, and no other.
+export function keepThis() { instead = cloud.other || instead; cloud.other = 0; dirty = true; return send(); }
 
 export function watchCloud() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { send(true); seen = 0; } }); // another phone may be used while this one is away
